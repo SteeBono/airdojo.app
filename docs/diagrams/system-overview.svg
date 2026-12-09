@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="920" viewBox="0 0 960 920" role="img" aria-labelledby="title desc">
+  <title id="title">AirDojo runtime architecture</title>
+  <desc id="desc">Player and scripted input feed vehicle controls. The world driver owns a fixed 120 Hz clock and orchestrates every registered vehicle. Controls are applied before one shared RocketSim step. Car and ball telemetry and gameplay callbacks are processed before runtime synchronization. Rendering, audio and UI consume synchronized state.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#64748b"/></marker>
+    <style>
+      text {font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; fill:#172334}
+      .title {font-size:26px;font-weight:700}
+      .subtitle {font-size:13px;fill:#536479}
+      .head {font-size:16px;font-weight:700}
+      .body {font-size:13px;fill:#334155}
+      .small {font-size:11.5px;fill:#536479}
+      .section {font-size:12px;font-weight:700;letter-spacing:1.2px;fill:#2563a6}
+      .edge {fill:none;stroke:#64748b;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;marker-end:url(#arrow)}
+      .line {fill:none;stroke:#64748b;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+      .dash {stroke-dasharray:5 4}
+    </style>
+  </defs>
+  <rect x="1" y="1" width="958" height="918" rx="17" fill="#ffffff" stroke="#d7dee8"/>
+  <text x="36" y="42" class="title">AirDojo runtime architecture</text>
+  <text x="36" y="65" class="subtitle">Browser input, shared physics and independent presentation</text>
+
+  <!-- Inputs -->
+  <g text-anchor="middle">
+    <rect x="36" y="89" width="270" height="67" rx="8" fill="#eff6ff" stroke="#3b82f6"/>
+    <text x="171" y="113" class="head">Controller / keyboard</text>
+    <text x="171" y="133" class="body">GamepadManager · PlayerVehicle</text>
+    <text x="171" y="147" class="small">Player controls</text>
+    <rect x="345" y="89" width="270" height="67" rx="8" fill="#eff6ff" stroke="#3b82f6"/>
+    <text x="480" y="113" class="head">Scripted input</text>
+    <text x="480" y="133" class="body">Independent input sources</text>
+    <text x="480" y="147" class="small">Other vehicle controls</text>
+    <rect x="654" y="89" width="270" height="67" rx="8" fill="#f8fafc" stroke="#94a3b8"/>
+    <text x="789" y="113" class="head">Practice / settings</text>
+    <text x="789" y="133" class="body">Modes · maps · Zustand</text>
+    <text x="789" y="147" class="small">World configuration</text>
+  </g>
+
+  <!-- World owns the clock and the entire normal tick sequence -->
+  <rect x="36" y="192" width="888" height="454" rx="11" fill="#3b82f6" fill-opacity=".035" stroke="#60a5fa" stroke-width="1.3" stroke-dasharray="6 4"/>
+  <text x="54" y="216" class="section">WORLD / AUTHORITATIVE SIMULATION</text>
+  <path class="line" d="M171 156 V178 H480"/>
+  <path class="edge" d="M480 156 V232"/>
+  <path class="edge dash" d="M789 156 V208 H710 V262 H685"/>
+
+  <g text-anchor="middle">
+    <rect x="275" y="232" width="410" height="67" rx="7" fill="#e9f2ff" stroke="#3b82f6"/>
+    <text x="480" y="253" class="head">PhysicsWorldDriver</text>
+    <text x="480" y="272" class="body">PhysicsWorldController · FixedTimestep</text>
+    <text x="480" y="289" class="small">One frame driver · vehicle registry · 120 Hz clock</text>
+  </g>
+  <path class="line" d="M480 299 V316 H275"/>
+  <path class="edge" d="M275 316 V330"/>
+  <path class="edge" d="M480 316 H685 V330"/>
+  <g text-anchor="middle">
+    <rect x="112" y="330" width="326" height="70" rx="7" fill="#e8f7ef" stroke="#10b981"/>
+    <text x="275" y="351" class="head">Vehicle A</text>
+    <text x="275" y="371" class="body">PhysicsVehicleController</text>
+    <text x="275" y="388" class="small">Player input · apply controls</text>
+    <rect x="522" y="330" width="326" height="70" rx="7" fill="#e8f7ef" stroke="#10b981"/>
+    <text x="685" y="351" class="head">Vehicles B … N</text>
+    <text x="685" y="371" class="body">PhysicsVehicleController per car</text>
+    <text x="685" y="388" class="small">Independent controls · same arena</text>
+  </g>
+  <path class="line" d="M275 400 V419 H685 V400"/>
+  <path class="edge" d="M480 419 V445"/>
+  <text x="494" y="435" class="small">All controls applied before stepping</text>
+
+  <!-- Physics engine boundary -->
+  <g text-anchor="middle">
+    <rect x="195" y="445" width="570" height="75" rx="7" fill="#fff4e5" stroke="#f59e0b"/>
+    <text x="480" y="467" class="head">RocketSim · Bullet Physics</text>
+    <text x="480" y="486" class="body">TypeScript bridge / C++ WebAssembly / shared arena</text>
+    <text x="480" y="505" class="small">engine.step(1) · cars, ball and collisions · once per normal tick</text>
+  </g>
+  <path class="edge" d="M480 520 V552"/>
+  <text x="494" y="541" class="small">Authoritative telemetry</text>
+  <g text-anchor="middle">
+    <rect x="195" y="552" width="570" height="68" rx="7" fill="#e8f7ef" stroke="#10b981"/>
+    <text x="480" y="574" class="head">Vehicle controllers + ball state</text>
+    <text x="480" y="594" class="body">Capture telemetry · gameplay callbacks · respawn directives</text>
+    <text x="480" y="610" class="small">Repeat the tick as required by the fixed timestep</text>
+  </g>
+  <!-- Next tick loop -->
+  <path class="edge dash" d="M765 586 H884 V309 H480 V316"/>
+  <text x="876" y="485" class="small" transform="rotate(-90 876 485)" text-anchor="middle">Next physics tick</text>
+  <path class="edge" d="M480 620 V674"/>
+
+  <!-- Presentation only after the tick loop -->
+  <g text-anchor="middle">
+    <rect x="245" y="674" width="470" height="65" rx="7" fill="#e8f7ef" stroke="#10b981"/>
+    <text x="480" y="696" class="head">Runtime synchronization</text>
+    <text x="480" y="715" class="body">Vehicle / ball state · runtime refs · optional interpolation</text>
+    <text x="480" y="730" class="small">After the physics tick loop</text>
+  </g>
+  <path class="line" d="M480 739 V763 H179"/>
+  <path class="line" d="M480 763 H781"/>
+  <path class="edge" d="M179 763 V789"/>
+  <path class="edge" d="M480 763 V789"/>
+  <path class="edge" d="M781 763 V789"/>
+
+  <g text-anchor="middle">
+    <rect x="36" y="789" width="286" height="83" rx="8" fill="#f1ecff" stroke="#8b5cf6"/>
+    <text x="179" y="813" class="head">Three.js / React Three Fiber</text>
+    <text x="179" y="833" class="body">Models · wheels · ball · rings</text>
+    <text x="179" y="851" class="small">Chase camera · Ball Cam · effects</text>
+    <rect x="337" y="789" width="286" height="83" rx="8" fill="#fcecf3" stroke="#ec4899"/>
+    <text x="480" y="813" class="head">Audio / Web Audio API</text>
+    <text x="480" y="833" class="body">VehicleAudioDriver · engine manager</text>
+    <text x="480" y="851" class="small">Engine · boost · wind · spatial sound</text>
+    <rect x="638" y="789" width="286" height="83" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
+    <text x="781" y="813" class="head">React UI / training</text>
+    <text x="781" y="833" class="body">HUD · exercise results · progress</text>
+    <text x="781" y="851" class="small">Throttled publication · local storage</text>
+  </g>
+  <text x="480" y="898" text-anchor="middle" class="subtitle">Rendering and audio follow synchronized state; neither advances the physics world.</text>
+</svg>

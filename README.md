@@ -1,14 +1,22 @@
 # AirDojo
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
 **Master your mechanics. Anywhere.**
 
 [Play AirDojo](https://airdojo.app) · [Contributing](CONTRIBUTING.md) · [Documentation](docs/README.md) · [GitHub](https://github.com/SteeBono/airdojo.app)
 
+![AirDojo gameplay preview](docs/images/airdojo-dev-multi-vehicle.png)
+
 AirDojo is an independent, browser-based training playground for Rocket League players. Practise aerial control, air roll, dodges, flips, kickoffs and custom rings courses without installing or launching the game.
 
-The simulation uses [RocketSim](https://github.com/ZealanL/RocketSim), built on Bullet Physics and compiled to WebAssembly through a custom C++ bridge. Physics runs at a fixed 120 Hz, independently of rendering. RocketSim is a third-party reimplementation, not the original Rocket League engine. Some mechanics and camera behaviour may differ from the game.
+## Why I built AirDojo
 
-![AirDojo architecture overview](docs/diagrams/overview.svg)
+I wanted to make rings maps and custom mechanics training accessible to every Rocket League player, including those who play on console and cannot easily access PC workshop maps.
+
+The graphics are intentionally simple. I'm a software developer, not a 3D artist, and my priority is making training accessible, responsive and lightweight rather than recreating the visual fidelity of Rocket League.
+
+AirDojo is designed to work across modern browsers and target 60 FPS even on ordinary office PCs with integrated graphics. Actual performance depends on the device, browser, map and graphics settings. No game installation or dedicated graphics card is required to try it.
 
 ## Features
 
@@ -21,6 +29,35 @@ The simulation uses [RocketSim](https://github.com/ZealanL/RocketSim), built on 
 | Dev | Multi-vehicle playground and runtime diagnostics. |
 
 A controller is recommended. Compatible mobile and tablet browsers can run the WebAssembly simulation, but mobile controls and layout are not fully optimized.
+
+## Current status
+
+AirDojo is an active work in progress. Some mechanics and camera behaviour may differ from Rocket League.
+
+### Ball Cam (help wanted)
+
+Ball Cam was added recently and still needs refinement. The current implementation does not yet match the behaviour of Rocket League's original Ball Cam, as I haven't been able to find enough reliable technical information about how it works.
+
+I play Rocket League on PS5 and don't have the game on PC, so I cannot directly collect camera telemetry or use PC-based tools to investigate its behaviour.
+
+If you have camera measurements, technical references, recordings with known settings or experience reverse-engineering the camera behaviour, I would love your help improving it.
+
+## Architecture
+
+The simulation uses [RocketSim](https://github.com/ZealanL/RocketSim), built on Bullet Physics and compiled to WebAssembly through a custom C++ bridge. RocketSim is a third-party reimplementation, not the original Rocket League engine.
+
+![AirDojo runtime architecture: controller input, world orchestration, vehicle controllers, RocketSim, Three.js and audio](docs/diagrams/system-overview.svg)
+
+The world owns the fixed 120 Hz simulation clock and advances the shared RocketSim arena once per normal physics tick, regardless of the number of registered vehicles. Vehicle controllers apply inputs and capture telemetry; presentation and audio consume the synchronized runtime state. Rendering runs independently of the physics tick rate.
+
+- **Input:** keyboard and gamepad bindings, with independent input sources for scripted vehicles.
+- **World:** simulation lifecycle, fixed timestep, vehicle registry and shared physics stepping.
+- **Vehicles:** control application, telemetry, gameplay callbacks and respawn handling.
+- **Physics:** custom TypeScript/C++ WebAssembly bridge to RocketSim and Bullet Physics.
+- **Rendering:** React Three Fiber and Three.js for vehicle models, camera, maps and visual effects.
+- **Audio:** independent per-vehicle audio managers, spatial audio and separate music playback.
+
+See the [architecture guide](docs/architecture.md) for the frame loop, coordinate conversions and runtime details.
 
 ## Getting started
 
@@ -104,6 +141,30 @@ Developed by [Stefano Bono](https://github.com/SteeBono), for the Rocket League 
 - [Lethamyr](https://lethamyr.com/) created the original Lava Rings course. AirDojo's reconstruction is a separate preview.
 - Vehicle models were created using [Meshy](https://www.meshy.ai/). Engine sounds were purchased from RONCO SOUND EFFECTS; other sound effects were created with [ElevenLabs](https://elevenlabs.io/). Music credits and original listening links appear during playback.
 
-See [third-party notices](THIRD_PARTY_NOTICES.md) and [asset licensing](docs/assets/README.md). Third-party licenses do not automatically grant a license to AirDojo's own code or assets. A public repository is not itself a license. Check the applicable license before redistributing contributions or derivatives.
+See [third-party notices](THIRD_PARTY_NOTICES.md) and [asset licensing](docs/assets/README.md) for credits and applicable asset terms.
 
-AirDojo is a work in progress. It is an independent fan project and is not affiliated with or endorsed by Psyonix or Epic Games. Rocket League and associated trademarks belong to their respective owners.
+## License
+
+The original AirDojo source code is licensed under the [MIT License](LICENSE).
+
+Third-party libraries and dependencies retain their respective licenses. The AirDojo name, logo, branding, audio assets, music, 3D models, textures and third-party maps are not covered by the MIT License unless explicitly stated otherwise.
+
+See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the [asset licensing guide](docs/assets/README.md) for additional information. Check the applicable terms before redistributing assets or derivatives.
+
+## Disclaimer
+
+AirDojo is an independent fan project and is not affiliated with or endorsed by Psyonix or Epic Games. Rocket League and associated trademarks belong to their respective owners.
+
+## Support AirDojo
+
+AirDojo is a personal project that I develop in my spare time. If you enjoy using it and would like to support its continued development, you can make a voluntary donation using one of the methods below.
+
+| Method | Address or link |
+| --- | --- |
+| Buy Me a Pizza | `https://buymeacoffee.com/stfno.me` |
+| Bitcoin (BTC) | `bc1qvkrnjtuknaxrczl50tjhhcurq4en0sg6w4d5zn` |
+| Bitcoin Cash (BCH) | `qrmr8nkhm7wkwyskshav2eq2mky6lp9vgs366qv9mf` |
+| Solana (SOL) | `8CBikxLVrGLRdFXtWGoMeATz9k1bbVAVisDbyb7HneCG` |
+| Ethereum (ETH) | `0x34330e316954049596808A19F2cc9064c4E7c434` |
+
+Donations are entirely optional. Sharing AirDojo, reporting bugs and contributing to the project are also great ways to help. Thank you for your support!
