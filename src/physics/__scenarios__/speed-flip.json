@@ -1,0 +1,23 @@
+{
+  "scenario": "speed-flip",
+  "tickRate": 120,
+  "ticks": 260,
+  "initialCar": {
+    "pos": [0, 0, 17.03],
+    "vel": [0, 0, 0],
+    "rotForward": [1, 0, 0],
+    "rotRight": [0, 1, 0],
+    "rotUp": [0, 0, 1],
+    "angVel": [0, 0, 0],
+    "boost": 100
+  },
+  "controlSequence": [
+    { "fromTick": 0, "throttle": 1, "steer": 0, "pitch": 0, "yaw": 0, "roll": 0, "jump": false, "boost": true, "handbrake": false },
+    { "fromTick": 5, "throttle": 1, "steer": 0, "pitch": 0, "yaw": 0, "roll": 0, "jump": true, "boost": true, "handbrake": false },
+    { "fromTick": 6, "throttle": 1, "steer": 0, "pitch": 0, "yaw": 0, "roll": 0, "jump": false, "boost": true, "handbrake": false },
+    { "fromTick": 15, "throttle": 1, "steer": 0, "pitch": -1, "yaw": 0.3, "roll": 0, "jump": true, "boost": true, "handbrake": false },
+    { "fromTick": 16, "throttle": 1, "steer": 0, "pitch": 0, "yaw": 0, "roll": 0, "jump": false, "boost": true, "handbrake": false },
+    { "fromTick": 17, "throttle": 1, "steer": 0, "pitch": 1, "yaw": 0, "roll": 0, "jump": false, "boost": true, "handbrake": false },
+    { "fromTick": 19, "throttle": 1, "steer": 0, "pitch": 0, "yaw": 0, "roll": 0, "jump": false, "boost": false, "handbrake": false }
+  ]
+}

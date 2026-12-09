@@ -1,0 +1,22 @@
+{
+ "style": "mod",
+ "cyl": 4,
+ "irreg": 0.02,
+ "idle": 1000,
+ "red": 6800,
+ "resp": 5000,
+ "pipe": 0.4,
+ "fb": 0.5,
+ "muf": 1800,
+ "body": 0.45,
+ "bodyF": 110,
+ "rough": 0.15,
+ "noise": 0.35,
+ "drive": 1.6,
+ "pulse": 0.35,
+ "mech": 0.03,
+ "intake": 0.2,
+ "turbo": 0,
+ "pops": 0,
+ "vol": 0.85
+}

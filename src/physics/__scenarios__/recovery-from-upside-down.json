@@ -1,0 +1,19 @@
+{
+  "scenario": "recovery-from-upside-down",
+  "tickRate": 120,
+  "ticks": 150,
+  "initialCar": {
+    "pos": [0, 0, 100],
+    "vel": [0, 0, 0],
+    "rotForward": [1, 0, 0],
+    "rotRight": [0, -1, 0],
+    "rotUp": [0, 0, -1],
+    "angVel": [0, 0, 0],
+    "boost": 33.3333
+  },
+  "controlSequence": [
+    { "fromTick": 0, "throttle": 0, "steer": 0, "pitch": 0, "yaw": 0, "roll": 0, "jump": false, "boost": false, "handbrake": false },
+    { "fromTick": 70, "throttle": 0, "steer": 0, "pitch": 0, "yaw": 0, "roll": 0, "jump": true, "boost": false, "handbrake": false },
+    { "fromTick": 71, "throttle": 0, "steer": 0, "pitch": 0, "yaw": 0, "roll": 0, "jump": false, "boost": false, "handbrake": false }
+  ]
+}

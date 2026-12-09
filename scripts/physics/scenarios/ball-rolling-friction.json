@@ -1,0 +1,11 @@
+{
+  "scenario": "ball-rolling-friction",
+  "tickRate": 120,
+  "ticks": 180,
+  "ball": {
+    "enabled": true,
+    "pos": [0, 0, 93.15],
+    "vel": [1500, 0, 0],
+    "angVel": [0, 0, 0]
+  }
+}

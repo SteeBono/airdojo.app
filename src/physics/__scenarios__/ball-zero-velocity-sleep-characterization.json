@@ -1,0 +1,12 @@
+{
+  "_note": "An unsupported ball at exactly zero velocity must remain active and fall. The native overlay requires a supporting contact before sleeping.",
+  "scenario": "ball-zero-velocity-sleep-characterization",
+  "tickRate": 120,
+  "ticks": 240,
+  "ball": {
+    "enabled": true,
+    "pos": [0, 0, 2000],
+    "vel": [0, 0, 0],
+    "angVel": [0, 0, 0]
+  }
+}

@@ -1,0 +1,31 @@
+@import 'tailwindcss';
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  @apply bg-white text-neutral-900 antialiased;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+#root {
+  height: 100%;
+}
+
+/* Controller focus is distinct from the currently selected setting. */
+html[data-gamepad-navigation] :is(button, a, input, select, textarea, [data-pad-focus]):focus {
+  outline: 3px solid #60a5fa !important;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 2px #172554 !important;
+  scroll-margin: 12px;
+}

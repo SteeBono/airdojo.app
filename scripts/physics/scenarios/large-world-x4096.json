@@ -1,0 +1,29 @@
+{
+  "scenario": "large-world-x4096",
+  "tickRate": 120,
+  "ticks": 120,
+  "initialCar": {
+    "pos": [4096, 0, 560],
+    "vel": [0, 0, 0],
+    "rotForward": [1, 0, 0],
+    "rotRight": [0, 1, 0],
+    "rotUp": [0, 0, 1],
+    "angVel": [0, 0, 0],
+    "boost": 33.3333
+  },
+  "staticGeometry": [
+    {
+      "type": "box",
+      "halfExtents": [600, 600, 50],
+      "pos": [4096, 0, 450],
+      "rotForward": [1, 0, 0],
+      "rotRight": [0, 1, 0],
+      "rotUp": [0, 0, 1],
+      "friction": 0.6,
+      "restitution": 0.3
+    }
+  ],
+  "controlSequence": [
+    { "fromTick": 0, "throttle": 0, "steer": 0, "pitch": 0, "yaw": 0, "roll": 0, "jump": false, "boost": false, "handbrake": false }
+  ]
+}

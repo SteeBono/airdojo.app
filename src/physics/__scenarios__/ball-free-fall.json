@@ -1,0 +1,12 @@
+{
+  "_note": "A negligible initial downward velocity keeps the ball active while gravity is integrated.",
+  "scenario": "ball-free-fall",
+  "tickRate": 120,
+  "ticks": 240,
+  "ball": {
+    "enabled": true,
+    "pos": [0, 0, 2000],
+    "vel": [0, 0, -1],
+    "angVel": [0, 0, 0]
+  }
+}

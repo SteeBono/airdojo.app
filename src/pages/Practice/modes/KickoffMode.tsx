@@ -1,0 +1,112 @@
+import { useCallback, useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
+import type { Group } from 'three'
+import type { Bindings } from '@/input/bindings'
+import type { CameraSettings, ControlSettings, VehicleModelId } from '@/state/settingsStore'
+import { OCTANE_REST_HEIGHT_SCENE, UU_TO_SCENE } from '@/physics/coordinates'
+import { ensureStandardBoostPads, type CarControlsInput, type CarTelemetry } from '@/physics/engine'
+import { BoostPadRenderer } from '@/three/BoostPadRenderer'
+import { KICKOFF_START_BOOST, KICKOFF_TICK_RATE } from '@/physics/kickoffExercise'
+import { getKickoffSpawn } from '@/physics/kickoffSpawns'
+import { usePhysicsWorld } from '@/vehicle/PhysicsWorld'
+import { PhysicsWorldDriver } from '@/vehicle/PhysicsWorldDriver'
+import { PlayerVehicle } from '@/vehicle/PlayerVehicle'
+import { PhysicsBall } from '@/vehicle/PhysicsBall'
+import type { RespawnSpec } from '@/vehicle/PhysicsVehicleController'
+import type { KickoffModeState } from './useKickoffMode'
+
+interface KickoffSceneProps {
+  state: KickoffModeState
+  vehicleRef: RefObject<Group | null>
+  bindings: Bindings
+  deadzone: number
+  controlSettings: ControlSettings
+  cameraSettings: CameraSettings
+  vehicleModel: VehicleModelId
+  isPaused: boolean
+  simulationSpeed: number
+  interpolate?: boolean
+  ballCamera?: boolean
+}
+export function KickoffScene({
+  state,
+  vehicleRef,
+  bindings,
+  deadzone,
+  controlSettings,
+  cameraSettings,
+  vehicleModel,
+  isPaused,
+  simulationSpeed,
+  interpolate,
+  ballCamera,
+}: KickoffSceneProps) {
+  const ballRef = useRef<Group | null>(null)
+  const world = usePhysicsWorld({ tickRate: KICKOFF_TICK_RATE, ballEnabled: true })
+  const ready = world.isReady && world.isBallEnabled
+  const pads = ready ? world.getEngine()?.boostPads : undefined
+  const generation = world.generation
+  const { handlePhysicsTick, resetKey, spawnId, setBoostPadStatus } = state
+  const spawn = useMemo<RespawnSpec>(() => {
+    const { x, y, yaw } = getKickoffSpawn(spawnId)
+    const sceneYaw = yaw - Math.PI / 2
+    return {
+      position: [x * UU_TO_SCENE, OCTANE_REST_HEIGHT_SCENE, -y * UU_TO_SCENE],
+      orientation: { quaternion: [0, Math.sin(sceneYaw / 2), 0, Math.cos(sceneYaw / 2)] },
+      boostAmount: KICKOFF_START_BOOST,
+    }
+  }, [spawnId])
+  // World-owned reset also clears the ball's interpolation history; car resets in-place independently.
+  useLayoutEffect(() => {
+    if (!ready) {
+      setBoostPadStatus('loading')
+      return
+    }
+    if (!pads) {
+      setBoostPadStatus('unsupported')
+      return
+    }
+    ensureStandardBoostPads(pads)
+    pads.reset()
+    world.resetBall()
+    setBoostPadStatus('ready')
+  }, [world, ready, pads, generation, resetKey, setBoostPadStatus])
+  const onTick = useCallback(
+    (car: CarTelemetry, controls: CarControlsInput) => {
+      const engine = world.getEngine()
+      if (engine && world.isBallEnabled)
+        handlePhysicsTick(car, controls, engine.getBallTelemetry(), world.getBallRadius())
+    },
+    [world, handlePhysicsTick],
+  )
+  const running = ready && !!pads && !isPaused && !state.outcome
+  return (
+    <>
+      <PhysicsWorldDriver
+        world={world}
+        running={running}
+        simulationSpeed={simulationSpeed}
+        infiniteBoost={false}
+        interpolate={interpolate}
+      />
+      <PlayerVehicle
+        world={world}
+        vehicleId="player"
+        bindings={bindings}
+        deadzone={deadzone}
+        controlSettings={controlSettings}
+        cameraSettings={cameraSettings}
+        ballCamera={ballCamera}
+        ballRef={ballRef}
+        vehicleModel={vehicleModel}
+        settleTicks={60}
+        respawn={spawn}
+        respawnRequest={resetKey}
+        running={running}
+        onPhysicsTick={onTick}
+        vehicleRef={vehicleRef}
+      />
+      <PhysicsBall world={world} ballRef={ballRef} />
+      {pads && <BoostPadRenderer world={world} />}
+    </>
+  )
+}

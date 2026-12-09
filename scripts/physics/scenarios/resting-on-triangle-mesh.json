@@ -1,0 +1,35 @@
+{
+  "scenario": "resting-on-triangle-mesh",
+  "tickRate": 120,
+  "ticks": 120,
+  "initialCar": {
+    "pos": [0, 0, 560],
+    "vel": [0, 0, 0],
+    "rotForward": [1, 0, 0],
+    "rotRight": [0, 1, 0],
+    "rotUp": [0, 0, 1],
+    "angVel": [0, 0, 0],
+    "boost": 33.3333
+  },
+  "staticGeometry": [
+    {
+      "type": "triangleMesh",
+      "verts": [
+        -600, -600, 0,
+        600, -600, 0,
+        600, 600, 0,
+        -600, 600, 0
+      ],
+      "indices": [0, 1, 2, 0, 2, 3],
+      "pos": [0, 0, 500],
+      "rotForward": [1, 0, 0],
+      "rotRight": [0, 1, 0],
+      "rotUp": [0, 0, 1],
+      "friction": 0.6,
+      "restitution": 0.3
+    }
+  ],
+  "controlSequence": [
+    { "fromTick": 0, "throttle": 0, "steer": 0, "pitch": 0, "yaw": 0, "roll": 0, "jump": false, "boost": false, "handbrake": false }
+  ]
+}

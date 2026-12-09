@@ -1,0 +1,11 @@
+{
+  "scenario": "ball-spin",
+  "tickRate": 120,
+  "ticks": 120,
+  "ball": {
+    "enabled": true,
+    "pos": [0, 0, 2000],
+    "vel": [0, 0, 0],
+    "angVel": [0, 0, 5.5]
+  }
+}

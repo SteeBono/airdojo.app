@@ -1,0 +1,17 @@
+{
+  "scenario": "reverse-acceleration",
+  "tickRate": 120,
+  "ticks": 240,
+  "initialCar": {
+    "pos": [0, 0, 31],
+    "vel": [0, 0, 0],
+    "rotForward": [1, 0, 0],
+    "rotRight": [0, 1, 0],
+    "rotUp": [0, 0, 1],
+    "angVel": [0, 0, 0],
+    "boost": 33.3333
+  },
+  "controlSequence": [
+    { "fromTick": 0, "throttle": -1, "steer": 0, "pitch": 0, "yaw": 0, "roll": 0, "jump": false, "boost": false, "handbrake": false }
+  ]
+}

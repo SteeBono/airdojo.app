@@ -1,0 +1,25 @@
+{
+  "scenario": "large-world-driving-x25000",
+  "tickRate": 120,
+  "ticks": 120,
+  "worldBounds": {
+    "useCustomBroadphase": false,
+    "min": [-30000, -30000, -2000],
+    "max": [30000, 30000, 8000],
+    "includeDefaultWalls": false,
+    "wallExtentX": 30000,
+    "wallHeight": 8000
+  },
+  "initialCar": {
+    "pos": [25000, 0, 31],
+    "vel": [1000, 0, 0],
+    "rotForward": [1, 0, 0],
+    "rotRight": [0, 1, 0],
+    "rotUp": [0, 0, 1],
+    "angVel": [0, 0, 0],
+    "boost": 33.3333
+  },
+  "controlSequence": [
+    { "fromTick": 0, "throttle": 1, "steer": 1, "pitch": 0, "yaw": 0, "roll": 0, "jump": false, "boost": false, "handbrake": false }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "scenario": "fast-aerial",
+  "tickRate": 120,
+  "ticks": 120,
+  "initialCar": {
+    "pos": [0, 0, 17.03],
+    "vel": [0, 0, 0],
+    "rotForward": [1, 0, 0],
+    "rotRight": [0, 1, 0],
+    "rotUp": [0, 0, 1],
+    "angVel": [0, 0, 0],
+    "boost": 100
+  },
+  "controlSequence": [
+    { "fromTick": 0, "throttle": 0, "steer": 0, "pitch": 0, "yaw": 0, "roll": 0, "jump": false, "boost": false, "handbrake": false },
+    { "fromTick": 10, "throttle": 0, "steer": 0, "pitch": 0, "yaw": 0, "roll": 0, "jump": true, "boost": false, "handbrake": false },
+    { "fromTick": 15, "throttle": 0, "steer": 0, "pitch": 0, "yaw": 0, "roll": 0, "jump": false, "boost": false, "handbrake": false },
+    { "fromTick": 20, "throttle": 0, "steer": 0, "pitch": -1, "yaw": 0, "roll": 0, "jump": false, "boost": true, "handbrake": false }
+  ]
+}

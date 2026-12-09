@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "metadata": {
+    "id": "minimal-course",
+    "name": "Minimal Two-Ring Course",
+    "description": "Schema fixture with two ordered ring checkpoints and no movers.",
+    "createdAt": "2026-11-29T00:00:00.000Z",
+    "tags": ["rings", "fixture"]
+  },
+  "settings": {
+    "gravity": { "z": -650 },
+    "boost": { "unlimited": true },
+    "respawn": { "mode": "last-checkpoint", "clearanceUU": 30 },
+    "fallDetection": { "kind": "z-threshold", "z": -2000 }
+  },
+  "spawnPoints": [{ "id": "spawn-1", "position": [0, 0, 20], "yawDeg": 0 }],
+  "components": [
+    {
+      "id": "ring-1",
+      "type": "ring",
+      "transform": { "position": [1000, 0, 300], "rotation": [0, 0, 0, 1] },
+      "majorRadius": 300,
+      "minorRadius": 40
+    },
+    {
+      "id": "trigger-1",
+      "type": "trigger-volume",
+      "shape": "gate",
+      "halfExtents": [10, 300, 300],
+      "transform": { "position": [1000, 0, 300], "rotation": [0, 0, 0, 1] }
+    },
+    {
+      "id": "ring-2",
+      "type": "ring",
+      "transform": { "position": [2000, 500, 400], "rotation": [0, 0, 0, 1] },
+      "majorRadius": 300,
+      "minorRadius": 40
+    },
+    {
+      "id": "trigger-2",
+      "type": "trigger-volume",
+      "shape": "gate",
+      "halfExtents": [10, 300, 300],
+      "transform": { "position": [2000, 500, 400], "rotation": [0, 0, 0, 1] }
+    }
+  ],
+  "checkpoints": [
+    { "id": "cp-1", "order": 1, "triggerComponentId": "trigger-1", "ringComponentId": "ring-1" },
+    { "id": "cp-2", "order": 2, "triggerComponentId": "trigger-2", "ringComponentId": "ring-2" }
+  ],
+  "movingObjects": [],
+  "completion": { "kind": "all-checkpoints" }
+}

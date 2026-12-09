@@ -1,0 +1,22 @@
+{
+  "scenario": "ball-car-collision",
+  "tickRate": 120,
+  "ticks": 90,
+  "initialCar": {
+    "pos": [-400, 0, 20],
+    "vel": [1200, 0, 0],
+    "rotForward": [1, 0, 0],
+    "rotRight": [0, 1, 0],
+    "rotUp": [0, 0, 1],
+    "angVel": [0, 0, 0],
+    "boost": 33.3333
+  },
+  "controlSequence": [
+    { "fromTick": 0, "throttle": 1, "steer": 0, "pitch": 0, "yaw": 0, "roll": 0, "jump": false, "boost": false, "handbrake": false }
+  ],
+  "ball": {
+    "enabled": true,
+    "vel": [0, 0, 0],
+    "angVel": [0, 0, 0]
+  }
+}

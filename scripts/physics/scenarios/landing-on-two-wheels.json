@@ -1,0 +1,17 @@
+{
+  "scenario": "landing-on-two-wheels",
+  "tickRate": 120,
+  "ticks": 90,
+  "initialCar": {
+    "pos": [0, 0, 100],
+    "vel": [0, 0, 0],
+    "rotForward": [0.9396926, 0, -0.3420201],
+    "rotRight": [0, 1, 0],
+    "rotUp": [0.3420201, 0, 0.9396926],
+    "angVel": [0, 0, 0],
+    "boost": 33.3333
+  },
+  "controlSequence": [
+    { "fromTick": 0, "throttle": 0, "steer": 0, "pitch": 0, "yaw": 0, "roll": 0, "jump": false, "boost": false, "handbrake": false }
+  ]
+}

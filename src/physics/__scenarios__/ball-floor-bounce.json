@@ -1,0 +1,12 @@
+{
+  "_note": "vel.z=-1 (not 0) is deliberate — see ball-free-fall.json's _note: an exactly-zero-velocity ball is put to sleep by Arena::Step() and never falls at all.",
+  "scenario": "ball-floor-bounce",
+  "tickRate": 120,
+  "ticks": 300,
+  "ball": {
+    "enabled": true,
+    "pos": [0, 0, 500],
+    "vel": [0, 0, -1],
+    "angVel": [0, 0, 0]
+  }
+}
