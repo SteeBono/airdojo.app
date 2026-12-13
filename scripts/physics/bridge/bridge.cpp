@@ -322,6 +322,8 @@ public:
 	// AirDojoPhysics::MakeTriangleMeshShape's comment for why this is mandatory for mesh shapes
 	// specifically (a real RocketSim broadphase bug, not a style choice): the resulting shape must be
 	// added via AddStaticBody/AddKinematicBody at the IDENTITY transform, never a real one.
+	// Per-world opt-in, scoped to subsequent triangle-mesh creation.
+	void SetTriangleMeshInternalEdges(bool enabled) { triangleMeshInternalEdges = enabled; }
 	int AddShapeTriangleMesh(
 		int vertFloatCount, int triIndexCount,
 		float posX, float posY, float posZ,
@@ -335,7 +337,7 @@ public:
 			indices[(size_t)i] = (int32_t)scratch[(size_t)vertFloatCount + (size_t)i];
 		}
 		shapes.push_back(AirDojoPhysics::MakeTriangleMeshShape(
-			verts, indices, posX, posY, posZ, fwdX, fwdY, fwdZ, rightX, rightY, rightZ, upX, upY, upZ
+			verts, indices, posX, posY, posZ, fwdX, fwdY, fwdZ, rightX, rightY, rightZ, upX, upY, upZ, triangleMeshInternalEdges
 		));
 		return (int)shapes.size() - 1;
 	}
@@ -464,6 +466,7 @@ private:
 	std::vector<float> telemetry;
 	std::vector<float> ballTelemetry; // fixed BALL_TELEMETRY_FLOATS size
 
+	bool triangleMeshInternalEdges = false;
 	std::vector<AirDojoPhysics::ShapeHandle> shapes; // shapeId = index
 	std::vector<btRigidBody*> bodies;                // bodyId = index; owned by Arena, not freed here
 	std::vector<float> scratch;
@@ -501,6 +504,7 @@ EMSCRIPTEN_BINDINGS(AirDojo_rocketsim_bridge) {
 		.function("getScratchPtr", &PhysicsWorld::GetScratchPtr)
 		.function("ensureScratchFloats", &PhysicsWorld::EnsureScratchFloats)
 		.function("addShapeBox", &PhysicsWorld::AddShapeBox)
+		.function("setTriangleMeshInternalEdges", &PhysicsWorld::SetTriangleMeshInternalEdges)
 		.function("addShapeTriangleMesh", &PhysicsWorld::AddShapeTriangleMesh)
 		.function("addShapeConvexHull", &PhysicsWorld::AddShapeConvexHull)
 		.function("addCompoundShape", &PhysicsWorld::AddCompoundShape)

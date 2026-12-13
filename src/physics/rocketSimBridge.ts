@@ -71,6 +71,8 @@ export interface EmbindPhysicsWorld {
    * `addKinematicBody` at the IDENTITY transform (posX=posY=posZ=0, fwd=(1,0,0), right=(0,1,0),
    * up=(0,0,1)) — passing a real transform there would place the geometry twice over.
    */
+  /** Optional experimental native API; scoped to subsequent triangle mesh creation. */
+  setTriangleMeshInternalEdges?(enabled: boolean): void
   addShapeTriangleMesh(
     vertFloatCount: number,
     triIndexCount: number,

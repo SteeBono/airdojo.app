@@ -14,6 +14,7 @@ function telemetry(overrides: Partial<RuntimeTelemetryInput> = {}): RuntimeTelem
   return {
     linearVelocity: [0, 0, 0],
     isOnGround: true,
+    isSupersonic: false,
     isFlipping: false,
     hasJumped: false,
     hasDoubleJumped: false,
@@ -32,6 +33,7 @@ describe('resetRuntimeToIdle', () => {
     runtime.velocity.set(5, 5, 5)
     runtime.steering = 1
     runtime.isOnGround = true
+    runtime.isSupersonic = true
     runtime.isBoosting = true
     runtime.isFlipping = true
     runtime.hasJumped = true
@@ -45,6 +47,7 @@ describe('resetRuntimeToIdle', () => {
     expect(runtime.velocity.toArray()).toEqual([0, 0, 0])
     expect(runtime.steering).toBe(0)
     expect(runtime.isOnGround).toBe(false)
+    expect(runtime.isSupersonic).toBe(false)
     expect(runtime.isBoosting).toBe(false)
     expect(runtime.isFlipping).toBe(false)
     expect(runtime.hasJumped).toBe(false)
@@ -110,6 +113,17 @@ describe('applyTelemetryToRuntime', () => {
     )
     expect(runtime.isOnGround).toBe(false)
     expect(runtime.velocity.toArray()).toEqual([0, 10, 0])
+  })
+
+  it('publishes the native supersonic flag and clears it on a teleport', () => {
+    const runtime = createVehicleRuntime()
+    const options = { frozen: false, didTeleport: false, isBoosting: false, respawnId: 1 }
+    applyTelemetryToRuntime(runtime, telemetry({ isSupersonic: true }), controls(), options)
+    expect(runtime.isSupersonic).toBe(true)
+    applyTelemetryToRuntime(runtime, telemetry({ isSupersonic: false }), controls(), options)
+    expect(runtime.isSupersonic).toBe(false)
+    applyTelemetryToRuntime(runtime, telemetry({ isSupersonic: true }), controls(), { ...options, didTeleport: true })
+    expect(runtime.isSupersonic).toBe(false)
   })
 
   it('passes the caller-computed boost-activation flag through verbatim (both active and depleted)', () => {

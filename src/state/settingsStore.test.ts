@@ -52,6 +52,7 @@ describe('useSettingsStore', () => {
       stiffness: 0.4,
       swivelSpeed: 5,
       transitionSpeed: 1.2,
+      useLegacyBallCamera: false,
       cameraShake: false,
       invertSwivel: false,
     })
@@ -71,6 +72,20 @@ describe('useSettingsStore', () => {
     expect(state.cameraSettings.distance).toBe(DEFAULT_CAMERA_SETTINGS.distance)
     expect(state.practiceSettings.infiniteBoost).toBe(false)
     expect(state.practiceSettings.showTimer).toBe(DEFAULT_PRACTICE_SETTINGS.showTimer)
+  })
+
+  it('enables the empirical Ball Cam by default and preserves a legacy override', () => {
+    const store = useSettingsStore.getState()
+    store.resetToDefaults()
+    expect(useSettingsStore.getState().cameraSettings.useLegacyBallCamera).toBe(false)
+    store.setCameraSetting('useLegacyBallCamera', true)
+    expect(useSettingsStore.getState().cameraSettings.useLegacyBallCamera).toBe(true)
+    const merge = useSettingsStore.persist.getOptions().merge!
+    const current = { ...useSettingsStore.getState(), cameraSettings: DEFAULT_CAMERA_SETTINGS }
+    expect(merge({ cameraSettings: { fov: 100 } }, current).cameraSettings.useLegacyBallCamera).toBe(false)
+    expect(merge({ cameraSettings: { useLegacyBallCamera: true } }, current).cameraSettings.useLegacyBallCamera).toBe(true)
+    store.resetToDefaults()
+    expect(useSettingsStore.getState().cameraSettings.useLegacyBallCamera).toBe(false)
   })
 
   it('resetToDefaults restores every setting, including bindings, to their defaults', () => {

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest'
-import { ARENA, buildArenaGeometry } from './arenaGeometry'
+import { ARENA, buildArenaGeometry, USE_ARENA_V2 } from './arenaGeometry'
 import { ARENA_WORLD_BOUNDS, registerArenaCollision } from './arenaCollision'
 import { createPhysicsWorld } from './rocketSimBridge'
 
@@ -67,6 +67,42 @@ describe('procedural arena', () => {
       expect(onCeiling).toBe(true)
     } finally { world.delete() }
   })
+  it('drives up the back wall and reaches the ceiling with wheel contact', async () => {
+    const {module,world}=await createPhysicsWorld(120,ARENA_WORLD_BOUNDS)
+    try {
+      world.setBallEnabled!(true)
+      registerArenaCollision(module,world)
+      const car=world.spawnCarOctane()
+      world.setCarState(car,1800,4200,17.03,0,1,0,-1,0,0,0,0,1,0,1000,0,0,0,0,100)
+      world.setInfiniteBoost(true)
+      let onWall=false,onCeiling=false
+      for(let i=0;i<360;i++) {
+        world.setCarControls(car,1,0,0,0,0,false,true,false)
+        world.step(1)
+        const o=world.getTelemetryPtr()/4+car*world.getTelemetryFloatsPerCar(), b=module.HEAPF32
+        if(b[o+18]!>0.5&&b[o+2]!>500&&b[o+10]! < -0.8) onWall=true
+        if(b[o+18]!>0.5&&b[o+2]!>ARENA.height-100&&b[o+11]! < -0.9) onCeiling=true
+      }
+      expect(onWall).toBe(true);expect(onCeiling).toBe(true)
+    } finally { world.delete() }
+  })
+  if (USE_ARENA_V2) it('bounces the ball before the new diagonal corner boundary', async () => {
+    const {module,world}=await createPhysicsWorld(120,ARENA_WORLD_BOUNDS)
+    try {
+      world.setBallEnabled!(true)
+      registerArenaCollision(module,world)
+      world.setBallState!(3000,4000,500,...IDENTITY,1400,1400,0,0,0,0)
+      let max=-Infinity
+      for(let i=0;i<180;i++) {
+        world.step(1)
+        const o=world.getBallTelemetryPtr!()/4,b=module.HEAPF32
+        max=Math.max(max,b[o]!+b[o+1]!)
+      }
+      expect(max).toBeGreaterThan(7600)
+      expect(max).toBeLessThan(8064)
+    } finally { world.delete() }
+  })
+
   it('collects a native small boost pad on the arena floor', async () => {
     const {module,world}=await createPhysicsWorld(120,ARENA_WORLD_BOUNDS)
     try {

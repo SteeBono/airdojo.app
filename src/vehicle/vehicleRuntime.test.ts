@@ -7,6 +7,7 @@ describe('createVehicleRuntime', () => {
     expect(runtime.velocity.toArray()).toEqual([0, 0, 0])
     expect(runtime.steering).toBe(0)
     expect(runtime.isOnGround).toBe(false)
+    expect(runtime.isSupersonic).toBe(false)
     expect(runtime.isBoosting).toBe(false)
     expect(runtime.throttle).toBe(0)
     expect(runtime.acceleratePressed).toBe(false)

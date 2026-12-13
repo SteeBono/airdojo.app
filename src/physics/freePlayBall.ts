@@ -1,5 +1,7 @@
 import type { Vector3Tuple } from '@/engine/types'
-import { ARENA } from './arenaGeometry'
+import { ARENA, USE_ARENA_V2 } from './arenaGeometry'
+import { isArenaV2SafeBallCenter } from './arenaGeometryV2'
+import { ARENA as ARENA_V1 } from './arenaGeometryV1'
 import { UU_TO_SCENE, type AirDojoRigidBodyState } from './coordinates'
 import type { BallTelemetry, CarTelemetry } from './engine'
 
@@ -15,9 +17,12 @@ const CLEARANCE = u(3)
  * Commands never teleport the ball into a collider. All inputs/outputs use scene units. */
 function isSafe(position: Vector3Tuple, radius: number): boolean {
   const [x, y, z] = position
-  return Math.abs(x) <= u(ARENA.halfWidth - ARENA.cornerRadius) - radius &&
-    Math.abs(z) <= u(ARENA.halfLength - ARENA.cornerRadius) - radius &&
+  // Preserve the existing conservative command envelope; the new corner
+  // extent is not a circular radius and must not be used as one.
+  const central = Math.abs(x) <= u(ARENA.halfWidth - ARENA_V1.cornerRadius) - radius &&
+    Math.abs(z) <= u(ARENA.halfLength - ARENA_V1.cornerRadius) - radius &&
     y >= radius && y <= u(ARENA.height - ARENA.ceilingRadius) - radius
+  return central && (!USE_ARENA_V2 || isArenaV2SafeBallCenter(x / UU_TO_SCENE, -z / UU_TO_SCENE, y / UU_TO_SCENE, radius / UU_TO_SCENE))
 }
 
 /** A one-shot free play command; null means that the requested placement is unsafe.

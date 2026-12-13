@@ -7,13 +7,17 @@ import { ARENA_WORLD_BOUNDS, ensureStandardBoostPads, type CarTelemetry } from '
 import { gameplayBlocked } from '@/input/gameplayInput'
 import { getLocalAxes } from '@/engine/orientation'
 import { buildFreePlayBallState, type FreePlayBallAction } from '@/physics/freePlayBall'
-import { ArenaRenderer } from '@/three/ArenaRenderer'
+import { ArenaRenderer as LegacyArenaRenderer } from '@/three/ArenaRenderer'
+import { ArenaRendererV3, USE_ARENA_VISUAL_V3 } from '@/three/ArenaRendererV3'
+
 import { BoostPadRenderer } from '@/three/BoostPadRenderer'
 import { usePhysicsWorld } from '@/vehicle/PhysicsWorld'
 import { PhysicsWorldDriver } from '@/vehicle/PhysicsWorldDriver'
 import { PlayerVehicle } from '@/vehicle/PlayerVehicle'
 import { PhysicsBall } from '@/vehicle/PhysicsBall'
 import type { RespawnSpec } from '@/vehicle/PhysicsVehicleController'
+
+const ArenaRenderer = USE_ARENA_VISUAL_V3 ? ArenaRendererV3 : LegacyArenaRenderer
 
 const SPAWN: RespawnSpec = {
   position: [0, OCTANE_REST_HEIGHT_SCENE, 4608 * UU_TO_SCENE],
@@ -67,7 +71,7 @@ export function ArenaScene({ vehicleRef, bindings, deadzone, controlSettings, ca
   }, [world, ballActionRef, isPaused, onBallActionResult])
   const running = ready && !isPaused
   return <>
-    <ArenaRenderer />
+    <ArenaRenderer vehicleRef={vehicleRef} ballRef={ballRef} viewFade={ballCamera && !cameraSettings.useLegacyBallCamera} />
     <PhysicsWorldDriver world={world} running={running} simulationSpeed={simulationSpeed} infiniteBoost={infiniteBoost} interpolate={interpolate} />
     <PlayerVehicle world={world} vehicleId="player" vehicleRef={vehicleRef} bindings={bindings} deadzone={deadzone} controlSettings={controlSettings} cameraSettings={cameraSettings} vehicleModel={vehicleModel} settleTicks={60} respawn={SPAWN} respawnRequest={resetKey} running={running} onFrame={onFrame} onPhysicsTick={onTick} ballCamera={ballCamera} ballRef={ballRef} />
     <PhysicsBall world={world} ballRef={ballRef} />

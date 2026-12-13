@@ -8,6 +8,8 @@ export interface VehicleRuntime {
   velocity: Vector3
   steering: number
   isOnGround: boolean
+  /** Native physics flag, including RocketSim hysteresis. */
+  isSupersonic: boolean
   isBoosting: boolean
   throttle: number
   acceleratePressed: boolean
@@ -28,6 +30,7 @@ export function createVehicleRuntime(): VehicleRuntime {
     velocity: new Vector3(),
     steering: 0,
     isOnGround: false,
+    isSupersonic: false,
     isBoosting: false,
     throttle: 0,
     acceleratePressed: false,

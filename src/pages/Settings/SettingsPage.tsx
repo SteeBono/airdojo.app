@@ -666,6 +666,12 @@ function CameraSection() {
           onChange={setNumeric('transitionSpeed')}
         />
         <ToggleRow
+          label="Legacy Ball Camera"
+          description="Use the previous Ball Cam solver instead of the new empirical model (Arena / Kickoff only)."
+          checked={cameraSettings.useLegacyBallCamera}
+          onChange={setBool('useLegacyBallCamera')}
+        />
+        <ToggleRow
           label="Camera Shake"
           checked={cameraSettings.cameraShake}
           onChange={setBool('cameraShake')}

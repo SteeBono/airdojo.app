@@ -22,6 +22,7 @@ export interface PhysicsWorld extends ClassHandle {
   setBoostPadsSuspended(_0: boolean): void;
   setBallEnabled(_0: boolean): void;
   isBallEnabled(): boolean;
+  setTriangleMeshInternalEdges(_0: boolean): void;
   spawnCarOctane(): number;
   removeCar(_0: number): boolean;
   getCarSlotCount(): number;

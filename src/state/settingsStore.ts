@@ -47,6 +47,8 @@ export interface CameraSettings {
   swivelSpeed: number
   /** How quickly the swivel offset relaxes back to center once the stick is released. */
   transitionSpeed: number
+  /** Fallback to the previous Ball Cam math; the empirical solver is the default. */
+  useLegacyBallCamera: boolean
   cameraShake: boolean
   invertSwivel: boolean
 }
@@ -59,6 +61,7 @@ export const DEFAULT_CAMERA_SETTINGS: CameraSettings = {
   stiffness: 0.4,
   swivelSpeed: 5,
   transitionSpeed: 1.2,
+  useLegacyBallCamera: false,
   cameraShake: false,
   invertSwivel: false,
 }
