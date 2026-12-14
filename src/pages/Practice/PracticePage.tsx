@@ -78,16 +78,6 @@ const FLIP_EXERCISES: readonly { id: FlipMode; label: string }[] = [
   { id: 'diagonal-flip', label: 'Diagonal Flip' },
 ]
 
-/** Exhaust offsets in scene units, relative to the centered visual model.
- * Forward is local -Z, so the exhaust sits at positive local Z.
- * The procedural body is 2.6 units long; glTF offsets are initial estimates
- * to be tuned against each model's actual rear bumper in the browser. */
-const BOOST_NOZZLE_OFFSETS = {
-  procedural: [0, 0, 1.35],
-  brixen: [0, 0, 1.35],
-  ryvex: [0, 0, 1.35],
-} as const
-
 const OVERLAY_CARD =
   'pointer-events-auto rounded-2xl border border-neutral-200 bg-white/90 shadow-lg shadow-neutral-900/5'
 
@@ -377,7 +367,6 @@ export function PracticePage() {
               cameraSettings={cameraSettings}
               vehicleModel={vehicleModel}
               isPaused={isPaused}
-              nozzleOffset={BOOST_NOZZLE_OFFSETS[vehicleModel]}
               interpolate={physicsInterpolation}
             />
           )}
@@ -641,10 +630,26 @@ export function PracticePage() {
             >
               {(
                 [
-                  { action: 'roof', binding: 'ballOnRoof', label: 'Ball on Roof' },
-                  { action: 'front', binding: 'ballInFront', label: 'Ball in Front' },
-                  { action: 'pass', binding: 'ballPass', label: 'Pass Ball' },
-                  { action: 'launch', binding: 'ballLaunch', label: 'Launch Ball' },
+                  {
+                    action: 'roof',
+                    binding: 'ballOnRoof',
+                    label: 'Ball on Roof',
+                  },
+                  {
+                    action: 'front',
+                    binding: 'ballInFront',
+                    label: 'Ball in Front',
+                  },
+                  {
+                    action: 'pass',
+                    binding: 'ballPass',
+                    label: 'Pass Ball',
+                  },
+                  {
+                    action: 'launch',
+                    binding: 'ballLaunch',
+                    label: 'Launch Ball',
+                  },
                 ] as const
               ).map((item) => (
                 <button

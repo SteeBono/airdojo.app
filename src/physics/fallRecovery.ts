@@ -12,10 +12,18 @@ export interface FallRecoveryState {
 }
 
 export function initialFallRecoveryState(): FallRecoveryState {
-  return { phase: 'active', remainingSec: 0, falls: 0, ignoreFloorUntilAirborne: false }
+  return {
+    phase: 'active',
+    remainingSec: 0,
+    falls: 0,
+    ignoreFloorUntilAirborne: false,
+  }
 }
 
-export function resumeAfterFall(state: FallRecoveryState, action: FallRecoveryAction): FallRecoveryState {
+export function resumeAfterFall(
+  state: FallRecoveryState,
+  action: FallRecoveryAction,
+): FallRecoveryState {
   return {
     ...state,
     phase: 'active',
@@ -41,7 +49,10 @@ export interface FallRecoveryInput {
   completed: boolean
 }
 
-export function advanceFallRecovery(state: FallRecoveryState, input: FallRecoveryInput): {
+export function advanceFallRecovery(
+  state: FallRecoveryState,
+  input: FallRecoveryInput,
+): {
   state: FallRecoveryState
   shouldRetry: boolean
 } {
@@ -50,15 +61,20 @@ export function advanceFallRecovery(state: FallRecoveryState, input: FallRecover
   if (state.phase === 'awaiting-action') return result(state)
 
   function finishDelay(next: FallRecoveryState) {
-    return result({ ...next, phase: 'awaiting-action', remainingSec: 0 }, input.mode === 'automatic')
+    return result(
+      {
+        ...next,
+        phase: 'awaiting-action',
+        remainingSec: 0,
+      },
+      input.mode === 'automatic',
+    )
   }
 
   if (state.phase === 'falling') {
     if (input.mode === 'manual') return result(resumeAfterFall(state, 'continue'))
     const remainingSec = Math.max(0, state.remainingSec - Math.max(0, input.deltaSec))
-    return remainingSec <= 1e-8
-      ? finishDelay(state)
-      : result({ ...state, remainingSec })
+    return remainingSec <= 1e-8 ? finishDelay(state) : result({ ...state, remainingSec })
   }
 
   if (state.ignoreFloorUntilAirborne) {
@@ -72,7 +88,9 @@ export function advanceFallRecovery(state: FallRecoveryState, input: FallRecover
     ignoreFloorUntilAirborne: true,
   }
   if (input.mode === 'manual') return result(next)
-  const remainingSec = Number.isFinite(input.delaySec) ? Math.min(10, Math.max(0, input.delaySec)) : 3
+  const remainingSec = Number.isFinite(input.delaySec)
+    ? Math.min(10, Math.max(0, input.delaySec))
+    : 3
   return remainingSec === 0
     ? finishDelay(next)
     : result({ ...next, phase: 'falling', remainingSec })

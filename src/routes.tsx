@@ -17,7 +17,7 @@ export const router = createBrowserRouter([
       { path: 'practice', element: <PracticePage /> },
       { path: 'progress', element: <ProgressPage /> },
       { path: 'settings', element: <SettingsPage /> },
-      { path: 'dev', element: <MultiVehiclePlaygroundPage /> }
+      { path: 'dev', element: <MultiVehiclePlaygroundPage /> },
     ],
   },
 ])

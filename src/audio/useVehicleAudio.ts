@@ -68,7 +68,16 @@ export function useVehicleAudio(
   }, [profile, volume, paused, muted, focused])
   const update = useCallback((input: EngineInput, dt: number) => ref.current?.update(input, dt), [])
   const reset = useCallback(() => ref.current?.reset(), [])
-  const updateSpatialPosition = useCallback((position: AudioPosition, snap = false) => ref.current?.updateSpatialPosition(position, snap), [])
+  const updateSpatialPosition = useCallback(
+    (position: AudioPosition, snap = false) => ref.current?.updateSpatialPosition(position, snap),
+    [],
+  )
   const invalidateSpatialPosition = useCallback(() => ref.current?.invalidateSpatialPosition(), [])
-  return { start, update, reset, updateSpatialPosition, invalidateSpatialPosition }
+  return {
+    start,
+    update,
+    reset,
+    updateSpatialPosition,
+    invalidateSpatialPosition,
+  }
 }

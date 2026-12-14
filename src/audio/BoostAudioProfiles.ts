@@ -13,7 +13,7 @@ export const standardBoostProfile: BoostAudioProfile = {
   name: 'Standard Boost',
   basePath: '/audio/boosts/standard',
   volume: 0.7,
-  loop: 'boost_loop.wav',
-  start: 'boost_start.wav',
-  end: 'boost_end.wav',
+  loop: 'boost-loop.wav',
+  start: 'boost-start.wav',
+  end: 'boost-end.wav',
 }

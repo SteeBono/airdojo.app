@@ -64,8 +64,7 @@ const ASSET_CREDITS = [
   {
     name: 'ElevenLabs',
     category: 'Sound Effects',
-    description:
-      'All other sound effects were generated using ElevenLabs AI.',
+    description: 'All other sound effects were generated using ElevenLabs AI.',
     url: 'https://elevenlabs.io/',
   },
   {
@@ -81,12 +80,9 @@ export function HomePage() {
   return (
     <div className="pointer-events-auto absolute inset-0 flex min-h-0 items-center justify-center p-6 pt-24 pb-10">
       <div className="max-h-full w-full max-w-2xl overflow-y-auto rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-4xl font-semibold tracking-tight">
-            AirDojo
-          </h1>
+          <h1 className="text-4xl font-semibold tracking-tight">AirDojo</h1>
 
           <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-medium text-amber-700">
             Work in progress
@@ -98,78 +94,61 @@ export function HomePage() {
         </p>
 
         <p className="mt-4 text-sm leading-relaxed text-neutral-600">
-          AirDojo is an independent, browser-based training playground
-          designed for Rocket League players. Learn, practise and
-          improve your mechanics without installing or launching the game.
+          AirDojo is an independent, browser-based training playground designed for Rocket League
+          players. Learn, practise and improve your mechanics without installing or launching the
+          game.
         </p>
 
         {/* Features */}
         <div className="mt-6 grid grid-cols-2 gap-2">
           {FEATURES.map(({ title, description }) => (
-            <div
-              key={title}
-              className="rounded-xl border border-neutral-200 p-3"
-            >
-              <p className="text-sm font-semibold">
-                {title}
-              </p>
+            <div key={title} className="rounded-xl border border-neutral-200 p-3">
+              <p className="text-sm font-semibold">{title}</p>
 
-              <p className="mt-1 text-xs text-neutral-500">
-                {description}
-              </p>
+              <p className="mt-1 text-xs text-neutral-500">{description}</p>
             </div>
           ))}
         </div>
 
         {/* About */}
         <section className="mt-6">
-          <h2 className="text-lg font-semibold">
-            About the project
-          </h2>
+          <h2 className="text-lg font-semibold">About the project</h2>
 
           <div className="mt-3 space-y-3 text-sm leading-relaxed text-neutral-600">
             <p>
-              AirDojo combines a custom C++ to WebAssembly bridge
-              with a real-time 3D environment, bringing Rocket
-              League-inspired physics and dedicated training
-              exercises directly to your browser.
+              AirDojo combines a custom C++ to WebAssembly bridge with a real-time 3D environment,
+              bringing Rocket League-inspired physics and dedicated training exercises directly to
+              your browser.
             </p>
 
             <p>
-              RocketSim, a physics simulator also used to train
-              machine learning agents, powers the simulation
-              at a fixed rate of 120 ticks per second.
+              RocketSim, a physics simulator also used to train machine learning agents, powers the
+              simulation at a fixed rate of 120 ticks per second.
             </p>
 
             <p>
-              From air roll and rings courses to speed flips,
-              fast kickoffs and arena free play, the goal is to
-              provide an accessible environment for mastering
-              every mechanic.
+              From air roll and rings courses to speed flips, fast kickoffs and arena free play, the
+              goal is to provide an accessible environment for mastering every mechanic.
             </p>
 
             <p>
-              A controller is recommended for the best experience.
-              WebAssembly also runs on compatible mobile and
-              tablet browsers, although these devices are not
-              fully optimized yet.
+              A controller is recommended for the best experience. WebAssembly also runs on
+              compatible mobile and tablet browsers, although these devices are not fully optimized
+              yet.
             </p>
           </div>
         </section>
 
         {/* Credits */}
         <section className="mt-6 border-t border-neutral-200 pt-6">
-          <h2 className="text-lg font-semibold">
-            Credits &amp; technologies
-          </h2>
+          <h2 className="text-lg font-semibold">Credits &amp; technologies</h2>
 
           <p className="mt-2 text-sm text-neutral-600">
-            AirDojo is made possible by the work of the
-            open-source and Rocket League communities.
+            AirDojo is made possible by the work of the open-source and Rocket League communities.
           </p>
 
           <div className="mt-4 divide-y divide-neutral-100">
-            {CREDITS.map(credit => (
+            {CREDITS.map((credit) => (
               <a
                 key={credit.name}
                 href={credit.url}
@@ -183,19 +162,16 @@ export function HomePage() {
 
                     {'author' in credit && (
                       <span className="font-normal text-neutral-500">
-                        {' · '}{credit.author}
+                        {' · '}
+                        {credit.author}
                       </span>
                     )}
                   </p>
 
-                  <p className="mt-0.5 text-xs text-neutral-500">
-                    {credit.description}
-                  </p>
+                  <p className="mt-0.5 text-xs text-neutral-500">{credit.description}</p>
                 </div>
 
-                <span className="text-neutral-400 group-hover:text-neutral-900">
-                  ↗
-                </span>
+                <span className="text-neutral-400 group-hover:text-neutral-900">↗</span>
               </a>
             ))}
           </div>
@@ -203,17 +179,15 @@ export function HomePage() {
 
         {/* Assets, Audio & Music */}
         <section className="mt-6 border-t border-neutral-200 pt-6">
-          <h2 className="text-lg font-semibold">
-            Assets, audio &amp; music
-          </h2>
+          <h2 className="text-lg font-semibold">Assets, audio &amp; music</h2>
 
           <p className="mt-2 text-sm text-neutral-600">
-            AirDojo combines AI-generated assets, commercially licensed
-            audio and music from talented artists.
+            AirDojo combines AI-generated assets, commercially licensed audio and music from
+            talented artists.
           </p>
 
           <div className="mt-4 divide-y divide-neutral-100">
-            {ASSET_CREDITS.map(credit => (
+            {ASSET_CREDITS.map((credit) => (
               <div key={credit.name} className="px-2 py-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   {credit.url ? (
@@ -226,9 +200,7 @@ export function HomePage() {
                       {credit.name} ↗
                     </a>
                   ) : (
-                    <p className="text-sm font-semibold">
-                      {credit.name}
-                    </p>
+                    <p className="text-sm font-semibold">{credit.name}</p>
                   )}
 
                   <span className="rounded-md bg-neutral-100 px-2 py-1 text-[10px] font-medium text-neutral-500">
@@ -244,15 +216,12 @@ export function HomePage() {
           </div>
 
           <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
-            <p className="text-xs font-semibold text-amber-800">
-              Third-party asset licensing
-            </p>
+            <p className="text-xs font-semibold text-amber-800">Third-party asset licensing</p>
 
             <p className="mt-1 text-xs leading-relaxed text-amber-700">
-              Third-party assets are subject to their respective licenses.
-              Access to the AirDojo source code does not grant permission
-              to redistribute or resell proprietary assets included in
-              the application.
+              Third-party assets are subject to their respective licenses. Access to the AirDojo
+              source code does not grant permission to redistribute or resell proprietary assets
+              included in the application.
             </p>
           </div>
         </section>
@@ -261,9 +230,7 @@ export function HomePage() {
         <section className="mt-6 border-t border-neutral-200 pt-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold">
-                Developed by Stefano Bono
-              </p>
+              <p className="text-sm font-semibold">Developed by Stefano Bono</p>
 
               <p className="mt-1 text-xs text-neutral-500">
                 Built for the Rocket League community.
@@ -290,24 +257,22 @@ export function HomePage() {
           </a>
 
           <p className="mt-4 text-xs leading-relaxed text-neutral-500">
-            AirDojo is currently under active development.
-            Feedback, suggestions and contributions are welcome.
+            AirDojo is currently under active development. Feedback, suggestions and contributions
+            are welcome.
           </p>
         </section>
 
         {/* Disclaimer */}
         <footer className="mt-6 space-y-2 border-t border-neutral-200 pt-4">
           <p className="text-[11px] leading-relaxed text-neutral-400">
-            AirDojo is an independent fan project and is not
-            affiliated with or endorsed by Psyonix or Epic Games.
-            Rocket League and its associated trademarks belong
-            to their respective owners.
+            AirDojo is an independent fan project and is not affiliated with or endorsed by Psyonix
+            or Epic Games. Rocket League and its associated trademarks belong to their respective
+            owners.
           </p>
 
           <p className="text-[11px] leading-relaxed text-neutral-400">
-            All third-party assets, audio recordings and music remain
-            subject to their respective ownership and licensing terms.
-            All rights belong to their respective rights holders.
+            All third-party assets, audio recordings and music remain subject to their respective
+            ownership and licensing terms. All rights belong to their respective rights holders.
           </p>
         </footer>
       </div>

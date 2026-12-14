@@ -5,11 +5,7 @@
     "name": "First Flight",
     "description": "Straight and level aerial control.",
     "createdAt": "2026-11-30T00:00:00.000Z",
-    "tags": [
-      "rings",
-      "curated",
-      "beginner"
-    ]
+    "tags": ["rings", "curated", "beginner"]
   },
   "settings": {
     "gravity": {
@@ -29,16 +25,8 @@
     },
     "worldBounds": {
       "useCustomBroadphase": false,
-      "min": [
-        -2000,
-        -2000,
-        -1400
-      ],
-      "max": [
-        29000,
-        2000,
-        2700
-      ],
+      "min": [-2000, -2000, -1400],
+      "max": [29000, 2000, 2700],
       "includeDefaultWalls": false,
       "wallExtentX": 29000,
       "wallHeight": 2700
@@ -47,51 +35,31 @@
   "spawnPoints": [
     {
       "id": "spawn-1",
-      "position": [
-        -650,
-        0,
-        720
-      ],
+      "position": [-650, 0, 720],
       "yawDeg": 0,
       "platformComponentId": "course-platform-start"
     },
     {
       "id": "course-respawn-3",
-      "position": [
-        5200,
-        0,
-        149.32999999999998
-      ],
+      "position": [5200, 0, 149.32999999999998],
       "yawDeg": 0,
       "platformComponentId": "course-platform-cp-3"
     },
     {
       "id": "course-respawn-6",
-      "position": [
-        10600,
-        0,
-        149.32999999999998
-      ],
+      "position": [10600, 0, 149.32999999999998],
       "yawDeg": 0,
       "platformComponentId": "course-platform-cp-6"
     },
     {
       "id": "course-respawn-9",
-      "position": [
-        16000,
-        0,
-        149.32999999999998
-      ],
+      "position": [16000, 0, 149.32999999999998],
       "yawDeg": 0,
       "platformComponentId": "course-platform-cp-9"
     },
     {
       "id": "course-respawn-12",
-      "position": [
-        21400,
-        0,
-        149.32999999999998
-      ],
+      "position": [21400, 0, 149.32999999999998],
       "yawDeg": 0,
       "platformComponentId": "course-platform-cp-12"
     }
@@ -101,17 +69,8 @@
       "id": "ring-1",
       "type": "ring",
       "transform": {
-        "position": [
-          1800,
-          0,
-          700
-        ],
-        "rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "position": [1800, 0, 700],
+        "rotation": [0, 0, 0, 1]
       },
       "majorRadius": 380,
       "minorRadius": 50.67
@@ -120,40 +79,18 @@
       "id": "trigger-1",
       "type": "trigger-volume",
       "shape": "gate",
-      "halfExtents": [
-        10,
-        380,
-        380
-      ],
+      "halfExtents": [10, 380, 380],
       "transform": {
-        "position": [
-          1800,
-          0,
-          700
-        ],
-        "rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "position": [1800, 0, 700],
+        "rotation": [0, 0, 0, 1]
       }
     },
     {
       "id": "ring-2",
       "type": "ring",
       "transform": {
-        "position": [
-          3600,
-          0,
-          700
-        ],
-        "rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "position": [3600, 0, 700],
+        "rotation": [0, 0, 0, 1]
       },
       "majorRadius": 380,
       "minorRadius": 50.67
@@ -162,40 +99,18 @@
       "id": "trigger-2",
       "type": "trigger-volume",
       "shape": "gate",
-      "halfExtents": [
-        10,
-        380,
-        380
-      ],
+      "halfExtents": [10, 380, 380],
       "transform": {
-        "position": [
-          3600,
-          0,
-          700
-        ],
-        "rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "position": [3600, 0, 700],
+        "rotation": [0, 0, 0, 1]
       }
     },
     {
       "id": "ring-3",
       "type": "ring",
       "transform": {
-        "position": [
-          5400,
-          0,
-          700
-        ],
-        "rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "position": [5400, 0, 700],
+        "rotation": [0, 0, 0, 1]
       },
       "majorRadius": 380,
       "minorRadius": 50.67
@@ -204,40 +119,18 @@
       "id": "trigger-3",
       "type": "trigger-volume",
       "shape": "gate",
-      "halfExtents": [
-        10,
-        380,
-        380
-      ],
+      "halfExtents": [10, 380, 380],
       "transform": {
-        "position": [
-          5400,
-          0,
-          700
-        ],
-        "rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "position": [5400, 0, 700],
+        "rotation": [0, 0, 0, 1]
       }
     },
     {
       "id": "ring-4",
       "type": "ring",
       "transform": {
-        "position": [
-          7200,
-          0,
-          700
-        ],
-        "rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "position": [7200, 0, 700],
+        "rotation": [0, 0, 0, 1]
       },
       "majorRadius": 380,
       "minorRadius": 50.67
@@ -246,40 +139,18 @@
       "id": "trigger-4",
       "type": "trigger-volume",
       "shape": "gate",
-      "halfExtents": [
-        10,
-        380,
-        380
-      ],
+      "halfExtents": [10, 380, 380],
       "transform": {
-        "position": [
-          7200,
-          0,
-          700
-        ],
-        "rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "position": [7200, 0, 700],
+        "rotation": [0, 0, 0, 1]
       }
     },
     {
       "id": "ring-5",
       "type": "ring",
       "transform": {
-        "position": [
-          9000,
-          0,
-          700
-        ],
-        "rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "position": [9000, 0, 700],
+        "rotation": [0, 0, 0, 1]
       },
       "majorRadius": 380,
       "minorRadius": 50.67
@@ -288,40 +159,18 @@
       "id": "trigger-5",
       "type": "trigger-volume",
       "shape": "gate",
-      "halfExtents": [
-        10,
-        380,
-        380
-      ],
+      "halfExtents": [10, 380, 380],
       "transform": {
-        "position": [
-          9000,
-          0,
-          700
-        ],
-        "rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "position": [9000, 0, 700],
+        "rotation": [0, 0, 0, 1]
       }
     },
     {
       "id": "ring-6",
       "type": "ring",
       "transform": {
-        "position": [
-          10800,
-          0,
-          700
-        ],
-        "rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "position": [10800, 0, 700],
+        "rotation": [0, 0, 0, 1]
       },
       "majorRadius": 380,
       "minorRadius": 50.67
@@ -330,40 +179,18 @@
       "id": "trigger-6",
       "type": "trigger-volume",
       "shape": "gate",
-      "halfExtents": [
-        10,
-        380,
-        380
-      ],
+      "halfExtents": [10, 380, 380],
       "transform": {
-        "position": [
-          10800,
-          0,
-          700
-        ],
-        "rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "position": [10800, 0, 700],
+        "rotation": [0, 0, 0, 1]
       }
     },
     {
       "id": "ring-7",
       "type": "ring",
       "transform": {
-        "position": [
-          12600,
-          0,
-          700
-        ],
-        "rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "position": [12600, 0, 700],
+        "rotation": [0, 0, 0, 1]
       },
       "majorRadius": 380,
       "minorRadius": 50.67
@@ -372,40 +199,18 @@
       "id": "trigger-7",
       "type": "trigger-volume",
       "shape": "gate",
-      "halfExtents": [
-        10,
-        380,
-        380
-      ],
+      "halfExtents": [10, 380, 380],
       "transform": {
-        "position": [
-          12600,
-          0,
-          700
-        ],
-        "rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "position": [12600, 0, 700],
+        "rotation": [0, 0, 0, 1]
       }
     },
     {
       "id": "ring-8",
       "type": "ring",
       "transform": {
-        "position": [
-          14400,
-          0,
-          700
-        ],
-        "rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "position": [14400, 0, 700],
+        "rotation": [0, 0, 0, 1]
       },
       "majorRadius": 380,
       "minorRadius": 50.67
@@ -414,40 +219,18 @@
       "id": "trigger-8",
       "type": "trigger-volume",
       "shape": "gate",
-      "halfExtents": [
-        10,
-        380,
-        380
-      ],
+      "halfExtents": [10, 380, 380],
       "transform": {
-        "position": [
-          14400,
-          0,
-          700
-        ],
-        "rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "position": [14400, 0, 700],
+        "rotation": [0, 0, 0, 1]
       }
     },
     {
       "id": "ring-9",
       "type": "ring",
       "transform": {
-        "position": [
-          16200,
-          0,
-          700
-        ],
-        "rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "position": [16200, 0, 700],
+        "rotation": [0, 0, 0, 1]
       },
       "majorRadius": 380,
       "minorRadius": 50.67
@@ -456,40 +239,18 @@
       "id": "trigger-9",
       "type": "trigger-volume",
       "shape": "gate",
-      "halfExtents": [
-        10,
-        380,
-        380
-      ],
+      "halfExtents": [10, 380, 380],
       "transform": {
-        "position": [
-          16200,
-          0,
-          700
-        ],
-        "rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "position": [16200, 0, 700],
+        "rotation": [0, 0, 0, 1]
       }
     },
     {
       "id": "ring-10",
       "type": "ring",
       "transform": {
-        "position": [
-          18000,
-          0,
-          700
-        ],
-        "rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "position": [18000, 0, 700],
+        "rotation": [0, 0, 0, 1]
       },
       "majorRadius": 380,
       "minorRadius": 50.67
@@ -498,40 +259,18 @@
       "id": "trigger-10",
       "type": "trigger-volume",
       "shape": "gate",
-      "halfExtents": [
-        10,
-        380,
-        380
-      ],
+      "halfExtents": [10, 380, 380],
       "transform": {
-        "position": [
-          18000,
-          0,
-          700
-        ],
-        "rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "position": [18000, 0, 700],
+        "rotation": [0, 0, 0, 1]
       }
     },
     {
       "id": "ring-11",
       "type": "ring",
       "transform": {
-        "position": [
-          19800,
-          0,
-          700
-        ],
-        "rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "position": [19800, 0, 700],
+        "rotation": [0, 0, 0, 1]
       },
       "majorRadius": 380,
       "minorRadius": 50.67
@@ -540,40 +279,18 @@
       "id": "trigger-11",
       "type": "trigger-volume",
       "shape": "gate",
-      "halfExtents": [
-        10,
-        380,
-        380
-      ],
+      "halfExtents": [10, 380, 380],
       "transform": {
-        "position": [
-          19800,
-          0,
-          700
-        ],
-        "rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "position": [19800, 0, 700],
+        "rotation": [0, 0, 0, 1]
       }
     },
     {
       "id": "ring-12",
       "type": "ring",
       "transform": {
-        "position": [
-          21600,
-          0,
-          700
-        ],
-        "rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "position": [21600, 0, 700],
+        "rotation": [0, 0, 0, 1]
       },
       "majorRadius": 380,
       "minorRadius": 50.67
@@ -582,40 +299,18 @@
       "id": "trigger-12",
       "type": "trigger-volume",
       "shape": "gate",
-      "halfExtents": [
-        10,
-        380,
-        380
-      ],
+      "halfExtents": [10, 380, 380],
       "transform": {
-        "position": [
-          21600,
-          0,
-          700
-        ],
-        "rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "position": [21600, 0, 700],
+        "rotation": [0, 0, 0, 1]
       }
     },
     {
       "id": "ring-13",
       "type": "ring",
       "transform": {
-        "position": [
-          23400,
-          0,
-          700
-        ],
-        "rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "position": [23400, 0, 700],
+        "rotation": [0, 0, 0, 1]
       },
       "majorRadius": 380,
       "minorRadius": 50.67
@@ -624,40 +319,18 @@
       "id": "trigger-13",
       "type": "trigger-volume",
       "shape": "gate",
-      "halfExtents": [
-        10,
-        380,
-        380
-      ],
+      "halfExtents": [10, 380, 380],
       "transform": {
-        "position": [
-          23400,
-          0,
-          700
-        ],
-        "rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "position": [23400, 0, 700],
+        "rotation": [0, 0, 0, 1]
       }
     },
     {
       "id": "ring-14",
       "type": "ring",
       "transform": {
-        "position": [
-          25200,
-          0,
-          700
-        ],
-        "rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "position": [25200, 0, 700],
+        "rotation": [0, 0, 0, 1]
       },
       "majorRadius": 380,
       "minorRadius": 50.67
@@ -666,40 +339,18 @@
       "id": "trigger-14",
       "type": "trigger-volume",
       "shape": "gate",
-      "halfExtents": [
-        10,
-        380,
-        380
-      ],
+      "halfExtents": [10, 380, 380],
       "transform": {
-        "position": [
-          25200,
-          0,
-          700
-        ],
-        "rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "position": [25200, 0, 700],
+        "rotation": [0, 0, 0, 1]
       }
     },
     {
       "id": "ring-15",
       "type": "ring",
       "transform": {
-        "position": [
-          27000,
-          0,
-          700
-        ],
-        "rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "position": [27000, 0, 700],
+        "rotation": [0, 0, 0, 1]
       },
       "majorRadius": 380,
       "minorRadius": 50.67
@@ -708,46 +359,20 @@
       "id": "trigger-15",
       "type": "trigger-volume",
       "shape": "gate",
-      "halfExtents": [
-        10,
-        380,
-        380
-      ],
+      "halfExtents": [10, 380, 380],
       "transform": {
-        "position": [
-          27000,
-          0,
-          700
-        ],
-        "rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "position": [27000, 0, 700],
+        "rotation": [0, 0, 0, 1]
       }
     },
     {
       "id": "course-platform-start",
       "type": "platform",
       "transform": {
-        "position": [
-          -250,
-          0,
-          650
-        ],
-        "rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "position": [-250, 0, 650],
+        "rotation": [0, 0, 0, 1]
       },
-      "halfExtents": [
-        600,
-        400,
-        50
-      ],
+      "halfExtents": [600, 400, 50],
       "physicalMaterial": {
         "friction": 0.6,
         "restitution": 0
@@ -757,23 +382,10 @@
       "id": "course-platform-cp-3",
       "type": "platform",
       "transform": {
-        "position": [
-          5400,
-          0,
-          79.32999999999998
-        ],
-        "rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "position": [5400, 0, 79.32999999999998],
+        "rotation": [0, 0, 0, 1]
       },
-      "halfExtents": [
-        400,
-        300,
-        50
-      ],
+      "halfExtents": [400, 300, 50],
       "physicalMaterial": {
         "friction": 0.6,
         "restitution": 0
@@ -783,23 +395,10 @@
       "id": "course-platform-cp-6",
       "type": "platform",
       "transform": {
-        "position": [
-          10800,
-          0,
-          79.32999999999998
-        ],
-        "rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "position": [10800, 0, 79.32999999999998],
+        "rotation": [0, 0, 0, 1]
       },
-      "halfExtents": [
-        400,
-        300,
-        50
-      ],
+      "halfExtents": [400, 300, 50],
       "physicalMaterial": {
         "friction": 0.6,
         "restitution": 0
@@ -809,23 +408,10 @@
       "id": "course-platform-cp-9",
       "type": "platform",
       "transform": {
-        "position": [
-          16200,
-          0,
-          79.32999999999998
-        ],
-        "rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "position": [16200, 0, 79.32999999999998],
+        "rotation": [0, 0, 0, 1]
       },
-      "halfExtents": [
-        400,
-        300,
-        50
-      ],
+      "halfExtents": [400, 300, 50],
       "physicalMaterial": {
         "friction": 0.6,
         "restitution": 0
@@ -835,23 +421,10 @@
       "id": "course-platform-cp-12",
       "type": "platform",
       "transform": {
-        "position": [
-          21600,
-          0,
-          79.32999999999998
-        ],
-        "rotation": [
-          0,
-          0,
-          0,
-          1
-        ]
+        "position": [21600, 0, 79.32999999999998],
+        "rotation": [0, 0, 0, 1]
       },
-      "halfExtents": [
-        400,
-        300,
-        50
-      ],
+      "halfExtents": [400, 300, 50],
       "physicalMaterial": {
         "friction": 0.6,
         "restitution": 0

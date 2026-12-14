@@ -254,16 +254,21 @@ function generateCandidateCourse(
     metadata: {
       id: `procedural-${reportedSeed}`,
       name: `Procedural Course #${reportedSeed}`,
-      description:
-        'procedurally generated course — seeded, deterministic, no map inspiration.',
+      description: 'procedurally generated course — seeded, deterministic, no map inspiration.',
       createdAt: new Date().toISOString(),
       tags: ['procedural', 'rings'],
     },
     settings: {
       gravity: { z: -650 },
       boost: { unlimited: true },
-      respawn: { mode: 'last-checkpoint', clearanceUU: 30 },
-      fallDetection: { kind: 'z-threshold', z: fallDetectionZ },
+      respawn: {
+        mode: 'last-checkpoint',
+        clearanceUU: 30,
+      },
+      fallDetection: {
+        kind: 'z-threshold',
+        z: fallDetectionZ,
+      },
       worldBounds: {
         useCustomBroadphase: false,
         min: worldBoundsMin,
@@ -276,7 +281,11 @@ function generateCandidateCourse(
       },
     },
     spawnPoints: [
-      { id: 'spawn-1', position: [spawnPosition.x, spawnPosition.y, spawnPosition.z], yawDeg: 0 },
+      {
+        id: 'spawn-1',
+        position: [spawnPosition.x, spawnPosition.y, spawnPosition.z],
+        yawDeg: 0,
+      },
     ],
     components,
     checkpoints,

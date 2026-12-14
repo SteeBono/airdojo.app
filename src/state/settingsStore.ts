@@ -1,4 +1,5 @@
 import type { FallRecoveryMode } from '@/physics/fallRecovery'
+import type { DeadzoneMode } from '@/input/controlResponse'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { AssistLevel } from '@/engine/types'
@@ -16,6 +17,9 @@ export interface ControlSettings {
   steeringSensitivity: number
   /** Multiplier on aerial pitch/yaw/roll stick input, applied in `src/three/carControls.ts`. */
   aerialSensitivity: number
+  /** Use analog trigger pressure for acceleration and braking. */
+  analogThrottle: boolean
+  deadzoneMode: DeadzoneMode
   /**
    * RocketSim's own per-car `CarConfig::dodgeDeadzone` (default 0.5) — the
    * minimum combined stick deflection at the moment of a second jump press
@@ -29,6 +33,8 @@ export interface ControlSettings {
 export const DEFAULT_CONTROL_SETTINGS: ControlSettings = {
   steeringSensitivity: 1,
   aerialSensitivity: 1,
+  analogThrottle: true,
+  deadzoneMode: 'radial',
   dodgeDeadzone: 0.5,
 }
 
@@ -47,8 +53,7 @@ export interface CameraSettings {
   swivelSpeed: number
   /** How quickly the swivel offset relaxes back to center once the stick is released. */
   transitionSpeed: number
-  /** Fallback to the previous Ball Cam math; the empirical solver is the default. */
-  useLegacyBallCamera: boolean
+  /** Enable camera shake effects. */
   cameraShake: boolean
   invertSwivel: boolean
 }
@@ -61,7 +66,6 @@ export const DEFAULT_CAMERA_SETTINGS: CameraSettings = {
   stiffness: 0.4,
   swivelSpeed: 5,
   transitionSpeed: 1.2,
-  useLegacyBallCamera: false,
   cameraShake: false,
   invertSwivel: false,
 }
@@ -193,11 +197,24 @@ const DEFAULT_STATE_SLICE = {
   cameraSettings: DEFAULT_CAMERA_SETTINGS,
   practiceSettings: DEFAULT_PRACTICE_SETTINGS,
   audioSettings: DEFAULT_AUDIO_SETTINGS,
-  environmentQuality: 'standard' as EnvironmentQuality,
+  environmentQuality: 'enhanced' as EnvironmentQuality,
   showHitbox: false,
   showTriggerVolumes: false,
   antialiasing: true,
-  physicsInterpolation: false,
+  physicsInterpolation: true,
+}
+
+/** Only current settings keys are hydrated; retired options are discarded. */
+function mergeCameraSettings(
+  current: CameraSettings,
+  persisted?: Partial<CameraSettings>,
+): CameraSettings {
+  const result = { ...current }
+  for (const key of Object.keys(DEFAULT_CAMERA_SETTINGS) as (keyof CameraSettings)[]) {
+    const value = persisted?.[key]
+    if (value !== undefined) Object.assign(result, { [key]: value })
+  }
+  return result
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -212,14 +229,20 @@ export const useSettingsStore = create<SettingsState>()(
         set((state) => ({
           bindings: {
             ...state.bindings,
-            buttons: { ...state.bindings.buttons, [action]: buttonIndex },
+            buttons: {
+              ...state.bindings.buttons,
+              [action]: buttonIndex,
+            },
           },
         })),
       setKeyboardBinding: (action, key) =>
         set((state) => ({
           bindings: {
             ...state.bindings,
-            keyboardButtons: { ...state.bindings.keyboardButtons, [action]: key },
+            keyboardButtons: {
+              ...state.bindings.keyboardButtons,
+              [action]: key,
+            },
           },
         })),
       setVehicleModel: (vehicleModel) =>
@@ -269,15 +292,36 @@ export const useSettingsStore = create<SettingsState>()(
           bindings: {
             ...current.bindings,
             ...persistedState?.bindings,
-            buttons: { ...current.bindings.buttons, ...persistedState?.bindings?.buttons },
+            buttons: {
+              ...current.bindings.buttons,
+              ...persistedState?.bindings?.buttons,
+            },
             keyboardButtons: {
               ...current.bindings.keyboardButtons,
               ...persistedState?.bindings?.keyboardButtons,
             },
           },
-          controlSettings: { ...current.controlSettings, ...persistedState?.controlSettings },
-          cameraSettings: { ...current.cameraSettings, ...persistedState?.cameraSettings },
-          practiceSettings: { ...current.practiceSettings, ...persistedState?.practiceSettings },
+          controlSettings: {
+            ...current.controlSettings,
+            ...persistedState?.controlSettings,
+            analogThrottle:
+              typeof persistedState?.controlSettings?.analogThrottle === 'boolean'
+                ? persistedState.controlSettings.analogThrottle
+                : current.controlSettings.analogThrottle,
+            deadzoneMode:
+              persistedState?.controlSettings?.deadzoneMode === 'axial' ||
+              persistedState?.controlSettings?.deadzoneMode === 'radial'
+                ? persistedState.controlSettings.deadzoneMode
+                : current.controlSettings.deadzoneMode,
+          },
+          cameraSettings: mergeCameraSettings(
+            current.cameraSettings,
+            persistedState?.cameraSettings,
+          ),
+          practiceSettings: {
+            ...current.practiceSettings,
+            ...persistedState?.practiceSettings,
+          },
           audioSettings: normalizeAudioSettings({
             ...current.audioSettings,
             ...persistedState?.audioSettings,

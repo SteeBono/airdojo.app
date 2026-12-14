@@ -94,7 +94,16 @@ export function BoostEffect({
       blending: AdditiveBlending,
       toneMapped: false,
     })
-    return { positions, velocities, life, duration, sizes, opacity, geometry, material }
+    return {
+      positions,
+      velocities,
+      life,
+      duration,
+      sizes,
+      opacity,
+      geometry,
+      material,
+    }
   }, [capacity])
   const state = useRef({
     cursor: 0,
@@ -128,7 +137,12 @@ export function BoostEffect({
     pool.life.fill(0)
     pool.opacity.fill(0)
     pool.geometry.attributes.aLife!.needsUpdate = true
-    Object.assign(state.current, { cursor: 0, carry: 0, hasPrevious: false, wasActive: false })
+    Object.assign(state.current, {
+      cursor: 0,
+      carry: 0,
+      hasPrevious: false,
+      wasActive: false,
+    })
   }, [pool, resetKey, enabled])
 
   useFrame(({ gl }, delta) => {

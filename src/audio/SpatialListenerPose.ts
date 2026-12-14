@@ -8,9 +8,19 @@ export function getListenerPosition(ctx: AudioContext): AudioPosition {
 }
 
 /** Camera coordinates use the same right-handed axes as Web Audio. */
-export function updateListenerPose(ctx: AudioContext, position: AudioPosition, forward: AudioPosition, up: AudioPosition) {
+export function updateListenerPose(
+  ctx: AudioContext,
+  position: AudioPosition,
+  forward: AudioPosition,
+  up: AudioPosition,
+) {
   const { listener, currentTime: now } = ctx
-  if (![position.x, position.y, position.z, forward.x, forward.y, forward.z, up.x, up.y, up.z].every(Number.isFinite)) return
+  if (
+    ![position.x, position.y, position.z, forward.x, forward.y, forward.z, up.x, up.y, up.z].every(
+      Number.isFinite,
+    )
+  )
+    return
   positions.set(ctx, { ...position })
   // Use modern AudioParams when available, with legacy Safari fallback.
   if (listener.positionX && listener.forwardX && listener.upX) {

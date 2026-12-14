@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react'
 import type { Orientation, Vector3Tuple } from '@/engine/types'
 import { spawnPointToThree } from '@/maps/componentTransform'
 import { CURATED_COURSES } from '@/maps/courses/registry'
@@ -90,7 +98,11 @@ function computeDisplayPhase(
 }
 
 function toRespawnSpec(target: { position: Vector3Tuple; orientation: Orientation }): RespawnSpec {
-  return { position: target.position, orientation: target.orientation, boostAmount: 100 }
+  return {
+    position: target.position,
+    orientation: target.orientation,
+    boostAmount: 100,
+  }
 }
 
 export interface NativeCourseModeState {

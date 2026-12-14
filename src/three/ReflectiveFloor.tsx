@@ -4,10 +4,8 @@ import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from 'three'
 import { useThree } from '@react-three/fiber'
 
 const FLOOR_SIZE_SCENE_UNITS = 6000
-const FLOOR_SEGMENT_SIZE_SCENE_UNITS = 1000;
-const FLOOR_SEGMENTS = Math.ceil(
-  FLOOR_SIZE_SCENE_UNITS / FLOOR_SEGMENT_SIZE_SCENE_UNITS
-)
+const FLOOR_SEGMENT_SIZE_SCENE_UNITS = 1000
+const FLOOR_SEGMENTS = Math.ceil(FLOOR_SIZE_SCENE_UNITS / FLOOR_SEGMENT_SIZE_SCENE_UNITS)
 
 const CHECKER_COLOR_A = '#0b1220'
 const CHECKER_COLOR_B = '#2c3343'
@@ -77,10 +75,7 @@ export function ReflectiveFloor({ reflective = true, highQuality = false }: Refl
   const gl = useThree((s) => s.gl)
   const anisotropy = gl.capabilities.getMaxAnisotropy()
 
-  const checkerMap = useMemo(
-    () => createCheckerTexture(anisotropy),
-    [anisotropy]
-  )
+  const checkerMap = useMemo(() => createCheckerTexture(anisotropy), [anisotropy])
 
   useEffect(() => {
     return () => {
@@ -90,7 +85,9 @@ export function ReflectiveFloor({ reflective = true, highQuality = false }: Refl
 
   return (
     <mesh position={[0, -0.01, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow={highQuality}>
-      <planeGeometry args={[FLOOR_SIZE_SCENE_UNITS, FLOOR_SIZE_SCENE_UNITS, FLOOR_SEGMENTS, FLOOR_SEGMENTS]} />
+      <planeGeometry
+        args={[FLOOR_SIZE_SCENE_UNITS, FLOOR_SIZE_SCENE_UNITS, FLOOR_SEGMENTS, FLOOR_SEGMENTS]}
+      />
 
       {reflective ? (
         <MeshReflectorMaterial

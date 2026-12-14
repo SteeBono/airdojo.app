@@ -331,17 +331,11 @@ int main(int argc, char** argv) {
 		);
 	}
 
-	// MUST run after `delete arena`, not before — see the matching, corrected comment on
-	// bridge.cpp's ~PhysicsWorld() for the full root-cause writeup (a real segfault found running
-	// resting-on-triangle-mesh.json): Arena::~Arena() dynamic_casts every top-level body's shape to
-	// decide whether to skip deleting it, which needs that shape's memory to still be valid —
-	// freeing a triangle-mesh shape before `delete arena` runs left Arena dereferencing a dangling
-	// pointer during its own cleanup pass.
+	// Match the bridge's ownership rules. Arena deletes top-level non-BVH
+	// shapes, so use handle metadata rather than reading a freed shape.
 	delete arena;
-	for (auto& handle : ownedShapes) {
-
-		bool isBvh = handle.shape->getShapeType() == TRIANGLE_MESH_SHAPE_PROXYTYPE;
-		if (isBvh || !handle.usedAsTopLevelBody) {
+	for (const auto& handle : ownedShapes) {
+		if (handle.ownedTriangleMesh != nullptr || !handle.usedAsTopLevelBody) {
 			AirDojoPhysics::FreeShape(handle);
 		}
 	}

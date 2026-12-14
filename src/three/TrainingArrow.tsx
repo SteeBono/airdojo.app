@@ -59,37 +59,23 @@ export function TrainingArrow({
     arrow.getWorldPosition(basis.worldPosition)
     camera.getWorldPosition(basis.cameraPosition)
 
-    basis.cameraDirection
-      .copy(basis.cameraPosition)
-      .sub(basis.worldPosition)
-      .normalize()
+    basis.cameraDirection.copy(basis.cameraPosition).sub(basis.worldPosition).normalize()
 
-    basis.right.crossVectors(
-      basis.up,
-      basis.cameraDirection,
-    )
+    basis.right.crossVectors(basis.up, basis.cameraDirection)
 
     // Fallback when the target is parallel to the camera direction.
     if (basis.right.lengthSq() < 1e-8) {
       basis.right.crossVectors(
         basis.up,
-        Math.abs(basis.up.y) < 0.99
-          ? basis.normal.set(0, 1, 0)
-          : basis.normal.set(1, 0, 0),
+        Math.abs(basis.up.y) < 0.99 ? basis.normal.set(0, 1, 0) : basis.normal.set(1, 0, 0),
       )
     }
 
     basis.right.normalize()
 
-    basis.normal
-      .crossVectors(basis.right, basis.up)
-      .normalize()
+    basis.normal.crossVectors(basis.right, basis.up).normalize()
 
-    basis.matrix.makeBasis(
-      basis.right,
-      basis.up,
-      basis.normal,
-    )
+    basis.matrix.makeBasis(basis.right, basis.up, basis.normal)
 
     arrow.quaternion.setFromRotationMatrix(basis.matrix)
   })
@@ -112,21 +98,13 @@ export function TrainingArrow({
       {/* Outline */}
       <mesh position={[0, 0, -0.01]} scale={1.05}>
         <shapeGeometry args={[shape]} />
-        <meshBasicMaterial
-          color={outlineColor}
-          toneMapped={false}
-          side={DoubleSide}
-        />
+        <meshBasicMaterial color={outlineColor} toneMapped={false} side={DoubleSide} />
       </mesh>
 
       {/* Main arrow */}
       <mesh>
         <shapeGeometry args={[shape]} />
-        <meshBasicMaterial
-          color={color}
-          toneMapped={false}
-          side={DoubleSide}
-        />
+        <meshBasicMaterial color={color} toneMapped={false} side={DoubleSide} />
       </mesh>
     </group>
   )

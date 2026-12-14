@@ -22,7 +22,12 @@ function waitForReady(world: PhysicsWorldController): Promise<void> {
   })
 }
 
-async function readyWorld(overrides: { tickRate?: number; ballEnabled?: boolean } = {}) {
+async function readyWorld(
+  overrides: {
+    tickRate?: number
+    ballEnabled?: boolean
+  } = {},
+) {
   const world = new PhysicsWorldController()
   world.recreate({
     tickRate: overrides.tickRate ?? 120,
@@ -33,7 +38,11 @@ async function readyWorld(overrides: { tickRate?: number; ballEnabled?: boolean 
 }
 
 function spawnAt(position: Vector3Tuple): RespawnSpec {
-  return { position, orientation: IDENTITY_ORIENTATION, boostAmount: 100 }
+  return {
+    position,
+    orientation: IDENTITY_ORIENTATION,
+    boostAmount: 100,
+  }
 }
 
 function controls(overrides: Partial<import('@/physics/engine').CarControlsInput> = {}) {
@@ -289,7 +298,11 @@ describe('ball lifecycle — vehicle settling interaction', () => {
     const ballBefore = engine.getBallTelemetry()
 
     vehicle.setFrameOptions(
-      vehicleOptions({ respawnRequest: 1, respawnSpec: spawnAt([50, 8, 50]), settleTicks: 30 }),
+      vehicleOptions({
+        respawnRequest: 1,
+        respawnSpec: spawnAt([50, 8, 50]),
+        settleTicks: 30,
+      }),
     )
     world.tickFrame(1000 / 60, true, 1, false)
 

@@ -10,7 +10,7 @@ AirDojo separates input, authoritative simulation and presentation. React owns p
 
 `src/three/framePriorities.ts` defines the order of React Three Fiber callbacks: input (-30), physics (-20), vehicle (-10), camera (-5), audio listener (-0.5), effects (0). Keep the priorities non-positive so automatic rendering remains active.
 
-`PhysicsWorldDriver` advances a world once per rendered frame. `PhysicsWorldController` uses `FixedTimestep` to run zero or more 120 Hz ticks. Each tick supplies controls for registered vehicles, steps the native arena once, captures telemetry and runs gameplay callbacks. Respawn directives are applied through the controller. After the tick loop, presentation state is synchronized. Optional interpolation affects rendering, not authoritative gameplay state.
+`PhysicsWorldDriver` advances a world once per rendered frame. `PhysicsWorldController` uses `FixedTimestep` to run zero or more 120 Hz ticks. Each tick supplies controls for registered vehicles, steps the native arena once, captures telemetry and runs gameplay callbacks. Respawn directives are applied through the controller. After the tick loop, presentation state is synchronized. Physics interpolation is enabled by default and affects rendering, not authoritative gameplay state.
 
 Do not step a world from an individual vehicle or trigger React state updates for every physics tick. Use runtime refs for per-frame data and throttled publication for HUD values. See [vehicle runtime](../src/vehicle/README.md).
 

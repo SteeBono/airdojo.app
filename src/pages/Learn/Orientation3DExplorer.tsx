@@ -113,10 +113,26 @@ export function Orientation3DExplorer() {
     if (!frozen.yaw) setYawDeg(0)
   }
 
-  const axisControls: { axis: Axis; value: number; setValue: (v: number) => void }[] = [
-    { axis: 'roll', value: rollDeg, setValue: setRollDeg },
-    { axis: 'pitch', value: pitchDeg, setValue: setPitchDeg },
-    { axis: 'yaw', value: yawDeg, setValue: setYawDeg },
+  const axisControls: {
+    axis: Axis
+    value: number
+    setValue: (v: number) => void
+  }[] = [
+    {
+      axis: 'roll',
+      value: rollDeg,
+      setValue: setRollDeg,
+    },
+    {
+      axis: 'pitch',
+      value: pitchDeg,
+      setValue: setPitchDeg,
+    },
+    {
+      axis: 'yaw',
+      value: yawDeg,
+      setValue: setYawDeg,
+    },
   ]
 
   return (

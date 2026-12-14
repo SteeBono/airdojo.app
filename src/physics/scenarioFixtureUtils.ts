@@ -61,14 +61,38 @@ export interface Scenario {
 
 export function fixtureTickToRocketSimState(t: FixtureTick): RocketSimRigidBodyState {
   return {
-    pos: { x: t.pos[0], y: t.pos[1], z: t.pos[2] },
-    rotMat: {
-      forward: { x: t.rotForward[0], y: t.rotForward[1], z: t.rotForward[2] },
-      right: { x: t.rotRight[0], y: t.rotRight[1], z: t.rotRight[2] },
-      up: { x: t.rotUp[0], y: t.rotUp[1], z: t.rotUp[2] },
+    pos: {
+      x: t.pos[0],
+      y: t.pos[1],
+      z: t.pos[2],
     },
-    vel: { x: t.vel[0], y: t.vel[1], z: t.vel[2] },
-    angVel: { x: t.angVel[0], y: t.angVel[1], z: t.angVel[2] },
+    rotMat: {
+      forward: {
+        x: t.rotForward[0],
+        y: t.rotForward[1],
+        z: t.rotForward[2],
+      },
+      right: {
+        x: t.rotRight[0],
+        y: t.rotRight[1],
+        z: t.rotRight[2],
+      },
+      up: {
+        x: t.rotUp[0],
+        y: t.rotUp[1],
+        z: t.rotUp[2],
+      },
+    },
+    vel: {
+      x: t.vel[0],
+      y: t.vel[1],
+      z: t.vel[2],
+    },
+    angVel: {
+      x: t.angVel[0],
+      y: t.angVel[1],
+      z: t.angVel[2],
+    },
   }
 }
 
@@ -143,7 +167,6 @@ function withAxlePairSwapped(
 }
 
 export interface RunScenarioOptions {
-
   wheelContactTransitionTicks?: readonly number[]
 }
 

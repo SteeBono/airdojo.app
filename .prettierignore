@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+public/
+src/physics/wasm/
+src/physics/__fixtures__/
+src/physics/__scenarios__/
+src/three/arena/arenaGoalChartData.ts
+scripts/physics/native-harness/vendor/
+package-lock.json
+*.patch
+*.wasm

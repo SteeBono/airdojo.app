@@ -68,7 +68,7 @@ export function useDodgeDirectionMode(): DodgeDirectionModeState {
   useLayoutEffect(() => {
     exerciseRef.current = exercise
   }, [exercise])
-  
+
   const trackingRef = useRef<DodgeTrackingState>(INITIAL_DODGE_TRACKING)
   const pendingOutcomeRef = useRef<DodgeOutcome | null>(null)
   const simulatedMsRef = useRef(0)

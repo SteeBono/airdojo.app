@@ -47,7 +47,6 @@ export function AirRollTrainingScene({
   vehicleModel,
   isPaused,
 }: AirRollTrainingSceneProps) {
-
   useEffect(() => {
     if (
       state.subMode !== 'dynamic' ||

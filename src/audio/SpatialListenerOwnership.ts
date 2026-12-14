@@ -9,7 +9,9 @@ export class SpatialListenerOwnership {
     this.owners.add(token)
     return {
       isActive: () => Array.from(this.owners).at(-1) === token,
-      release: () => { this.owners.delete(token) },
+      release: () => {
+        this.owners.delete(token)
+      },
     }
   }
 }

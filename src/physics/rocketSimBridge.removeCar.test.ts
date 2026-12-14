@@ -55,7 +55,6 @@ describe('rocketSimBridge — removeCar', () => {
   })
 
   it('removing the middle of three cars leaves the other two ids/telemetry completely unaffected', async () => {
-
     const { module, world } = await createPhysicsWorld(120)
     try {
       const a = world.spawnCarOctane()
@@ -203,7 +202,6 @@ describe('rocketSimBridge — removeCar', () => {
       const z = module.HEAPF32[ptr + finalCarId * world.getTelemetryFloatsPerCar() + 2]
       expect(z).toBeLessThan(500)
       expect(Number.isFinite(z)).toBe(true)
-
     } finally {
       world.delete()
     }

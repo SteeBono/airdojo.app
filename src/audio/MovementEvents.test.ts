@@ -33,7 +33,12 @@ describe('MovementEvents', () => {
     events.update(BASE)
     events.update({ ...BASE, isOnGround: false, hasJumped: true })
     expect(
-      events.update({ ...BASE, isOnGround: false, hasJumped: true, hasDoubleJumped: true }),
+      events.update({
+        ...BASE,
+        isOnGround: false,
+        hasJumped: true,
+        hasDoubleJumped: true,
+      }),
     ).toBe('doubleJump')
   })
 
@@ -81,7 +86,6 @@ describe('MovementEvents', () => {
   })
 
   it('KNOWN LIMITATION: a jump-then-land sequence fully contained between two sampled frames is silently missed', () => {
-
     const events = new MovementEvents()
     events.update(BASE) // frame N: grounded
     // frame N+1: by the time this frame's telemetry is sampled, the car

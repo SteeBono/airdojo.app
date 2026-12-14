@@ -32,7 +32,12 @@ export class NeutralRevMixer {
   private flightExpired = false
   private disposed = false
 
-  constructor(ctx: AudioContext, profile: EngineAudioProfile, config: NeutralRevAudioConfig, output: AudioNode) {
+  constructor(
+    ctx: AudioContext,
+    profile: EngineAudioProfile,
+    config: NeutralRevAudioConfig,
+    output: AudioNode,
+  ) {
     this.ctx = ctx
     this.config = config
     this.profileVolume = profile.volume
@@ -44,13 +49,19 @@ export class NeutralRevMixer {
   }
 
   async load(basePath: string, signal?: AbortSignal): Promise<void> {
-    const buffer = await sharedAudioBufferCache.get(this.ctx, `${basePath}/${this.config.asset}`, signal)
+    const buffer = await sharedAudioBufferCache.get(
+      this.ctx,
+      `${basePath}/${this.config.asset}`,
+      signal,
+    )
     if (this.disposed || signal?.aborted) return
     if (buffer.duration < this.config.releaseEnd) throw new Error('Neutral rev asset is too short')
     this.buffer = buffer
   }
 
-  get active(): boolean { return this.mode !== 'normal' }
+  get active(): boolean {
+    return this.mode !== 'normal'
+  }
 
   /** Keep normal RPM loops silent after the takeoff limiter window, until landing. */
   get suppressNormalEngine(): boolean {
@@ -59,12 +70,20 @@ export class NeutralRevMixer {
 
   volume(value: number): void {
     const level = Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0
-    this.master.gain.setTargetAtTime(level * this.profileVolume * this.config.volume, this.ctx.currentTime, 0.04)
+    this.master.gain.setTargetAtTime(
+      level * this.profileVolume * this.config.volume,
+      this.ctx.currentTime,
+      0.04,
+    )
   }
 
   private remove(voice: Voice): void {
     voice.source.onended = null
-    try { voice.source.stop() } catch { /* already ended */ }
+    try {
+      voice.source.stop()
+    } catch {
+      /* already ended */
+    }
     voice.source.disconnect()
     voice.gain.disconnect()
     this.voices.delete(voice)
@@ -122,7 +141,10 @@ export class NeutralRevMixer {
     const elapsed = Math.max(0, this.ctx.currentTime - this.startedAt)
     const position = this.startOffset + elapsed
     if (this.mode === 'release' || position < this.config.loopEnd) return position
-    return this.config.loopStart + (position - this.config.loopStart) % (this.config.loopEnd - this.config.loopStart)
+    return (
+      this.config.loopStart +
+      ((position - this.config.loopStart) % (this.config.loopEnd - this.config.loopStart))
+    )
   }
 
   /** Match pitch approximately when interrupting an attack or release. The optional
@@ -137,7 +159,8 @@ export class NeutralRevMixer {
     const last = sorted[sorted.length - 1]!
     if (position <= first[axis]) return first[other]
     for (let i = 1; i < sorted.length; i++) {
-      const a = sorted[i - 1]!, b = sorted[i]!
+      const a = sorted[i - 1]!,
+        b = sorted[i]!
       if (position <= b[axis]) {
         const t = (position - a[axis]) / (b[axis] - a[axis])
         return a[other] + (b[other] - a[other]) * t
@@ -172,40 +195,69 @@ export class NeutralRevMixer {
       // Count from the first airborne frame, not from throttle or boost activation.
       this.airborneSeconds += frameSeconds
       if (!input.isOnGround && (input.isFlipping || input.hasFlipped)) this.flightDodged = true
-      if (!this.flightDodged && this.airborneSeconds + 1e-9 >= holdSeconds) this.flightExpired = true
+      if (!this.flightDodged && this.airborneSeconds + 1e-9 >= holdSeconds)
+        this.flightExpired = true
     }
     const speed = Math.abs(input.speedKmh)
-    const neutral = this.grounded && (input.isOnGround || this.mode === 'neutral') && input.acceleratePressed === true &&
-      input.reversePressed === true && speed <= (this.mode === 'neutral' ? 8 : 5)
-    const airborne = !this.grounded && !this.flightDodged && !this.flightExpired && (input.acceleratePressed === true || input.throttle > 0.1 || input.isBoosting === true)
+    const neutral =
+      this.grounded &&
+      (input.isOnGround || this.mode === 'neutral') &&
+      input.acceleratePressed === true &&
+      input.reversePressed === true &&
+      speed <= (this.mode === 'neutral' ? 8 : 5)
+    const airborne =
+      !this.grounded &&
+      !this.flightDodged &&
+      !this.flightExpired &&
+      (input.acceleratePressed === true || input.throttle > 0.1 || input.isBoosting === true)
     if (airborne) {
       if (this.mode !== 'airborne') this.play('airborne', this.config.loopStart)
     } else if (neutral) {
       if (this.mode !== 'neutral') {
-        const offset = this.mode === 'release' ? this.match(this.position(), true) :
-          this.mode === 'airborne' ? this.config.loopStart :
-          (this.config.neutralEntryStart ?? this.config.attackStart)
+        const offset =
+          this.mode === 'release'
+            ? this.match(this.position(), true)
+            : this.mode === 'airborne'
+              ? this.config.loopStart
+              : (this.config.neutralEntryStart ?? this.config.attackStart)
         this.play('neutral', offset)
       }
     } else if (this.mode === 'neutral') {
       // A moving vehicle should immediately return to its normal drive sound.
-      if (input.isOnGround && input.acceleratePressed === true &&
-        input.reversePressed !== true && input.throttle > 0.1) {
+      if (
+        input.isOnGround &&
+        input.acceleratePressed === true &&
+        input.reversePressed !== true &&
+        input.throttle > 0.1
+      ) {
         // At the limiter use max RPM; for an early launch estimate the attack pitch.
-        const fraction = Math.max(0, Math.min(1, (this.position() - this.config.attackStart) /
-          (this.config.loopStart - this.config.attackStart)))
+        const fraction = Math.max(
+          0,
+          Math.min(
+            1,
+            (this.position() - this.config.attackStart) /
+              (this.config.loopStart - this.config.attackStart),
+          ),
+        )
         this.launchRPM = this.idleRPM + (this.maxRPM - this.idleRPM) * fraction
         this.normal()
       } else if (speed > 8 || !this.grounded) this.normal()
       else {
         const position = this.position()
-        const offset = position >= this.config.loopStart ? this.config.releaseStart : this.match(position, false)
+        const offset =
+          position >= this.config.loopStart ? this.config.releaseStart : this.match(position, false)
         if (offset >= this.config.releaseEnd - this.config.crossfadeSeconds) this.normal()
         else this.play('release', Math.max(this.config.releaseStart, offset))
       }
-    } else if (this.mode === 'airborne' || (this.mode === 'release' && (!this.grounded || speed > 8))) {
+    } else if (
+      this.mode === 'airborne' ||
+      (this.mode === 'release' && (!this.grounded || speed > 8))
+    ) {
       this.normal()
-    } else if (this.mode === 'release' && this.position() >= this.config.releaseEnd - this.config.crossfadeSeconds) {
+    } else if (
+      this.mode === 'release' &&
+      this.position() >= this.config.releaseEnd - this.config.crossfadeSeconds
+    ) {
       this.normal()
     }
     return this.active

@@ -1,4 +1,3 @@
-
 export interface Orientation {
   quaternion: readonly [x: number, y: number, z: number, w: number]
 }
@@ -6,7 +5,14 @@ export interface Orientation {
 export type Vector3Tuple = readonly [x: number, y: number, z: number]
 
 export type TargetDirection =
-  { kind: 'world-space'; vector: Vector3Tuple } | { kind: 'screen-space'; vector: Vector3Tuple }
+  | {
+      kind: 'world-space'
+      vector: Vector3Tuple
+    }
+  | {
+      kind: 'screen-space'
+      vector: Vector3Tuple
+    }
 
 export type DifficultyLevel = 'cardinal' | 'diagonal' | 'arbitrary'
 

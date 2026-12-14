@@ -22,7 +22,11 @@ export interface NativeMapMetadata {
 }
 
 export type FallDetection =
-  { kind: 'z-threshold'; z: number } | { kind: 'hazard-volume'; triggerComponentId: string }
+  | { kind: 'z-threshold'; z: number }
+  | {
+      kind: 'hazard-volume'
+      triggerComponentId: string
+    }
 
 export interface WorldBoundsSettings {
   useCustomBroadphase: boolean
@@ -45,7 +49,10 @@ export interface WorldBoundsSettings {
 
 export interface NativeMapSettings {
   gravity: { z: number }
-  boost: { unlimited: boolean; startingAmount?: number }
+  boost: {
+    unlimited: boolean
+    startingAmount?: number
+  }
   respawn: {
     mode: 'last-checkpoint' | 'spawn'
     clearanceUU: number
@@ -73,7 +80,11 @@ export interface PhysicalMaterialOverride {
 
 export interface NativeComponentBase {
   id: string
-  transform: { position: Vec3; rotation: Quat; scale?: Vec3 }
+  transform: {
+    position: Vec3
+    rotation: Quat
+    scale?: Vec3
+  }
   physicalMaterial?: PhysicalMaterialOverride
 }
 
@@ -164,7 +175,11 @@ export interface MovingObjectDefinition {
 }
 
 export type CompletionConfig =
-  { kind: 'all-checkpoints' } | { kind: 'all-checkpoints-within-time'; parTimeSec: number }
+  | { kind: 'all-checkpoints' }
+  | {
+      kind: 'all-checkpoints-within-time'
+      parTimeSec: number
+    }
 
 export interface GenerationInfo {
   seed: number

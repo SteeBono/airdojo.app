@@ -1,27 +1,55 @@
-/** Static world-space patterns, no external textures. Shader edits are scoped to arena materials. */
-function insert(source:string, token:string, suffix:string) {
+/** Procedural material patterns on the render-only arena mesh. */
+function insert(source: string, token: string, suffix: string) {
   if (!source.includes(token)) throw new Error(`Arena shader chunk missing: ${token}`)
-  return source.replace(token, token+suffix)
+  return source.replace(token, token + suffix)
 }
-export function injectArenaPattern(vertexShader:string,fragmentShader:string,kind:'glass'|'wall'|'floor'|'bank') {
-  const mapped=kind==='bank'||kind==='wall'
-  const vertex=insert(insert(vertexShader,'#include <common>','\nvarying vec3 adArenaPoint; varying vec3 adArenaNormal;\n'+(mapped?'attribute vec2 adSurfaceUV; varying vec2 adSurface;\n':'')), '#include <begin_vertex>', `
+
+export type ArenaPatternKind = 'bank' | 'wall' | 'ceiling' | 'net' | 'field'
+
+export function injectArenaPattern(
+  vertexShader: string,
+  fragmentShader: string,
+  kind: ArenaPatternKind,
+) {
+  const mapped = kind === 'bank' || kind === 'wall'
+  const chart = kind === 'wall' || kind === 'net'
+  const vertex = insert(
+    insert(
+      vertexShader,
+      '#include <common>',
+      `
+    varying vec3 adArenaPoint;
+    varying vec3 adArenaNormal;
+    ${mapped ? 'attribute vec2 adSurfaceUV; varying vec2 adSurface;' : ''}
+    ${chart ? 'attribute vec3 adPatternUV; varying vec3 adPattern;' : ''}
+  `,
+    ),
+    '#include <begin_vertex>',
+    `
     adArenaPoint=(modelMatrix*vec4(transformed,1.0)).xyz;
     adArenaNormal=normalize(mat3(modelMatrix)*normal);
-    ${mapped?'adSurface=adSurfaceUV;':''}
-  `)
-  const declarations=`
+    ${mapped ? 'adSurface=adSurfaceUV;' : ''}
+    ${chart ? 'adPattern=adPatternUV;' : ''}
+  `,
+  )
+  const declarations = `
     varying vec3 adArenaPoint;
     varying vec3 adArenaNormal;
     uniform float adUU;
-    ${mapped?'varying vec2 adSurface;':''}
+    ${mapped ? 'varying vec2 adSurface;' : ''}
+    ${chart ? 'varying vec3 adPattern;' : ''}
     float adLine(float d, float halfWidth) {
       float aa=max(fwidth(d),0.25);
       return 1.0-smoothstep(max(0.0,halfWidth-aa),halfWidth+aa,abs(d));
     }
   `
-  if(kind==='bank') {
-    const fragment=insert(insert(fragmentShader,'#include <common>',declarations+`
+  if (kind === 'bank') {
+    const fragment = insert(
+      insert(
+        fragmentShader,
+        '#include <common>',
+        declarations +
+          `
       uniform float adPanel;
       uniform float adRivetRadius;
       uniform float adBankTop;
@@ -44,7 +72,10 @@ export function injectArenaPattern(vertexShader:string,fragmentShader:string,kin
         float dark=clamp(dot(d/max(radius,0.01),normalize(vec2(0.5,-1.0))),0.0,1.0);
         return vec4(seam,head,bevel*light,bevel*dark);
       }
-    `),'#include <color_fragment>',`
+    `,
+      ),
+      '#include <color_fragment>',
+      `
       vec3 p=adArenaPoint/adUU;
       // One unwrapped perimeter coordinate, no triplanar blending or duplicate seams.
       vec4 detail=adPanelPattern(adSurface);
@@ -59,11 +90,17 @@ export function injectArenaPattern(vertexShader:string,fragmentShader:string,kin
       // Team accent remains thin, leaving the curved bank mostly neutral.
       float trim=adLine(adSurface.y-(adBankTop-8.0),3.5);
       diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(0.65,0.20,0.035),vec3(0.04,0.30,0.70),team),trim);
-    `)
-    return {vertexShader:vertex,fragmentShader:fragment}
+    `,
+    )
+    return { vertexShader: vertex, fragmentShader: fragment }
   }
-  if(kind==='glass'||kind==='wall') {
-    const fragment=insert(insert(fragmentShader,'#include <common>',declarations+`
+  if (kind !== 'field') {
+    const fragment = insert(
+      insert(
+        fragmentShader,
+        '#include <common>',
+        declarations +
+          `
       uniform float adCell;
       uniform float adLineWidth;
       uniform float adBaseAlpha;
@@ -72,31 +109,68 @@ export function injectArenaPattern(vertexShader:string,fragmentShader:string,kin
         vec2 d=abs(fract(p/adCell+0.5)-0.5)*adCell;
         return max(adLine(d.x,adLineWidth*0.5),adLine(d.y,adLineWidth*0.5));
       }
-    `),'#include <color_fragment>',`
+      ${
+        kind === 'net'
+          ? `float adNet(vec2 p) {
+        vec2 q=vec2(p.x+p.y,p.y-p.x)*0.70710678;
+        vec2 footprint=fwidth(q);
+        float coarse=smoothstep(adCell*0.25,adCell*0.75,max(footprint.x,footprint.y));
+        float coverage=clamp(adLineWidth/adCell,0.0,1.0);
+        return mix(adGrid(q),1.0-(1.0-coverage)*(1.0-coverage),coarse);
+      }`
+          : ''
+      }
+      ${kind === 'wall' ? 'uniform float adGlassEndV;' : ''}
+    `,
+      ),
+      '#include <color_fragment>',
+      `
       vec3 p=adArenaPoint/adUU;
-      vec3 w=pow(abs(normalize(adArenaNormal)),vec3(6.0));
-      w/=max(dot(w,vec3(1.0)),0.00001);
-      float grid=${kind==='wall'?'adGrid(vec2(adSurface.x,p.y))':'dot(w,vec3(adGrid(p.zy),adGrid(p.xz),adGrid(p.xy)))'};
+      ${
+        kind === 'wall'
+          ? `// Continuous perimeter rail at the ceiling tangent.
+      float grid=adGrid(vec2(adSurface.x,adPattern.x));
+      grid=max(grid,adLine(adGlassEndV-adPattern.x,8.0));`
+          : kind === 'net'
+            ? 'float grid=adNet(adPattern.yz);'
+            : 'float grid=adGrid(p.xz);'
+      }
       diffuseColor.a=mix(adBaseAlpha,adGridAlpha,grid);
       diffuseColor.rgb*=mix(0.55,1.0,grid);
-    `)
-    return { vertexShader:vertex, fragmentShader:fragment }
+    `,
+    )
+    return { vertexShader: vertex, fragmentShader: fragment }
   }
-  const fragment=insert(insert(fragmentShader,'#include <common>',declarations+`
+  const fragment = insert(
+    insert(
+      fragmentShader,
+      '#include <common>',
+      declarations +
+        `
     uniform float adHalfLength;
     uniform float adGoalHalfWidth;
     uniform float adCenterRadius;
     uniform float adMarkWidth;
-  `),'#include <color_fragment>',`
+  `,
+    ),
+    '#include <color_fragment>',
+    `
     vec2 p=adArenaPoint.xz/adUU;
     float stripe=step(0.5,fract(p.y/1280.0));
     diffuseColor.rgb*=mix(0.86,1.06,stripe);
+    // Subtle procedural mowing detail; attenuate before it aliases.
+    float grain=sin(p.x*0.11)*sin(p.y*0.13);
+    float grainAA=1.0-smoothstep(0.5,2.0,max(fwidth(p.x)*0.11,fwidth(p.y)*0.13));
+    diffuseColor.rgb*=1.0+0.035*grain*grainAA;
+    float team=smoothstep(-350.0,350.0,p.y);
+    diffuseColor.rgb*=mix(vec3(1.035,0.985,0.96),vec3(0.96,1.015,1.045),team);
     float midfield=adLine(p.y,adMarkWidth*0.5);
     float circle=adLine(length(p)-adCenterRadius,adMarkWidth*0.5);
     float dotMark=1.0-smoothstep(29.0,35.0,length(p));
     float goalLine=adLine(abs(p.y)-(adHalfLength-48.0),adMarkWidth*0.5)*(1.0-smoothstep(adGoalHalfWidth-105.0,adGoalHalfWidth-85.0,abs(p.x)));
     float marking=max(max(midfield,circle),max(dotMark,goalLine));
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.9),marking);
-  `)
-  return {vertexShader:vertex,fragmentShader:fragment}
+  `,
+  )
+  return { vertexShader: vertex, fragmentShader: fragment }
 }

@@ -7,12 +7,19 @@
 import { describe, expect, it } from 'vitest'
 import { createPhysicsWorld, type EmbindModule } from './rocketSimBridge'
 
-const IDENTITY = { fwd: [1, 0, 0], right: [0, 1, 0], up: [0, 0, 1] } as const
+const IDENTITY = {
+  fwd: [1, 0, 0],
+  right: [0, 1, 0],
+  up: [0, 0, 1],
+} as const
 
 /** Writes `floats` into the world's scratch buffer (growing it first) and returns the written count. */
 function writeScratch(
   module: EmbindModule,
-  world: { ensureScratchFloats(n: number): void; getScratchPtr(): number },
+  world: {
+    ensureScratchFloats(n: number): void
+    getScratchPtr(): number
+  },
   floats: number[],
 ): void {
   world.ensureScratchFloats(floats.length)
@@ -144,7 +151,6 @@ describe('rocketSimBridge — native static/kinematic geometry', () => {
   it('registers a kinematic body and updates its transform across ticks without throwing', async () => {
     const { world } = await createPhysicsWorld(120)
     try {
-
       world.spawnCarOctane()
       const shapeId = world.addShapeBox(300, 300, 50)
       const bodyId = world.addKinematicBody(

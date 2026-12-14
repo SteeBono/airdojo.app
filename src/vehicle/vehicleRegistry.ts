@@ -1,5 +1,3 @@
-
-
 export interface NativeCarAllocation<TParticipant> {
   readonly carId: number
   readonly participant: TParticipant

@@ -148,7 +148,12 @@ export class EngineAudioManager {
       await mixer.load(controller.signal)
       if (controller.signal.aborted) return
       this.ready = true
-      mixer.update({ rpm: profile.idleRPM, load: 0, gear: 1, shifted: false })
+      mixer.update({
+        rpm: profile.idleRPM,
+        load: 0,
+        gear: 1,
+        shifted: false,
+      })
       this.applyVolume()
       if (!this.paused && this.ctx.state === 'running') mixer.play('startup')
     } catch (e) {

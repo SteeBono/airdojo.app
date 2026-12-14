@@ -1,4 +1,3 @@
-
 import { Matrix4, Quaternion, Vector3 } from 'three'
 import { angleBetweenAxesDeg, getLocalAxes, toQuaternion } from '@/engine/orientation'
 import type { Orientation, Vector3Tuple } from '@/engine/types'
@@ -22,7 +21,11 @@ export function nativeRotationToRocketSimRotMat(rotation: Quat): RocketSimRotMat
   const right = new Vector3(0, 1, 0).applyQuaternion(q)
   const up = new Vector3(0, 0, 1).applyQuaternion(q)
   return {
-    forward: { x: forward.x, y: forward.y, z: forward.z },
+    forward: {
+      x: forward.x,
+      y: forward.y,
+      z: forward.z,
+    },
     right: { x: right.x, y: right.y, z: right.z },
     up: { x: up.x, y: up.y, z: up.z },
   }
@@ -70,7 +73,11 @@ export function nativeTransformToThree(transform: {
 }): NativeComponentThreeTransform {
   const rotMat = nativeRotationToRocketSimRotMat(transform.rotation)
   const state: RocketSimRigidBodyState = {
-    pos: { x: transform.position[0], y: transform.position[1], z: transform.position[2] },
+    pos: {
+      x: transform.position[0],
+      y: transform.position[1],
+      z: transform.position[2],
+    },
     rotMat,
     vel: { x: 0, y: 0, z: 0 },
     angVel: { x: 0, y: 0, z: 0 },

@@ -1,3 +1,4 @@
+import type { NativeCarSurfaceImpact } from '@/physics/carSurfaceImpactTelemetry'
 import { useEffect, useReducer, useRef } from 'react'
 import type { NativeMapDefinitionV1 } from '@/maps/types'
 import type { AirDojoRigidBodyState } from '@/physics/coordinates'
@@ -78,6 +79,7 @@ export interface PhysicsWorldHandle {
   /** Registers (or clears, with `null`) the Group ref + `BallRuntime` this controller writes into
    *  every frame — see `PhysicsWorldController.setBallFrameOptions()`'s own doc comment. */
   setBallFrameOptions(options: BallFrameOptions | null): void
+  setCarSurfaceImpactObserver?(observer: ((impacts: NativeCarSurfaceImpact[]) => void) | null): void
   /** Resets the ball to its native default rest state. No-op if the ball isn't enabled. */
   resetBall(): void
   /** Overwrites the ball's position/orientation/velocity/angular-velocity. No-op if the ball isn't

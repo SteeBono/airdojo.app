@@ -88,7 +88,11 @@ describe('ball lifecycle — engine contract safety nets', () => {
     )
 
     const world = new PhysicsWorldController()
-    world.recreate({ tickRate: 120, ballEnabled: true, nativeMap: CURATED_COURSES[0]!.map })
+    world.recreate({
+      tickRate: 120,
+      ballEnabled: true,
+      nativeMap: CURATED_COURSES[0]!.map,
+    })
     await waitForReady(world)
 
     expect(callOrder).toEqual(['setBallEnabled', 'loadNativeMapGeometry'])

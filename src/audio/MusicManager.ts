@@ -32,12 +32,17 @@ export class MusicManager {
     this.audio.addEventListener('error', this.onError)
   }
 
-  get currentTrack(): MusicTrack | undefined { return this.tracks[this.index] }
+  get currentTrack(): MusicTrack | undefined {
+    return this.tracks[this.index]
+  }
 
   configure(options: MusicOptions): void {
     if (this.disposed) return
     if (this.options.shuffle !== options.shuffle) this.queue = []
-    this.options = { ...options, volume: Number.isFinite(options.volume) ? Math.max(0, Math.min(1, options.volume)) : 0 }
+    this.options = {
+      ...options,
+      volume: Number.isFinite(options.volume) ? Math.max(0, Math.min(1, options.volume)) : 0,
+    }
     this.audio.volume = this.options.volume
     if (!this.shouldPlay()) this.pausePlayback()
     else this.resume()
@@ -65,13 +70,20 @@ export class MusicManager {
   }
 
   private shouldPlay(): boolean {
-    return !this.disposed && this.unlocked && !this.hidden && this.options.enabled && this.options.volume > 0
+    return (
+      !this.disposed &&
+      this.unlocked &&
+      !this.hidden &&
+      this.options.enabled &&
+      this.options.volume > 0
+    )
   }
 
   private refillQueue(): void {
     const count = this.tracks.length
-    this.queue = Array.from({ length: count }, (_, i) => (this.index + 1 + i) % count)
-      .filter(i => !this.failed.has(i))
+    this.queue = Array.from({ length: count }, (_, i) => (this.index + 1 + i) % count).filter(
+      (i) => !this.failed.has(i),
+    )
     if (!this.options.shuffle) return
     for (let i = this.queue.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1))
@@ -106,18 +118,21 @@ export class MusicManager {
     if (this.audio.ended && !this.selectNext()) return
     const generation = this.generation
     this.playPending = true
-    void this.audio.play().catch((error: unknown) => {
-      if (this.disposed || generation !== this.generation) return
-      // Browser autoplay restrictions are retried on the next user gesture.
-      if (error instanceof DOMException && error.name === 'NotAllowedError') return
-      if (error instanceof DOMException && error.name === 'AbortError') return
-      this.skipFailed(error)
-    }).finally(() => {
-      if (generation === this.generation) {
-        this.playPending = false
-        if (!this.shouldPlay()) this.audio.pause()
-      }
-    })
+    void this.audio
+      .play()
+      .catch((error: unknown) => {
+        if (this.disposed || generation !== this.generation) return
+        // Browser autoplay restrictions are retried on the next user gesture.
+        if (error instanceof DOMException && error.name === 'NotAllowedError') return
+        if (error instanceof DOMException && error.name === 'AbortError') return
+        this.skipFailed(error)
+      })
+      .finally(() => {
+        if (generation === this.generation) {
+          this.playPending = false
+          if (!this.shouldPlay()) this.audio.pause()
+        }
+      })
   }
 
   private onPlaying = (): void => {
@@ -139,7 +154,7 @@ export class MusicManager {
     if (this.disposed || this.index < 0) return
     console.warn('[MusicAudio] Track unavailable:', this.currentTrack?.src, error)
     this.failed.add(this.index)
-    this.queue = this.queue.filter(i => !this.failed.has(i))
+    this.queue = this.queue.filter((i) => !this.failed.has(i))
     this.audio.pause()
     if (this.selectNext()) this.resume()
     else {

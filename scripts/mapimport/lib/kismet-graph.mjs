@@ -1,11 +1,9 @@
-
-
-import { nodeProps } from './kismet-decode.mjs';
+import { nodeProps } from './kismet-decode.mjs'
 
 /** Export index (0-based) of the map's one `Main_Sequence`, or -1 if the map has no Kismet at all. */
 export function mainSequenceIndex(pkg) {
-  const level = pkg.levelIndex() + 1;
-  return pkg.exports.findIndex((e) => pkg.classOf(e) === 'Sequence' && e.outer === level);
+  const level = pkg.levelIndex() + 1
+  return pkg.exports.findIndex((e) => pkg.classOf(e) === 'Sequence' && e.outer === level)
 }
 
 /**
@@ -19,37 +17,37 @@ export function mainSequenceIndex(pkg) {
  * excluded, same as upstream.
  */
 export function recursiveLiveNodes(pkg) {
-  const live = new Map();
-  const seq = mainSequenceIndex(pkg);
-  if (seq < 0) return live;
+  const live = new Map()
+  const seq = mainSequenceIndex(pkg)
+  if (seq < 0) return live
 
-  const visitedContainers = new Set();
-  const queue = [seq];
+  const visitedContainers = new Set()
+  const queue = [seq]
   while (queue.length) {
-    const containerIdx = queue.shift();
-    if (visitedContainers.has(containerIdx)) continue;
-    visitedContainers.add(containerIdx);
-    const containerProps = nodeProps(pkg, pkg.exports[containerIdx]);
-    const refs = Array.isArray(containerProps.SequenceObjects) ? containerProps.SequenceObjects : [];
+    const containerIdx = queue.shift()
+    if (visitedContainers.has(containerIdx)) continue
+    visitedContainers.add(containerIdx)
+    const containerProps = nodeProps(pkg, pkg.exports[containerIdx])
+    const refs = Array.isArray(containerProps.SequenceObjects) ? containerProps.SequenceObjects : []
     for (const ref of refs) {
-      if (!(ref > 0)) continue; // 0/negative: None or an import, never a live level node
-      const idx = ref - 1;
-      if (live.has(idx)) continue;
-      live.set(idx, nodeProps(pkg, pkg.exports[idx]));
-      const cls = pkg.classOf(pkg.exports[idx]);
-      if (cls === 'Sequence' || cls === 'SequenceFrame') queue.push(idx);
+      if (!(ref > 0)) continue // 0/negative: None or an import, never a live level node
+      const idx = ref - 1
+      if (live.has(idx)) continue
+      live.set(idx, nodeProps(pkg, pkg.exports[idx]))
+      const cls = pkg.classOf(pkg.exports[idx])
+      if (cls === 'Sequence' || cls === 'SequenceFrame') queue.push(idx)
     }
   }
-  return live;
+  return live
 }
 
 /** Links keyed by `LinkDesc` -> array of 1-based refs, from a decoded node's `VariableLinks`. */
 function variableLinksByDesc(props) {
-  const map = new Map();
+  const map = new Map()
   for (const link of Array.isArray(props?.VariableLinks) ? props.VariableLinks : []) {
-    map.set(link.LinkDesc, Array.isArray(link.LinkedVariables) ? link.LinkedVariables : []);
+    map.set(link.LinkDesc, Array.isArray(link.LinkedVariables) ? link.LinkedVariables : [])
   }
-  return map;
+  return map
 }
 
 /**
@@ -59,34 +57,34 @@ function variableLinksByDesc(props) {
  * "find variable by name" mechanism). Returns `null` if the ref is empty/unresolvable.
  */
 export function resolveVariable(pkg, live, ref) {
-  if (!(ref > 0)) return null;
-  const idx = ref - 1;
-  const props = live.get(idx) ?? (pkg.exports[idx] ? nodeProps(pkg, pkg.exports[idx]) : null);
-  if (!props) return null;
-  if (pkg.classOf(pkg.exports[idx]) !== 'SeqVar_Named') return idx;
-  const wanted = props.FindVarName;
-  if (!wanted) return null;
+  if (!(ref > 0)) return null
+  const idx = ref - 1
+  const props = live.get(idx) ?? (pkg.exports[idx] ? nodeProps(pkg, pkg.exports[idx]) : null)
+  if (!props) return null
+  if (pkg.classOf(pkg.exports[idx]) !== 'SeqVar_Named') return idx
+  const wanted = props.FindVarName
+  if (!wanted) return null
   for (const [k, p] of live) {
-    if (k !== idx && p.VarName === wanted) return k;
+    if (k !== idx && p.VarName === wanted) return k
   }
-  return null;
+  return null
 }
 
 /** `Map<calleeIndex, callerIndex[]>` — every live node whose `OutputLinks` lead into another live node. */
 export function buildCallerGraph(pkg, live) {
-  const callers = new Map();
+  const callers = new Map()
   for (const [k, props] of live) {
     for (const out of Array.isArray(props.OutputLinks) ? props.OutputLinks : []) {
       for (const link of Array.isArray(out?.Links) ? out.Links : []) {
-        if (!(link.LinkedOp > 0)) continue;
-        const callee = link.LinkedOp - 1;
-        if (!live.has(callee)) continue; // only follow edges that stay inside the live set
-        if (!callers.has(callee)) callers.set(callee, []);
-        callers.get(callee).push(k);
+        if (!(link.LinkedOp > 0)) continue
+        const callee = link.LinkedOp - 1
+        if (!live.has(callee)) continue // only follow edges that stay inside the live set
+        if (!callers.has(callee)) callers.set(callee, [])
+        callers.get(callee).push(k)
       }
     }
   }
-  return callers;
+  return callers
 }
 
 /**
@@ -97,31 +95,31 @@ export function buildCallerGraph(pkg, live) {
  * deep" assumption.
  */
 export function findOriginatingTouch(pkg, live, callers, start, maxDepth = 64) {
-  const visited = new Set([start]);
-  let frontier = [start];
+  const visited = new Set([start])
+  let frontier = [start]
   for (let depth = 0; depth < maxDepth && frontier.length; depth++) {
-    const next = [];
+    const next = []
     for (const node of frontier) {
       for (const caller of callers.get(node) ?? []) {
-        if (pkg.classOf(pkg.exports[caller]) === 'SeqEvent_Touch') return caller;
+        if (pkg.classOf(pkg.exports[caller]) === 'SeqEvent_Touch') return caller
         if (!visited.has(caller)) {
-          visited.add(caller);
-          next.push(caller);
+          visited.add(caller)
+          next.push(caller)
         }
       }
     }
-    frontier = next;
+    frontier = next
   }
-  return -1;
+  return -1
 }
 
 export function actionTargets(pkg, live, actionProps, wantedIdx) {
   for (const refs of variableLinksByDesc(actionProps).values()) {
     for (const ref of refs) {
-      if (resolveVariable(pkg, live, ref) === wantedIdx) return true;
+      if (resolveVariable(pkg, live, ref) === wantedIdx) return true
     }
   }
-  return false;
+  return false
 }
 
-export { variableLinksByDesc };
+export { variableLinksByDesc }

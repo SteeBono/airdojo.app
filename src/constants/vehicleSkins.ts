@@ -111,13 +111,9 @@ export type VehicleSkin = VehicleColor | VehicleSpecialSkin
 
 export const DEFAULT_VEHICLE_SKIN: VehicleSkin = 'orange'
 
-export const STANDARD_SKIN_IDS = Object.keys(
-  VEHICLE_COLORS,
-) as VehicleColor[]
+export const STANDARD_SKIN_IDS = Object.keys(VEHICLE_COLORS) as VehicleColor[]
 
-export const SPECIAL_SKIN_IDS = Object.keys(
-  VEHICLE_SPECIAL_SKINS,
-) as VehicleSpecialSkin[]
+export const SPECIAL_SKIN_IDS = Object.keys(VEHICLE_SPECIAL_SKINS) as VehicleSpecialSkin[]
 
 export const VEHICLE_AVAILABLE_SKINS = {
   brixen: [...STANDARD_SKIN_IDS, ...SPECIAL_SKIN_IDS],

@@ -1,10 +1,13 @@
 import { useRef, type RefObject } from 'react'
-import type { Group } from 'three'
+import { PerspectiveCamera, type Group, type Object3D } from 'three'
+import { useFrame } from '@react-three/fiber'
+import { useSettingsStore } from '@/state/settingsStore'
 import type { Orientation, Vector3Tuple } from '@/engine/types'
 import type { Bindings } from '@/input/bindings'
 import type { PlatformComponent } from '@/maps/types'
 import { ZERO_CAR_CONTROLS, type CarControlsInput, type CarTelemetry } from '@/physics/engine'
 import { snapshotToCarControls } from '@/three/carControls'
+import { inputTelemetry } from '@/three/inputTelemetryRecorder'
 import { useFrameSync } from '@/three/useFrameSync'
 import { ChaseCamera } from '@/three/ChaseCamera'
 import { FRAME_PRIORITIES } from '@/three/framePriorities'
@@ -39,6 +42,7 @@ export interface PlayerVehicleProps {
   onPhysicsTick?: (telemetry: CarTelemetry, controls: CarControlsInput) => RespawnSpec | void
   onFrame?: (runtime: VehicleRuntime, telemetry: CarTelemetry | null) => void
   showBoostEffect?: boolean
+  arenaVehicleEffects?: boolean
   /** Forwarded unchanged to `PhysicsVehicle` — see its own prop doc comment for the default applied
    *  when omitted. */
   boostNozzleOffset?: Vector3Tuple
@@ -50,7 +54,10 @@ export interface PlayerVehicleProps {
   /** Native Course only — see `PhysicsVehicleProps.shadowPlatforms`'s own doc comment. */
   shadowPlatforms?: readonly PlatformComponent[]
   /** Native Course only — see `PhysicsVehicleProps.spawnPose`'s own doc comment. */
-  spawnPose?: { position: Vector3Tuple; orientation: Orientation }
+  spawnPose?: {
+    position: Vector3Tuple
+    orientation: Orientation
+  }
   /** Forwarded unchanged to `PhysicsVehicle` — see its own prop doc comment (dev/diagnostic use only). */
   controllerRef?: RefObject<PhysicsVehicleController | null>
 
@@ -82,6 +89,7 @@ export function PlayerVehicle({
   onPhysicsTick,
   onFrame,
   showBoostEffect = true,
+  arenaVehicleEffects = false,
   boostNozzleOffset,
   showTrajectoryTrail,
   vehicleRef: externalVehicleRef,
@@ -107,11 +115,72 @@ export function PlayerVehicle({
   useFrameSync(
     bindings,
     deadzone,
-    (snapshot) => {
-      controlsRef.current = snapshotToCarControls(snapshot, controlSettings)
+    (snapshot, _elapsedMs, ready) => {
+      controlsRef.current = snapshotToCarControls(snapshot, controlSettings, deadzone)
+      if (inputTelemetry.running)
+        inputTelemetry.captureInput(
+          controlsRef.current,
+          snapshot,
+          bindings,
+          deadzone,
+          controlSettings,
+          ready,
+        )
     },
     FRAME_PRIORITIES.INPUT,
   )
+
+  // Run after vehicle transforms, wheel animation and chase camera. No scene traversal while idle.
+  useFrame(({ camera, size }, delta) => {
+    if (!inputTelemetry.running || !running || !runtimeRef.current.physicsReady) return
+    const vehicle = vehicleRef.current
+    if (!vehicle) return
+    const matrixOf = (object: Object3D | null | undefined) => {
+      if (!object) return null
+      object.updateWorldMatrix(true, false)
+      return object.matrixWorld.toArray()
+    }
+    camera.updateWorldMatrix(true, false)
+    const visual = vehicle.getObjectByName('vehicle-visual')
+    const settings = useSettingsStore.getState()
+    const wheels = ['Wheel_FL', 'Wheel_FR', 'Wheel_RL', 'Wheel_RR'].map((name) => {
+      const anchor = visual?.getObjectByName(name)
+      const spin = visual?.getObjectByName(`${name}_Spin`)
+      return anchor
+        ? {
+            name,
+            matrixWorld: matrixOf(anchor),
+            spin: spin?.rotation.z ?? null,
+          }
+        : null
+    })
+    inputTelemetry.captureFrame(controlsRef.current, {
+      delta,
+      vehicleId,
+      generation: world.generation,
+      respawnId: runtimeRef.current.respawnId,
+      vehicleModel,
+      ballCamera: !!ballCamera,
+      showCamera,
+      cameraSettings: { ...cameraSettings },
+      cameraOverride: cameraOverride ? { ...cameraOverride } : null,
+      physicsInterpolationSetting: settings.physicsInterpolation,
+      accumulatorSeconds: world.getAccumulatorSeconds(),
+      viewport: [size.width, size.height],
+      position: vehicle.position.toArray(),
+      quaternion: vehicle.quaternion.toArray(),
+      vehicleMatrix: matrixOf(vehicle),
+      visualMatrix: matrixOf(visual),
+      alignedModelMatrix: matrixOf(visual?.getObjectByName('vehicle-model-aligned')),
+      modelInstanceMatrix: matrixOf(visual?.getObjectByName('vehicle-model-instance')),
+      wheels,
+      cameraMatrix: camera.matrixWorld.toArray(),
+      viewMatrix: camera.matrixWorldInverse.toArray(),
+      projectionMatrix: camera.projectionMatrix.toArray(),
+      verticalFov: camera instanceof PerspectiveCamera ? camera.fov : null,
+      ballMatrix: matrixOf(ballRef?.current),
+    })
+  }, FRAME_PRIORITIES.EFFECTS)
 
   return (
     <>
@@ -133,6 +202,7 @@ export function PlayerVehicle({
         vehicleRef={vehicleRef}
         runtimeRef={runtimeRef}
         showBoostEffect={showBoostEffect}
+        arenaVehicleEffects={arenaVehicleEffects}
         boostNozzleOffset={boostNozzleOffset}
         showTrajectoryTrail={showTrajectoryTrail}
         shadowPlatforms={shadowPlatforms}

@@ -14,9 +14,10 @@ export function peekVehicleAudioContext(): AudioContext | undefined {
 export function resumeVehicleAudio(): void {
   try {
     const ctx = getVehicleAudioContext()
-    if (ctx.state !== 'running') void ctx.resume().catch(() => {
-      // Autoplay may be blocked. The next trusted interaction can retry.
-    })
+    if (ctx.state !== 'running')
+      void ctx.resume().catch(() => {
+        // Autoplay may be blocked. The next trusted interaction can retry.
+      })
   } catch (error) {
     console.warn('[VehicleAudio] AudioContext unavailable:', error)
   }

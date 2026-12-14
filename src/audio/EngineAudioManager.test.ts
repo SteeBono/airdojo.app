@@ -66,8 +66,11 @@ function createFakeBufferSource() {
 
 function createFakePanner() {
   return {
-    positionX: createFakeAudioParam(0), positionY: createFakeAudioParam(0), positionZ: createFakeAudioParam(0),
-    connect: vi.fn(), disconnect: vi.fn(),
+    positionX: createFakeAudioParam(0),
+    positionY: createFakeAudioParam(0),
+    positionZ: createFakeAudioParam(0),
+    connect: vi.fn(),
+    disconnect: vi.fn(),
   }
 }
 
@@ -193,7 +196,8 @@ describe('EngineAudioManager — per-vehicle mute', () => {
     const engineMaster = ctx.createdGains[1]!
     const air = { ...baseInput, isOnGround: false }
     manager.update(baseInput, 0.1)
-    for (let i = 0; i < Math.ceil(TRANSMISSION_SETTINGS.airborne.limiterHoldMs / 100); i++) manager.update(air, 0.1)
+    for (let i = 0; i < Math.ceil(TRANSMISSION_SETTINGS.airborne.limiterHoldMs / 100); i++)
+      manager.update(air, 0.1)
     expect(engineMaster.gain.value).toBe(0)
     manager.setVolume(0.8)
     manager.setPaused(true)
@@ -212,17 +216,30 @@ describe('EngineAudioManager — per-vehicle mute', () => {
     const manager = new EngineAudioManager()
     try {
       await manager.start(sedanProfile)
-      const neutral = { ...baseInput, speedKmh: 0, throttle: 0, acceleratePressed: true, reversePressed: true }
+      const neutral = {
+        ...baseInput,
+        speedKmh: 0,
+        throttle: 0,
+        acceleratePressed: true,
+        reversePressed: true,
+      }
       manager.update(neutral, 0.1)
       ctx.currentTime = 2
-      const forward = { ...neutral, throttle: 1, reversePressed: false }
+      const forward = {
+        ...neutral,
+        throttle: 1,
+        reversePressed: false,
+      }
       const state = manager.update(forward, 0.1)!
       expect(spy.mock.calls.at(-1)?.[0].rpm).toBe(sedanProfile.maxRPM)
       expect(state.rpm).toBeLessThan(sedanProfile.maxRPM)
       let final = state
       for (let i = 0; i < 10; i++) final = manager.update(forward, 0.1)!
       expect(spy.mock.calls.at(-1)?.[0].rpm).toBe(final.rpm)
-    } finally { await manager.dispose(); spy.mockRestore() }
+    } finally {
+      await manager.dispose()
+      spy.mockRestore()
+    }
   })
   it('dispose() disconnects the output gain node', async () => {
     const ctx = createFakeAudioContext()
@@ -301,6 +318,9 @@ describe('EngineAudioManager — spatial routing', () => {
       await a.dispose()
       expect(pannerA!.disconnect).toHaveBeenCalled()
       expect(pannerB!.disconnect).not.toHaveBeenCalled()
-    } finally { await b.dispose(); wind.mockRestore() }
+    } finally {
+      await b.dispose()
+      wind.mockRestore()
+    }
   })
 })

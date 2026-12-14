@@ -52,7 +52,6 @@ describe('useSettingsStore', () => {
       stiffness: 0.4,
       swivelSpeed: 5,
       transitionSpeed: 1.2,
-      useLegacyBallCamera: false,
       cameraShake: false,
       invertSwivel: false,
     })
@@ -74,18 +73,40 @@ describe('useSettingsStore', () => {
     expect(state.practiceSettings.showTimer).toBe(DEFAULT_PRACTICE_SETTINGS.showTimer)
   })
 
-  it('enables the empirical Ball Cam by default and preserves a legacy override', () => {
+  it('discards retired camera options and migrates an old stick response', () => {
     const store = useSettingsStore.getState()
     store.resetToDefaults()
-    expect(useSettingsStore.getState().cameraSettings.useLegacyBallCamera).toBe(false)
-    store.setCameraSetting('useLegacyBallCamera', true)
-    expect(useSettingsStore.getState().cameraSettings.useLegacyBallCamera).toBe(true)
     const merge = useSettingsStore.persist.getOptions().merge!
-    const current = { ...useSettingsStore.getState(), cameraSettings: DEFAULT_CAMERA_SETTINGS }
-    expect(merge({ cameraSettings: { fov: 100 } }, current).cameraSettings.useLegacyBallCamera).toBe(false)
-    expect(merge({ cameraSettings: { useLegacyBallCamera: true } }, current).cameraSettings.useLegacyBallCamera).toBe(true)
-    store.resetToDefaults()
-    expect(useSettingsStore.getState().cameraSettings.useLegacyBallCamera).toBe(false)
+    const result = merge(
+      {
+        cameraSettings: { useLegacyBallCamera: true, fov: 100 },
+        controlSettings: { deadzoneMode: 'legacy' },
+      },
+      useSettingsStore.getState(),
+    )
+    expect(result.cameraSettings).toEqual({ ...DEFAULT_CAMERA_SETTINGS, fov: 100 })
+    expect(result.controlSettings.deadzoneMode).toBe('radial')
+    expect(result.controlSettings.analogThrottle).toBe(true)
+    expect(
+      merge(
+        {
+          controlSettings: {
+            deadzoneMode: 'axial',
+            analogThrottle: false,
+          },
+          physicsInterpolation: false,
+          environmentQuality: 'minimal',
+        },
+        useSettingsStore.getState(),
+      ),
+    ).toMatchObject({
+      controlSettings: {
+        deadzoneMode: 'axial',
+        analogThrottle: false,
+      },
+      physicsInterpolation: false,
+      environmentQuality: 'minimal',
+    })
   })
 
   it('resetToDefaults restores every setting, including bindings, to their defaults', () => {
@@ -127,32 +148,32 @@ describe('useSettingsStore', () => {
     expect(merged.practiceSettings).toEqual(DEFAULT_PRACTICE_SETTINGS)
   })
 
-  it("antialiasing defaults to true and physicsInterpolation defaults to false", () => {
+  it('antialiasing defaults to true and physicsInterpolation defaults to true', () => {
     const state = useSettingsStore.getState()
     expect(state.antialiasing).toBe(true)
-    expect(state.physicsInterpolation).toBe(false)
+    expect(state.physicsInterpolation).toBe(true)
   })
 
   it('setAntialiasing/setPhysicsInterpolation update only their own key', () => {
     useSettingsStore.getState().setAntialiasing(false)
-    useSettingsStore.getState().setPhysicsInterpolation(true)
+    useSettingsStore.getState().setPhysicsInterpolation(false)
 
     const state = useSettingsStore.getState()
     expect(state.antialiasing).toBe(false)
-    expect(state.physicsInterpolation).toBe(true)
+    expect(state.physicsInterpolation).toBe(false)
     // Unrelated settings untouched.
-    expect(state.environmentQuality).toBe('standard')
+    expect(state.environmentQuality).toBe('enhanced')
   })
 
   it('resetToDefaults restores antialiasing/physicsInterpolation to their defaults', () => {
     useSettingsStore.getState().setAntialiasing(false)
-    useSettingsStore.getState().setPhysicsInterpolation(true)
+    useSettingsStore.getState().setPhysicsInterpolation(false)
 
     useSettingsStore.getState().resetToDefaults()
 
     const state = useSettingsStore.getState()
     expect(state.antialiasing).toBe(true)
-    expect(state.physicsInterpolation).toBe(false)
+    expect(state.physicsInterpolation).toBe(true)
   })
 
   it('merge() backfills antialiasing/physicsInterpolation from current defaults for an older persisted blob', () => {
@@ -173,6 +194,6 @@ describe('useSettingsStore', () => {
 
     expect(merged.environmentQuality).toBe('enhanced') // persisted value preserved
     expect(merged.antialiasing).toBe(true) // backfilled default
-    expect(merged.physicsInterpolation).toBe(false) // backfilled default
+    expect(merged.physicsInterpolation).toBe(true) // backfilled default
   })
 })

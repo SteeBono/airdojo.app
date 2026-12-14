@@ -2,7 +2,7 @@ import { sharedAudioBufferCache } from './AudioBufferCache'
 import type { EngineInput } from './VirtualTransmission'
 
 export const WIND_SETTINGS = {
-  path: '/audio/environment/wind_loop.wav',
+  path: '/audio/environment/wind-loop.wav',
   volume: 0.8,
   minSpeedKmh: 2,
   maxSpeedKmh: 65,

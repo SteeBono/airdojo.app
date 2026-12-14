@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import type { Group } from 'three'
 import { getLocalAxes, IDENTITY_ORIENTATION } from '@/engine/orientation'
 import type { Orientation, Vector3Tuple } from '@/engine/types'
@@ -8,6 +8,13 @@ import { Vehicle } from '@/three/Vehicle'
 import { VehicleAudioDriver } from '@/three/VehicleAudioDriver'
 import { VehicleShadow } from '@/three/VehicleShadow'
 import { BoostEffect, type BoostFrame } from '@/three/BoostEffect'
+import { VehicleSpeedEffects } from '@/three/effects/VehicleSpeedEffects'
+import { VehicleActionEffects } from '@/three/effects/VehicleActionEffects'
+import { VehicleActionTracker } from '@/three/effects/vehicleActionFx'
+import { VehicleLandingEffects } from '@/three/effects/VehicleLandingEffects'
+import { BoostFlameEffect } from '@/three/effects/BoostFlameEffect'
+import { BOOST_NOZZLES, nozzleOffsets } from '@/three/effects/boostFlameTrail'
+import { VEHICLE_FX, WheelLandingTracker } from '@/three/effects/vehicleFxState'
 import { TrajectoryTrail } from '@/three/TrajectoryTrail'
 import type { VehicleModelId } from '@/state/settingsStore'
 import { createVehicleRuntime, type VehicleRuntime } from '@/vehicle/vehicleRuntime'
@@ -50,6 +57,8 @@ export interface PhysicsVehicleProps {
   vehicleRef?: RefObject<Group | null>
   runtimeRef?: RefObject<VehicleRuntime>
   showBoostEffect?: boolean
+  arenaVehicleEffects?: boolean
+  /** Optional legacy single-nozzle override; otherwise use the model profile. */
   boostNozzleOffset?: Vector3Tuple
   showTrajectoryTrail?: boolean
   /** Native Course only: static level platforms the vehicle's ground shadow can project onto (instead
@@ -68,10 +77,12 @@ export interface PhysicsVehicleProps {
    *  telemetry arrives. Undefined for every other mode (their world never recreates post-mount, so this
    *  gap never occurs) — mirrors the pre-migration `NativeCourseDriver`'s own declarative
    *  `<group position quaternion>` reset on its (never-remounted-by-key) vehicle Group. */
-  spawnPose?: { position: Vector3Tuple; orientation: Orientation }
+  spawnPose?: {
+    position: Vector3Tuple
+    orientation: Orientation
+  }
 }
 
-const DEFAULT_NOZZLE_OFFSET: Vector3Tuple = [0, 0.3, 1.2]
 const AUDIO_SCENE_VOLUME = 0.65
 
 export function PhysicsVehicle({
@@ -93,7 +104,8 @@ export function PhysicsVehicle({
   vehicleRef: externalVehicleRef,
   runtimeRef: externalRuntimeRef,
   showBoostEffect = false,
-  boostNozzleOffset = DEFAULT_NOZZLE_OFFSET,
+  arenaVehicleEffects = false,
+  boostNozzleOffset,
   showTrajectoryTrail = false,
   shadowPlatforms,
   controllerRef: externalControllerRef,
@@ -107,6 +119,8 @@ export function PhysicsVehicle({
   const ownControllerRef = useRef<PhysicsVehicleController | null>(null)
   if (!ownControllerRef.current) ownControllerRef.current = new PhysicsVehicleController()
   const controller = ownControllerRef.current
+  const landingTracker = useMemo(() => new WheelLandingTracker(), [world.generation, vehicleId])
+  const actionTracker = useMemo(() => new VehicleActionTracker(), [world.generation, vehicleId])
   if (externalControllerRef) externalControllerRef.current = controller
 
   useEffect(() => {
@@ -132,18 +146,24 @@ export function PhysicsVehicle({
     respawnRequest,
     respawnSpec: respawn,
     settleTicks,
-    onPhysicsTick,
+    onPhysicsTick: (telemetry, controls) => {
+      if (arenaVehicleEffects && VEHICLE_FX.landing)
+        landingTracker.sample(telemetry, controller.respawnId)
+      actionTracker.sample(telemetry, controller.respawnId)
+      return onPhysicsTick?.(telemetry, controls)
+    },
     onFrame,
     hudUpdateIntervalMs,
   })
 
-  const readBoostFrame = (out: BoostFrame): boolean => {
+  const offsets = nozzleOffsets(BOOST_NOZZLES[vehicleModel], boostNozzleOffset)
+  const readBoostFrame = (out: BoostFrame, offset: Vector3Tuple): boolean => {
     const vehicle = vehicleRef.current
-    if (!vehicle) return false
+    if (!vehicle || !runtimeRef.current.physicsReady || !running) return false
     const runtime = runtimeRef.current
     const q = vehicle.quaternion
     const { forward, up, right } = getLocalAxes({ quaternion: [q.x, q.y, q.z, q.w] })
-    const [x, y, z] = boostNozzleOffset
+    const [x, y, z] = offset
     out.active = runtime.isBoosting
     out.direction.copy(forward).negate()
     out.position
@@ -170,15 +190,56 @@ export function PhysicsVehicle({
           telemetryRef={runtimeRef}
         />
       </group>
-      <VehicleAudioDriver vehicleRef={vehicleRef} focused={audioFocused} runtimeRef={runtimeRef} volume={volume} paused={!running} muted={muted} />
+      <VehicleAudioDriver
+        vehicleRef={vehicleRef}
+        focused={audioFocused}
+        runtimeRef={runtimeRef}
+        volume={volume}
+        paused={!running}
+        muted={muted}
+      />
       <VehicleShadow vehicleRef={vehicleRef} platforms={shadowPlatforms} />
       {showTrajectoryTrail && <TrajectoryTrail vehicleRef={vehicleRef} />}
-      {showBoostEffect && (
-        <BoostEffect
-          readFrame={readBoostFrame}
-          resetKey={`${controller.respawnId}:${vehicleModel}`}
+      {arenaVehicleEffects && (
+        <VehicleSpeedEffects
+          vehicleRef={vehicleRef}
+          runtimeRef={runtimeRef}
+          running={running}
+          wind={audioFocused}
         />
       )}
+      {arenaVehicleEffects && VEHICLE_FX.landing && (
+        <VehicleLandingEffects
+          tracker={landingTracker}
+          runtime={runtimeRef.current}
+          running={running}
+        />
+      )}
+      <VehicleActionEffects
+        tracker={actionTracker}
+        runtime={runtimeRef.current}
+        running={running}
+        arena={arenaVehicleEffects}
+      />
+      {showBoostEffect &&
+        offsets.map((offset, index) => {
+          const key = `${world.generation}:${vehicleId}:${vehicleModel}:${index}:${offset.join(':')}`
+          const readFrame = (out: BoostFrame) => readBoostFrame(out, offset)
+          return VEHICLE_FX.flame ? (
+            <BoostFlameEffect
+              key={key}
+              readFrame={readFrame}
+              readEpoch={() => runtimeRef.current.respawnId}
+              running={running}
+            />
+          ) : (
+            <BoostEffect
+              key={key}
+              readFrame={readFrame}
+              resetKey={`${controller.respawnId}:${key}`}
+            />
+          )
+        })}
     </>
   )
 }

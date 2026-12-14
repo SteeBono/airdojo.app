@@ -9,7 +9,6 @@ import {
 } from './proceduralGeneration'
 
 describe('generateProceduralCourse', () => {
-
   it('produces a feasible, schema-valid course for 20 distinct seeds', () => {
     for (let seed = 0; seed < 20; seed++) {
       const { map, attemptsUsed } = generateProceduralCourse(seed)

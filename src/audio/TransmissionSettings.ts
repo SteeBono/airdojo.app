@@ -4,7 +4,7 @@ export const TRANSMISSION_SETTINGS = {
   loadSmoothingSeconds: 0.075,
   gearShiftIntervalsSeconds: [1.52, 2.15, 4.07, 6.05],
   gearRPMRiseRates: [3400, 1140, 480, 260, 220],
-  upshiftRPMMultipliers: [0.65, 0.70, 0.75, 0.65],
+  upshiftRPMMultipliers: [0.65, 0.7, 0.75, 0.65],
   upshiftRPMThreshold: 0.97,
   downshiftRPMMultiplier: 1.25,
   gearShift: {
@@ -18,7 +18,7 @@ export const TRANSMISSION_SETTINGS = {
     shiftProgressMultiplier: 1.25,
     normalTopSpeedKmh: 50.76,
     maxSpeedKmh: 82.8,
-    highSpeedPitchLift: 0.30,
+    highSpeedPitchLift: 0.3,
   },
   airborne: {
     riseRPMPerSecond: 18000,
@@ -44,7 +44,7 @@ export const TRANSMISSION_SETTINGS = {
     minThrottle: 0.8,
     initialRiseRPMPerSecond: 220,
     riseDecay: 0.78,
-    rpmDropMultiplier: 0.70,
+    rpmDropMultiplier: 0.7,
     maxSpeedKmh: 82.8,
   },
 } as const

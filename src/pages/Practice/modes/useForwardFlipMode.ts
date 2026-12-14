@@ -46,6 +46,14 @@ export function useForwardFlipMode(kind: ForwardFlipKind) {
       if (result.success) setSuccesses((v) => v + 1)
     }
   }, [])
-  return { phase, outcome, resetKey, attempts, successes, handleReset, handlePhysicsTick }
+  return {
+    phase,
+    outcome,
+    resetKey,
+    attempts,
+    successes,
+    handleReset,
+    handlePhysicsTick,
+  }
 }
 export type ForwardFlipModeState = ReturnType<typeof useForwardFlipMode>

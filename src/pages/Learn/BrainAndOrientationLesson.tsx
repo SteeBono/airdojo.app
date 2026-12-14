@@ -32,8 +32,16 @@ const ORIENTATION_CARDS = [
 const ROLL_SEQUENCE_DEGREES = [0, 45, 90, 135, 180, 225, 270, 315]
 
 const LOCAL_RULES = [
-  { arrow: '↓', label: 'Stick down', description: 'Nose toward the roof side.' },
-  { arrow: '↑', label: 'Stick up', description: 'Nose toward the wheels side.' },
+  {
+    arrow: '↓',
+    label: 'Stick down',
+    description: 'Nose toward the roof side.',
+  },
+  {
+    arrow: '↑',
+    label: 'Stick up',
+    description: 'Nose toward the wheels side.',
+  },
   {
     arrow: '→',
     label: 'Stick right',

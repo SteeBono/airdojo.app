@@ -25,13 +25,23 @@ export interface BallFramingInput {
  * place the ball centre inside a preferred vertical screen-space band.
  * A target behind the neutral camera has no meaningful forward projection. */
 export function framedPitchOffset(input: BallFramingInput): number {
-  const { dx, dy, dz, yaw, neutralDistance, neutralHeight,
-    verticalFovDeg, basePitchDeg, empiricalPitchOffset } = input
+  const {
+    dx,
+    dy,
+    dz,
+    yaw,
+    neutralDistance,
+    neutralHeight,
+    verticalFovDeg,
+    basePitchDeg,
+    empiricalPitchOffset,
+  } = input
   const depth = neutralDistance + dx * Math.sin(yaw) + dz * Math.cos(yaw)
   if (depth <= 0) return empiricalPitchOffset
   const angle = Math.atan2(dy - neutralHeight, depth) / DEG - basePitchDeg
   const halfFov = Math.max(1, Math.min(175, verticalFovDeg)) / 2
-  const correction = Math.max(0, angle - halfFov * BALL_FRAMING.upperHalfFovFraction)
-    - Math.max(0, -angle - halfFov * BALL_FRAMING.lowerHalfFovFraction)
+  const correction =
+    Math.max(0, angle - halfFov * BALL_FRAMING.upperHalfFovFraction) -
+    Math.max(0, -angle - halfFov * BALL_FRAMING.lowerHalfFovFraction)
   return empiricalPitchOffset + BALL_FRAMING.blend * (correction * DEG - empiricalPitchOffset)
 }

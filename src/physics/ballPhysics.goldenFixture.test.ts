@@ -85,14 +85,38 @@ const ANGLE_TOLERANCE_RAD = 1e-3 // looser than free-fall's 1e-5: ball scenarios
 
 function fixtureTickToRocketSimState(t: BallFixtureTick): RocketSimRigidBodyState {
   return {
-    pos: { x: t.pos[0], y: t.pos[1], z: t.pos[2] },
-    rotMat: {
-      forward: { x: t.rotForward[0], y: t.rotForward[1], z: t.rotForward[2] },
-      right: { x: t.rotRight[0], y: t.rotRight[1], z: t.rotRight[2] },
-      up: { x: t.rotUp[0], y: t.rotUp[1], z: t.rotUp[2] },
+    pos: {
+      x: t.pos[0],
+      y: t.pos[1],
+      z: t.pos[2],
     },
-    vel: { x: t.vel[0], y: t.vel[1], z: t.vel[2] },
-    angVel: { x: t.angVel[0], y: t.angVel[1], z: t.angVel[2] },
+    rotMat: {
+      forward: {
+        x: t.rotForward[0],
+        y: t.rotForward[1],
+        z: t.rotForward[2],
+      },
+      right: {
+        x: t.rotRight[0],
+        y: t.rotRight[1],
+        z: t.rotRight[2],
+      },
+      up: {
+        x: t.rotUp[0],
+        y: t.rotUp[1],
+        z: t.rotUp[2],
+      },
+    },
+    vel: {
+      x: t.vel[0],
+      y: t.vel[1],
+      z: t.vel[2],
+    },
+    angVel: {
+      x: t.angVel[0],
+      y: t.angVel[1],
+      z: t.angVel[2],
+    },
   }
 }
 
@@ -104,18 +128,50 @@ function fixtureTickToRocketSimState(t: BallFixtureTick): RocketSimRigidBodyStat
  */
 function resolveBallInitialState(ball: BallScenarioConfig): RocketSimRigidBodyState {
   return {
-    pos: ball.pos ? { x: ball.pos[0], y: ball.pos[1], z: ball.pos[2] } : { x: 0, y: 0, z: 93.15 }, // RLConst::BALL_REST_Z
+    pos: ball.pos
+      ? {
+          x: ball.pos[0],
+          y: ball.pos[1],
+          z: ball.pos[2],
+        }
+      : { x: 0, y: 0, z: 93.15 }, // RLConst::BALL_REST_Z
     rotMat:
       ball.rotForward && ball.rotRight && ball.rotUp
         ? {
-            forward: { x: ball.rotForward[0], y: ball.rotForward[1], z: ball.rotForward[2] },
-            right: { x: ball.rotRight[0], y: ball.rotRight[1], z: ball.rotRight[2] },
-            up: { x: ball.rotUp[0], y: ball.rotUp[1], z: ball.rotUp[2] },
+            forward: {
+              x: ball.rotForward[0],
+              y: ball.rotForward[1],
+              z: ball.rotForward[2],
+            },
+            right: {
+              x: ball.rotRight[0],
+              y: ball.rotRight[1],
+              z: ball.rotRight[2],
+            },
+            up: {
+              x: ball.rotUp[0],
+              y: ball.rotUp[1],
+              z: ball.rotUp[2],
+            },
           }
-        : { forward: { x: 1, y: 0, z: 0 }, right: { x: 0, y: 1, z: 0 }, up: { x: 0, y: 0, z: 1 } },
-    vel: ball.vel ? { x: ball.vel[0], y: ball.vel[1], z: ball.vel[2] } : { x: 0, y: 0, z: 0 },
+        : {
+            forward: { x: 1, y: 0, z: 0 },
+            right: { x: 0, y: 1, z: 0 },
+            up: { x: 0, y: 0, z: 1 },
+          },
+    vel: ball.vel
+      ? {
+          x: ball.vel[0],
+          y: ball.vel[1],
+          z: ball.vel[2],
+        }
+      : { x: 0, y: 0, z: 0 },
     angVel: ball.angVel
-      ? { x: ball.angVel[0], y: ball.angVel[1], z: ball.angVel[2] }
+      ? {
+          x: ball.angVel[0],
+          y: ball.angVel[1],
+          z: ball.angVel[2],
+        }
       : { x: 0, y: 0, z: 0 },
   }
 }

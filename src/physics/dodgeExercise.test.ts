@@ -91,7 +91,11 @@ describe('generateDodgeExercise', () => {
   it('defaults timeLimitMs to 2500ms and respects an explicit override', () => {
     expect(generateDodgeExercise({ seed: 1, difficulty: 'cardinal' }).timeLimitMs).toBe(2500)
     expect(
-      generateDodgeExercise({ seed: 1, difficulty: 'cardinal', timeLimitMs: 4000 }).timeLimitMs,
+      generateDodgeExercise({
+        seed: 1,
+        difficulty: 'cardinal',
+        timeLimitMs: 4000,
+      }).timeLimitMs,
     ).toBe(4000)
   })
 

@@ -70,9 +70,23 @@ describe('VirtualTransmission', () => {
     const secondsToMax = remainingRpm / TRANSMISSION_SETTINGS.airborne.riseRPMPerSecond
     const ticks = Math.ceil(secondsToMax / DT) + 10
 
-    let last = t.update(input({ isOnGround: false, throttle: 0.5, speedKmh: 20 }), DT)
+    let last = t.update(
+      input({
+        isOnGround: false,
+        throttle: 0.5,
+        speedKmh: 20,
+      }),
+      DT,
+    )
     for (let i = 1; i < ticks; i++) {
-      const next = t.update(input({ isOnGround: false, throttle: 0.5, speedKmh: 20 }), DT)
+      const next = t.update(
+        input({
+          isOnGround: false,
+          throttle: 0.5,
+          speedKmh: 20,
+        }),
+        DT,
+      )
       expect(next.rpm).toBeGreaterThanOrEqual(last.rpm - 1e-6)
       last = next
     }
@@ -81,18 +95,37 @@ describe('VirtualTransmission', () => {
 
   it('does not change gear during a quick, grace-covered hop (protected jump)', () => {
     const t = new VirtualTransmission(sedanProfile)
-    const grounded = t.update(input({ isOnGround: true, throttle: 0.5, speedKmh: 10 }), DT)
+    const grounded = t.update(
+      input({
+        isOnGround: true,
+        throttle: 0.5,
+        speedKmh: 10,
+      }),
+      DT,
+    )
     expect(grounded.gear).toBe(1)
 
     // A jump well within `dodge.jumpGraceMs` (250ms) — the comment in VirtualTransmission.update()
     // documents this should "freeze gear/shift clocks until touchdown; do not enter aerial mode."
     const hop = t.update(
-      input({ isOnGround: false, hasJumped: true, throttle: 0.5, speedKmh: 10 }),
+      input({
+        isOnGround: false,
+        hasJumped: true,
+        throttle: 0.5,
+        speedKmh: 10,
+      }),
       DT,
     )
     expect(hop.gear).toBe(grounded.gear)
 
-    const landed = t.update(input({ isOnGround: true, throttle: 0.5, speedKmh: 10 }), DT)
+    const landed = t.update(
+      input({
+        isOnGround: true,
+        throttle: 0.5,
+        speedKmh: 10,
+      }),
+      DT,
+    )
     expect(landed.gear).toBe(grounded.gear)
   })
 
@@ -108,12 +141,26 @@ describe('VirtualTransmission', () => {
     // Land at a speed within the 3rd gear's band.
     const landingSpeed =
       (TRANSMISSION_SETTINGS.gearTopSpeedsKmh[1]! + TRANSMISSION_SETTINGS.gearTopSpeedsKmh[2]!) / 2
-    let landed = t.update(input({ isOnGround: true, throttle: 1, speedKmh: landingSpeed }), DT)
+    let landed = t.update(
+      input({
+        isOnGround: true,
+        throttle: 1,
+        speedKmh: landingSpeed,
+      }),
+      DT,
+    )
     // The re-gear logic only fires once `landing.shiftDelayMs` has elapsed since touchdown — keep
     // ticking at the same landing speed until that delay has passed.
     const landingDelayTicks = Math.ceil(TRANSMISSION_SETTINGS.landing.shiftDelayMs / 1000 / DT) + 2
     for (let i = 0; i < landingDelayTicks; i++) {
-      landed = t.update(input({ isOnGround: true, throttle: 1, speedKmh: landingSpeed }), DT)
+      landed = t.update(
+        input({
+          isOnGround: true,
+          throttle: 1,
+          speedKmh: landingSpeed,
+        }),
+        DT,
+      )
     }
     // displayGear = gear + 1, so landing partway into gear index 2 should read as gear 3.
     expect(landed.gear).toBe(3)

@@ -42,6 +42,14 @@ export function useHalfFlipMode() {
       if (result.success) setSuccesses((v) => v + 1)
     }
   }, [])
-  return { phase, outcome, resetKey, attempts, successes, handleReset, handlePhysicsTick }
+  return {
+    phase,
+    outcome,
+    resetKey,
+    attempts,
+    successes,
+    handleReset,
+    handlePhysicsTick,
+  }
 }
 export type HalfFlipModeState = ReturnType<typeof useHalfFlipMode>

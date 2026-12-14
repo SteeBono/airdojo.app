@@ -33,7 +33,12 @@ const EMPTY_SNAPSHOT: GamepadSnapshot = {
     jump: false,
     reset: false,
     respawn: false,
-    rearView: false, ballCam: false, ballOnRoof: false, ballInFront: false, ballPass: false, ballLaunch: false,
+    rearView: false,
+    ballCam: false,
+    ballOnRoof: false,
+    ballInFront: false,
+    ballPass: false,
+    ballLaunch: false,
   },
   rawButtonsPressed: [],
 }

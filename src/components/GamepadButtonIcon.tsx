@@ -50,30 +50,13 @@ export function GamepadButtonIcon({
       className={`inline-block h-7 w-7 shrink-0 align-middle ${className}`}
     >
       {/* Button depth */}
-      <circle
-        cx="16"
-        cy="17"
-        r="14.5"
-        fill="#111216"
-      />
+      <circle cx="16" cy="17" r="14.5" fill="#111216" />
 
       {/* Button surface */}
-      <circle
-        cx="16"
-        cy="15.5"
-        r="13.5"
-        fill="#292c33"
-        stroke="#646975"
-        strokeWidth="1"
-      />
+      <circle cx="16" cy="15.5" r="13.5" fill="#292c33" stroke="#646975" strokeWidth="1" />
 
       {/* Top highlight */}
-      <path
-        d="M5 11 A12 12 0 0 1 27 11"
-        fill="none"
-        stroke="#ffffff"
-        strokeOpacity=".13"
-      />
+      <path d="M5 11 A12 12 0 0 1 27 11" fill="none" stroke="#ffffff" strokeOpacity=".13" />
 
       {/* Button symbol */}
       {label === 'cross' ? (
@@ -85,14 +68,7 @@ export function GamepadButtonIcon({
           strokeLinecap="round"
         />
       ) : label === 'circle' ? (
-        <circle
-          cx="16"
-          cy="15.5"
-          r="6.5"
-          fill="none"
-          stroke={color}
-          strokeWidth="2"
-        />
+        <circle cx="16" cy="15.5" r="6.5" fill="none" stroke={color} strokeWidth="2" />
       ) : label === 'square' ? (
         <rect
           x="10"

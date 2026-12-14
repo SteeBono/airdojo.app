@@ -45,7 +45,11 @@ function controls(overrides: Partial<CarControlsInput> = {}): CarControlsInput {
 }
 
 function spawnAt(position: [number, number, number]): RespawnSpec {
-  return { position, orientation: IDENTITY_ORIENTATION, boostAmount: 100 }
+  return {
+    position,
+    orientation: IDENTITY_ORIENTATION,
+    boostAmount: 100,
+  }
 }
 
 interface Rig {

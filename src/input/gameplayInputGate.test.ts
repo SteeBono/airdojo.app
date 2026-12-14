@@ -4,9 +4,30 @@ import { createGameplayInputGate } from './gameplayInputGate'
 
 function snapshot(overrides: Partial<GamepadSnapshot> = {}): GamepadSnapshot {
   return {
-    connected: true, id: 'DualSense', stick: { x: 0, y: 0 }, cameraStick: { x: 0, y: 0 },
-    buttons: { rollLeft: false, rollRight: false, powerslide: false, freeAirRoll: false, accelerate: false, boost: false, reverse: false, jump: false, reset: false, respawn: false, rearView: false, ballCam: false, ballOnRoof: false, ballInFront: false, ballPass: false, ballLaunch: false },
-    rawButtonsPressed: [], ...overrides,
+    connected: true,
+    id: 'DualSense',
+    stick: { x: 0, y: 0 },
+    cameraStick: { x: 0, y: 0 },
+    buttons: {
+      rollLeft: false,
+      rollRight: false,
+      powerslide: false,
+      freeAirRoll: false,
+      accelerate: false,
+      boost: false,
+      reverse: false,
+      jump: false,
+      reset: false,
+      respawn: false,
+      rearView: false,
+      ballCam: false,
+      ballOnRoof: false,
+      ballInFront: false,
+      ballPass: false,
+      ballLaunch: false,
+    },
+    rawButtonsPressed: [],
+    ...overrides,
   }
 }
 
@@ -37,4 +58,19 @@ describe('gameplay input ownership', () => {
     expect(gate.filter(start, false).ready).toBe(false)
     expect(gate.filter(snapshot(), false).ready).toBe(true)
   })
+})
+
+it('neutralizes analog controls and raw gameplay stick when UI owns input', () => {
+  const gate = createGameplayInputGate()
+  const held = snapshot({
+    rawStick: { x: 0.6, y: 0 },
+    analogThrottle: { accelerate: 0.3, reverse: 0.1 },
+  })
+  const blocked = gate.filter(held, true).snapshot
+  expect(blocked.rawStick).toEqual({ x: 0, y: 0 })
+  expect(blocked.analogThrottle).toEqual({ accelerate: 0, reverse: 0 })
+  expect(gate.filter(held, false).ready).toBe(false)
+  expect(
+    gate.filter(snapshot({ analogThrottle: { accelerate: 0, reverse: 0 } }), false).ready,
+  ).toBe(true)
 })

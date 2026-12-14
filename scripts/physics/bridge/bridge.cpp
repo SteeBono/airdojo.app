@@ -7,6 +7,7 @@
 #include <vector>
 #include <cstdint>
 #include <cmath>
+#include <array>
 
 using namespace emscripten;
 using namespace RocketSim;
@@ -14,6 +15,11 @@ using namespace RocketSim;
 constexpr int TELEMETRY_FLOATS_PER_CAR = 30;
 
 constexpr int BALL_TELEMETRY_FLOATS = 18;
+// Independent ABI, does not change the existing 18-float telemetry.
+constexpr int BALL_IMPACT_FLOATS = 11; // 10 original floats + native RocketSim car ID (0 = world)
+constexpr int BALL_IMPACT_CAPACITY = 64;
+constexpr int CAR_SURFACE_IMPACT_FLOATS = 11;
+constexpr int CAR_SURFACE_IMPACT_CAPACITY = 64;
 
 class PhysicsWorld {
 public:
@@ -48,36 +54,14 @@ public:
 	}
 
 	~PhysicsWorld() {
-		// MUST run after `delete arena`, not before (this was a real bug, found via a segfault in
-		// the triangle-mesh native-harness scenario): Arena::~Arena() iterates every top-level body it
-		// owns and calls `dynamic_cast<btBvhTriangleMeshShape*>(rb->getCollisionShape())` to decide
-		// whether to skip deleting that body's shape (see the ownership-rule comment on ShapeHandle in
-		// PhysicsWorldSetup.h). That dynamic_cast needs the shape pointer to still be valid memory —
-		// even though Arena ultimately leaves BVH shapes alone, it still *inspects* them first. Freeing
-		// a triangle-mesh shape here before `delete arena` runs leaves Arena's own cleanup loop
-		// dereferencing a dangling pointer (undefined behavior — manifested as a segfault, not a clean
-		// crash). Freeing our own shapes only after Arena has finished its pass is safe in every case:
-		// by then, any BVH shape Arena skipped is still valid memory (never touched), and any non-BVH
-		// shape that was never a top-level body (e.g. compound-child-only) was never touched by Arena
-		// at all.
+		// Arena owns top-level non-BVH shapes; the bridge owns BVH meshes and
+		// shapes that were never registered as top-level bodies. Keep every
+		// shape alive until Arena has inspected its collision bodies.
 		delete arena;
-		for (auto& handle : shapes) {
-			// getShapeType() tag check, NOT dynamic_cast: a THIRD real bug found empirically
-			// (2026-11-29) — dynamic_cast<btBvhTriangleMeshShape*> on a btCollisionShape* crashed
-			// under WASM specifically ("segmentation fault" inside Emscripten's own __dynamic_cast,
-			// confirmed via a SAFE_HEAP/ASSERTIONS=2 diagnostic build that pinpointed the exact
-			// call site) once this loop processed more than one shape — reliable with two or more
-			// shapes present, never with exactly one, and never reproduced natively (even under
-			// AddressSanitizer). Root cause not fully understood (looks like an Emscripten RTTI
-			// limitation/bug, not a bug in this codebase's own memory management — every other
-			// explanation was ruled out first: shape-ownership order, uninitialized memory,
-			// optimization level all tested and excluded). getShapeType() is the non-RTTI mechanism
-			// Bullet's own code already uses for exactly this kind of shape-type check (see
-			// btRSBroadphase.cpp's `_UpdateCellsStatic`, which tags triangle meshes via
-			// `colObj->m_collisionShape->getShapeType() == TRIANGLE_MESH_SHAPE_PROXYTYPE`, not
-			// dynamic_cast) — switching to it avoids whatever the dynamic_cast issue is entirely.
-			bool isBvh = handle.shape->getShapeType() == TRIANGLE_MESH_SHAPE_PROXYTYPE;
-			if (isBvh || !handle.usedAsTopLevelBody) {
+		for (const auto& handle : shapes) {
+			// Never dereference handle.shape here: Arena may have deleted it.
+			// Only BVH shapes carry an owned triangle mesh in ShapeHandle.
+			if (handle.ownedTriangleMesh != nullptr || !handle.usedAsTopLevelBody) {
 				AirDojoPhysics::FreeShape(handle);
 			}
 		}
@@ -99,6 +83,8 @@ public:
 		if (!car) return false; // already removed, or never valid
 		if (!arena->RemoveCar(car)) return false;
 		cars[(size_t)carId] = nullptr;
+		carSurfaceImpactCount = 0;
+		carSurfaceImpactDropped = 0;
 		// Zero this slot's telemetry so any stray read (there should be none once the TS layer has
 		// invalidated its own handle) sees deterministic inert values, never stale leftover data.
 		float* p = &telemetry[(size_t)carId * TELEMETRY_FLOATS_PER_CAR];
@@ -140,6 +126,8 @@ public:
 		s.angVel = Vec(angVelX, angVelY, angVelZ);
 		s.boost = boost;
 		car->SetState(s);
+		carSurfaceImpactCount = 0;
+		carSurfaceImpactDropped = 0;
 		WriteTelemetry();
 	}
 
@@ -199,10 +187,45 @@ public:
 	void SetBoostPadsSuspended(bool suspended) { arena->SetVoidBoostPadsSuspended(suspended); }
 
 	void Step(int ticks) {
-		arena->Step(ticks);
+		ballImpactCount = 0;
+		ballImpactDropped = 0;
+		carSurfaceImpactCount = 0;
+		carSurfaceImpactDropped = 0;
+		const bool captureBall = captureBallImpacts && arena->IsBallEnabled();
+		if (captureBall || captureCarSurfaceImpacts) {
+			for (int i = 0; i < ticks; ++i) {
+				const btVector3 before = captureBall ? arena->ball->_rigidBody.getLinearVelocity() : btVector3(0, 0, 0);
+				SnapshotCarImpactMotion();
+				arena->Step(1);
+				if (captureBall) CaptureBallImpacts(before, i);
+				if (captureCarSurfaceImpacts) CaptureCarSurfaceImpacts(i);
+			}
+		} else {
+			arena->Step(ticks);
+		}
 		WriteTelemetry();
 		WriteBallTelemetry();
 	}
+	void SetBallImpactCapture(bool enabled) {
+		if (captureBallImpacts == enabled) return;
+		captureBallImpacts = enabled;
+		ballImpactCount = 0;
+		ballImpactDropped = 0;
+	}
+	uintptr_t GetBallImpactPtr() const { return (uintptr_t)ballImpacts.data(); }
+	int GetBallImpactCount() const { return ballImpactCount; }
+	int GetBallImpactStride() const { return BALL_IMPACT_FLOATS; }
+	int GetBallImpactDropped() const { return ballImpactDropped; }
+	void SetCarSurfaceImpactCapture(bool enabled) {
+		if (captureCarSurfaceImpacts == enabled) return;
+		captureCarSurfaceImpacts = enabled;
+		carSurfaceImpactCount = 0;
+		carSurfaceImpactDropped = 0;
+	}
+	uintptr_t GetCarSurfaceImpactPtr() const { return (uintptr_t)carSurfaceImpacts.data(); }
+	int GetCarSurfaceImpactCount() const { return carSurfaceImpactCount; }
+	int GetCarSurfaceImpactStride() const { return CAR_SURFACE_IMPACT_FLOATS; }
+	int GetCarSurfaceImpactDropped() const { return carSurfaceImpactDropped; }
 
 	void SetCarDodgeDeadzone(int carId, float value) {
 		if (carId < 0 || (size_t)carId >= cars.size() || !cars[(size_t)carId]) return;
@@ -238,6 +261,7 @@ public:
 	}
 
 	void SetBallEnabled(bool enabled) {
+		ballImpactCount = ballImpactDropped = 0;
 		arena->SetBallEnabled(enabled);
 		// Immediate coherence (no extra tick required): re-enabling resets to the native default
 		// rest state inside Arena::SetBallEnabled itself, and WriteBallTelemetry() here publishes
@@ -271,6 +295,7 @@ public:
 		float velX, float velY, float velZ,
 		float angVelX, float angVelY, float angVelZ
 	) {
+		ballImpactCount = ballImpactDropped = 0;
 		if (!arena->IsBallEnabled()) return;
 		BallState s = arena->ball->GetState();
 		s.pos = Vec(posX, posY, posZ);
@@ -285,6 +310,7 @@ public:
 
 	// Same explicit-no-op-while-disabled rule as SetBallState (see its own comment).
 	void ResetBall() {
+		ballImpactCount = ballImpactDropped = 0;
 		if (!arena->IsBallEnabled()) return;
 		arena->ball->SetState(BallState());
 		arena->ball->_rigidBody.activate(true); // see SetBallState's identical comment
@@ -418,6 +444,125 @@ public:
 	}
 
 private:
+	bool captureBallImpacts = false;
+	bool captureCarSurfaceImpacts = false;
+	int carSurfaceImpactCount = 0, carSurfaceImpactDropped = 0;
+	std::array<float, CAR_SURFACE_IMPACT_FLOATS * CAR_SURFACE_IMPACT_CAPACITY> carSurfaceImpacts{};
+	int ballImpactCount = 0, ballImpactDropped = 0;
+	std::array<float, BALL_IMPACT_FLOATS * BALL_IMPACT_CAPACITY> ballImpacts{};
+
+	struct CarImpactMotion {
+		const btRigidBody* body;
+		uint32_t nativeId;
+		btVector3 origin, velocity, angularVelocity;
+	};
+	std::vector<CarImpactMotion> carImpactMotion;
+	void SnapshotCarImpactMotion() {
+		carImpactMotion.clear();
+		for (const auto* car : arena->GetCars()) {
+			const auto& body = car->_rigidBody;
+			carImpactMotion.push_back({&body, car->id, body.getCenterOfMassPosition(),
+				body.getLinearVelocity(), body.getAngularVelocity()});
+		}
+	}
+
+	// Read solved world/car contacts; no callback replacement or solver changes.
+	// Normal points other -> ball. Point is on world for static hits, on ball for car hits.
+	void CaptureBallImpacts(const btVector3& before, int tickOffset) {
+		const auto* ball = &arena->ball->_rigidBody;
+		if (!ball->isActive()) return;
+		const btVector3 delta = ball->getLinearVelocity() - before;
+		auto* dispatcher = arena->_bulletWorld.getDispatcher();
+		for (int i = 0; i < dispatcher->getNumManifolds(); ++i) {
+			const auto* manifold = dispatcher->getManifoldByIndexInternal(i);
+			const bool ballA = manifold->getBody0() == ball;
+			if (!ballA && manifold->getBody1() != ball) continue;
+			const auto* other = ballA ? manifold->getBody1() : manifold->getBody0();
+			if (!other->hasContactResponse() || other->isKinematicObject()) continue;
+			const CarImpactMotion* carMotion = nullptr;
+			if (!other->isStaticObject()) {
+				for (const auto& candidate : carImpactMotion) {
+					if (candidate.body == other) { carMotion = &candidate; break; }
+				}
+				if (!carMotion) continue; // Ignore other dynamic bodies.
+			}
+			for (int j = 0; j < manifold->getNumContacts(); ++j) {
+				const auto& cp = manifold->getContactPoint(j);
+				if (cp.getDistance() > manifold->getContactProcessingThreshold()) continue;
+				if (cp.getDistance() > 25.f * UU_TO_BT) continue;
+				btVector3 normal = ballA ? cp.m_normalWorldOnB : -cp.m_normalWorldOnB;
+				if (normal.length2() < 0.5f) continue;
+				normal.normalize();
+				const btVector3 worldPoint = ballA ? cp.getPositionWorldOnB() : cp.getPositionWorldOnA();
+				const btVector3 ballPoint = ballA ? cp.getPositionWorldOnA() : cp.getPositionWorldOnB();
+				btVector3 relativeBefore = before;
+				if (carMotion) {
+					// Relative approach at contact, including the car's angular motion.
+					relativeBefore -= carMotion->velocity + carMotion->angularVelocity.cross(worldPoint - carMotion->origin);
+				}
+				const float approach = -relativeBefore.dot(normal) * BT_TO_UU;
+				const float change = delta.dot(normal) * BT_TO_UU;
+				// Reject persistent rolling/resting contacts. RocketSim's special ball/world
+				// solver may apply impulses outside the ordinary manifold impulse field.
+				if (carMotion) {
+					// Keep soft hits, but not resting contacts or separating manifolds.
+					if (approach < 25.f || (change < 15.f && cp.getAppliedImpulse() <= 0.f)) continue;
+				} else if (approach < 30.f || change < 20.f) continue;
+				const btVector3 point = (carMotion ? ballPoint : worldPoint) * BT_TO_UU;
+				if (ballImpactCount == BALL_IMPACT_CAPACITY) { ++ballImpactDropped; continue; }
+				float* p = ballImpacts.data() + BALL_IMPACT_FLOATS * ballImpactCount++;
+				p[0] = point.x(); p[1] = point.y(); p[2] = point.z();
+				p[3] = normal.x(); p[4] = normal.y(); p[5] = normal.z();
+				p[6] = cp.getAppliedImpulse(); // Bullet impulse units, diagnostic (may be zero).
+				p[7] = approach; p[8] = change; p[9] = float(tickOffset);
+				p[10] = carMotion ? float(carMotion->nativeId) : 0.f;
+			}
+		}
+	}
+
+
+	// Read actual solved chassis/static contacts. Wheel suspension raycasts are not manifolds.
+	// Never change impulses, callbacks, body state or the physics tick count.
+	void CaptureCarSurfaceImpacts(int tickOffset) {
+		auto* dispatcher = arena->_bulletWorld.getDispatcher();
+		for (int i = 0; i < dispatcher->getNumManifolds(); ++i) {
+			const auto* manifold = dispatcher->getManifoldByIndexInternal(i);
+			const auto* a = manifold->getBody0();
+			const auto* b = manifold->getBody1();
+			if (!a->hasContactResponse() || !b->hasContactResponse()) continue;
+			if (a->isKinematicObject() || b->isKinematicObject()) continue;
+			if (a->isStaticObject() == b->isStaticObject()) continue;
+			const bool carA = !a->isStaticObject();
+			const auto* dynamicBody = carA ? a : b;
+			const CarImpactMotion* motion = nullptr;
+			for (const auto& candidate : carImpactMotion) {
+				if (candidate.body == dynamicBody) { motion = &candidate; break; }
+			}
+			if (!motion) continue; // Excludes ball, other dynamic bodies, and car/car contacts.
+			for (int j = 0; j < manifold->getNumContacts(); ++j) {
+				const auto& cp = manifold->getContactPoint(j);
+				if (cp.getDistance() > manifold->getContactProcessingThreshold() || cp.getDistance() > 8.f * UU_TO_BT) continue;
+				btVector3 normal = carA ? cp.m_normalWorldOnB : -cp.m_normalWorldOnB;
+				if (normal.length2() < 0.5f) continue;
+				normal.normalize();
+				const btVector3 worldPoint = carA ? cp.getPositionWorldOnB() : cp.getPositionWorldOnA();
+				const btVector3 carPoint = carA ? cp.getPositionWorldOnA() : cp.getPositionWorldOnB();
+				const btVector3 point = worldPoint * BT_TO_UU;
+				// Include hard chassis/floor impacts for audio; frontend suppresses floor rings.
+				const btVector3 before = motion->velocity + motion->angularVelocity.cross(carPoint - motion->origin);
+				const btVector3 after = motion->body->getLinearVelocity() + motion->body->getAngularVelocity().cross(carPoint - motion->body->getCenterOfMassPosition());
+				const float approach = -before.dot(normal) * BT_TO_UU;
+				const float change = (after - before).dot(normal) * BT_TO_UU;
+				if (approach < 120.f || (change < 55.f && cp.getAppliedImpulse() <= 0.f)) continue;
+				if (carSurfaceImpactCount == CAR_SURFACE_IMPACT_CAPACITY) { ++carSurfaceImpactDropped; continue; }
+				float* p = carSurfaceImpacts.data() + CAR_SURFACE_IMPACT_FLOATS * carSurfaceImpactCount++;
+				p[0] = point.x(); p[1] = point.y(); p[2] = point.z();
+				p[3] = normal.x(); p[4] = normal.y(); p[5] = normal.z();
+				p[6] = cp.getAppliedImpulse(); p[7] = approach; p[8] = change;
+				p[9] = float(tickOffset); p[10] = float(motion->nativeId);
+			}
+		}
+	}
 
 	void WriteTelemetry() {
 		for (int carId : liveCarIds) {
@@ -501,6 +646,16 @@ EMSCRIPTEN_BINDINGS(AirDojo_rocketsim_bridge) {
 		.function("setBallState", &PhysicsWorld::SetBallState)
 		.function("resetBall", &PhysicsWorld::ResetBall)
 		.function("getBallRadius", &PhysicsWorld::GetBallRadius)
+		.function("setBallImpactCapture", &PhysicsWorld::SetBallImpactCapture)
+		.function("getBallImpactPtr", &PhysicsWorld::GetBallImpactPtr)
+		.function("getBallImpactCount", &PhysicsWorld::GetBallImpactCount)
+		.function("getBallImpactStride", &PhysicsWorld::GetBallImpactStride)
+		.function("getBallImpactDropped", &PhysicsWorld::GetBallImpactDropped)
+		.function("setCarSurfaceImpactCapture", &PhysicsWorld::SetCarSurfaceImpactCapture)
+		.function("getCarSurfaceImpactPtr", &PhysicsWorld::GetCarSurfaceImpactPtr)
+		.function("getCarSurfaceImpactCount", &PhysicsWorld::GetCarSurfaceImpactCount)
+		.function("getCarSurfaceImpactStride", &PhysicsWorld::GetCarSurfaceImpactStride)
+		.function("getCarSurfaceImpactDropped", &PhysicsWorld::GetCarSurfaceImpactDropped)
 		.function("getScratchPtr", &PhysicsWorld::GetScratchPtr)
 		.function("ensureScratchFloats", &PhysicsWorld::EnsureScratchFloats)
 		.function("addShapeBox", &PhysicsWorld::AddShapeBox)

@@ -37,17 +37,26 @@ export function ExerciseSampler({
     if (resolvedRef.current) return
     if (!running || !inputReady) {
       // Do not mistake a suppressed menu input for an intentional stick release.
-      if (samplesRef.current.length && magnitude(samplesRef.current[samplesRef.current.length - 1]!) > 0) samplesRef.current = []
+      if (
+        samplesRef.current.length &&
+        magnitude(samplesRef.current[samplesRef.current.length - 1]!) > 0
+      )
+        samplesRef.current = []
       return
     }
     elapsedRef.current += previousClock === null ? 0 : Math.max(0, elapsedMs - previousClock)
     const atMs = elapsedRef.current
 
     const previous = samplesRef.current[samplesRef.current.length - 1]
-    const sample: TimedInput = { x: snapshot.stick.x, y: snapshot.stick.y, atMs }
+    const sample: TimedInput = {
+      x: snapshot.stick.x,
+      y: snapshot.stick.y,
+      atMs,
+    }
     samplesRef.current.push(sample)
 
-    const wasIntentional = previous != null && magnitude(previous) > 0 && magnitude(previous) >= deadzone
+    const wasIntentional =
+      previous != null && magnitude(previous) > 0 && magnitude(previous) >= deadzone
     const isIntentional = magnitude(sample) > 0 && magnitude(sample) >= deadzone
     const releasedAfterInput = wasIntentional && !isIntentional
     const timedOut = timeLimitMs != null && atMs >= timeLimitMs

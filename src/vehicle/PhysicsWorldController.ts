@@ -1,3 +1,5 @@
+import type { NativeCarSurfaceImpact } from '@/physics/carSurfaceImpactTelemetry'
+import type { NativeBallImpact } from '@/physics/ballImpactTelemetry'
 // The world owns the fixed timestep and coordinates registered participants. Vehicles must not step the arena independently.
 import type { RefObject } from 'react'
 import { Quaternion, Vector3, type Group } from 'three'
@@ -32,6 +34,8 @@ export interface BallFrameOptions {
   runtime: BallRuntime
   onFrame?: (runtime: BallRuntime, telemetry: BallTelemetry | null) => void
   hudUpdateIntervalMs?: number
+  /** Optional presentation observer, once per fixed tick; no engine mutation. */
+  onBallImpacts?: (impacts: NativeBallImpact[], respawnId: number) => void
 }
 
 /** The world captures all participants before callbacks or respawn directives can change state. */
@@ -48,7 +52,6 @@ export interface WorldVehicleParticipant {
 }
 
 export interface WorldRecreateConfig {
-
   tickRate: number
   bounds?: PhysicsWorldBounds
   /** Registers this map's static/kinematic collision geometry once the new engine is ready. */
@@ -81,6 +84,7 @@ export class PhysicsWorldController {
    *  while idle" (paused, no driver mounted, or a direct UI/test call — process immediately). */
   private isTickingNow = false
 
+  private carSurfaceImpactObserver: ((impacts: NativeCarSurfaceImpact[]) => void) | null = null
   private ballEnabledConfig = false
   private ballFrameOptions: BallFrameOptions | null = null
   private previousBallPose: BallPresentationPose | null = null
@@ -128,7 +132,6 @@ export class PhysicsWorldController {
    * arena is even disposed, so a consumer can never observe "disposed but still marked ready."
    */
   recreate(config: WorldRecreateConfig): void {
-
     this.disposed = false
     this.disposeCurrent()
     this.generationCounter += 1
@@ -161,6 +164,8 @@ export class PhysicsWorldController {
       }
 
       this.engine = engine
+      engine.setBallImpactCapture?.(!!this.ballFrameOptions?.onBallImpacts)
+      engine.setCarSurfaceImpactCapture?.(!!this.carSurfaceImpactObserver)
       this.timestep = new FixedTimestep({ tickRate: config.tickRate })
       this.appliedInfiniteBoost = null
       this.previousBallPose = null
@@ -334,8 +339,19 @@ export class PhysicsWorldController {
    *  controller to write into every frame — mirrors `VehicleFrameOptions`'s "always read the
    *  latest, refreshed every render" pattern (`PhysicsVehicle`'s own `setFrameOptions` call). There
    *  is at most one of these per world, matching the ball's singleton cardinality. */
+  setCarSurfaceImpactObserver(
+    observer: ((impacts: NativeCarSurfaceImpact[]) => void) | null,
+  ): void {
+    const wasEnabled = !!this.carSurfaceImpactObserver
+    this.carSurfaceImpactObserver = observer
+    if (wasEnabled !== !!observer) this.engine?.setCarSurfaceImpactCapture?.(!!observer)
+  }
+
   setBallFrameOptions(options: BallFrameOptions | null): void {
+    const previous = !!this.ballFrameOptions?.onBallImpacts
     this.ballFrameOptions = options
+    const next = !!options?.onBallImpacts
+    if (previous !== next) this.engine?.setBallImpactCapture?.(next)
   }
 
   /** Collapses the ball's interpolation history to a single repeated pose — called at every
@@ -380,6 +396,10 @@ export class PhysicsWorldController {
     const telemetry = engine.getBallTelemetry()
     this.previousBallPose = this.currentBallPose
     this.currentBallPose = { position: telemetry.position, orientation: telemetry.orientation }
+    this.ballFrameOptions?.onBallImpacts?.(
+      engine.getBallImpacts?.() ?? [],
+      this.ballRespawnIdCounter,
+    )
   }
 
   /** Once per render frame, after all of this frame's physics ticks (even zero) — mirrors
@@ -500,6 +520,7 @@ export class PhysicsWorldController {
           for (const vehicle of vehicles) vehicle.captureTickTelemetry()
 
           if (this.ballEnabledConfig) this.captureBallTick(engine)
+          this.carSurfaceImpactObserver?.(engine.getCarSurfaceImpacts?.() ?? [])
           // Deliberately two passes: every participant's gameplay callback runs against telemetry that
           // was captured for ALL participants this tick, and no respawn directive is applied until every
           // callback has had a chance to run — so one vehicle's in-tick teleport can never corrupt

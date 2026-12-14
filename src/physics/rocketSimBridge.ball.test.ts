@@ -251,7 +251,6 @@ describe('rocketSimBridge — ball', () => {
   })
 
   it('CRITICAL ISOLATION: a disabled ball positioned directly beneath a vehicle does not cause false-negative wheel-raycast grounding', async () => {
-
     const { module, world: refWorld } = await createPhysicsWorld(120)
     const { world } = await createPhysicsWorld(120)
     try {
@@ -457,7 +456,6 @@ describe('rocketSimBridge — ball', () => {
   })
 
   it('KNOWN LIMITATION (documented, not fixed): enabling/placing the ball AFTER custom static geometry already exists can produce unreliable contact detection against that geometry', async () => {
-
     const { module, world } = await createPhysicsWorld(120)
     try {
       const PLATFORM_TOP_Z = 1000

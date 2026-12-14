@@ -41,7 +41,11 @@ function controls(overrides: Partial<CarControlsInput> = {}): CarControlsInput {
 }
 
 function spawnAt(position: [number, number, number]): RespawnSpec {
-  return { position, orientation: IDENTITY_ORIENTATION, boostAmount: 100 }
+  return {
+    position,
+    orientation: IDENTITY_ORIENTATION,
+    boostAmount: 100,
+  }
 }
 
 function baseOptions(overrides: Partial<VehicleFrameOptions> = {}): VehicleFrameOptions {
@@ -211,7 +215,6 @@ describe('multi-vehicle orchestration — deterministic tick ordering', () => {
 })
 
 describe('multi-vehicle orchestration — respawn isolation', () => {
-
   it("respawning vehicle A affects only A's own simulation: B's telemetry and the frame's simulated tick count are identical to an untouched reference world", async () => {
     async function buildWorld() {
       const world = await readyWorld()
@@ -236,11 +239,19 @@ describe('multi-vehicle orchestration — respawn isolation', () => {
 
     reference.a.setFrameOptions(baseOptions({ controls: { current: controls() } }))
     reference.b.setFrameOptions(
-      baseOptions({ controls: bControls(), runtime: bRuntimeReference, respawnSpec: bSpawn }),
+      baseOptions({
+        controls: bControls(),
+        runtime: bRuntimeReference,
+        respawnSpec: bSpawn,
+      }),
     )
     treatment.a.setFrameOptions(baseOptions({ controls: { current: controls() } }))
     treatment.b.setFrameOptions(
-      baseOptions({ controls: bControls(), runtime: bRuntimeTreatment, respawnSpec: bSpawn }),
+      baseOptions({
+        controls: bControls(),
+        runtime: bRuntimeTreatment,
+        respawnSpec: bSpawn,
+      }),
     )
     reference.world.tickFrame(0, true, 1, false) // bootstrap both clocks identically
     treatment.world.tickFrame(0, true, 1, false)
@@ -249,7 +260,11 @@ describe('multi-vehicle orchestration — respawn isolation', () => {
     // `treatment`. B's options are byte-identical in both.
     reference.a.setFrameOptions(baseOptions({ controls: { current: controls() } }))
     reference.b.setFrameOptions(
-      baseOptions({ controls: bControls(), runtime: bRuntimeReference, respawnSpec: bSpawn }),
+      baseOptions({
+        controls: bControls(),
+        runtime: bRuntimeReference,
+        respawnSpec: bSpawn,
+      }),
     )
     treatment.a.setFrameOptions(
       baseOptions({
@@ -259,7 +274,11 @@ describe('multi-vehicle orchestration — respawn isolation', () => {
       }),
     )
     treatment.b.setFrameOptions(
-      baseOptions({ controls: bControls(), runtime: bRuntimeTreatment, respawnSpec: bSpawn }),
+      baseOptions({
+        controls: bControls(),
+        runtime: bRuntimeTreatment,
+        respawnSpec: bSpawn,
+      }),
     )
 
     const referenceTicks = reference.world.tickFrame(1000, true, 1, false) // large jump: multi-tick catch-up
@@ -312,7 +331,11 @@ describe('multi-vehicle orchestration — respawn isolation', () => {
     world.tickFrame(0, true, 1, false)
 
     a.setFrameOptions(
-      baseOptions({ respawnRequest: 1, respawnSpec: spawnAt([-150, 50, 50]), settleTicks: 60 }),
+      baseOptions({
+        respawnRequest: 1,
+        respawnSpec: spawnAt([-150, 50, 50]),
+        settleTicks: 60,
+      }),
     )
     b.setFrameOptions(baseOptions({ respawnSpec: spawnAt([200, 50, 200]) }))
     expect(() => world.tickFrame(1000 / 60, true, 1, false)).toThrow(/nativeCarCount/)
@@ -322,7 +345,6 @@ describe('multi-vehicle orchestration — respawn isolation', () => {
 })
 
 describe('multi-vehicle orchestration — native vehicle lifecycle safety', () => {
-
   it('initial registration of multiple genuinely distinct vehicles (distinct vehicleId) succeeds', async () => {
     const world = await readyWorld()
     const a = new PhysicsVehicleController()

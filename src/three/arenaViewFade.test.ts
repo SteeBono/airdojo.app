@@ -19,7 +19,10 @@ describe('arena visual cutaway', () => {
     expect(viewFadeMask(eye, eye, eye, 2)).toBe(0)
   })
   it('injects world-space position and fragment discard into the standard shader', () => {
-    const shader = injectArenaViewFade('#include <common>\n#include <begin_vertex>', '#include <common>\n#include <clipping_planes_fragment>')
+    const shader = injectArenaViewFade(
+      '#include <common>\n#include <begin_vertex>',
+      '#include <common>\n#include <clipping_planes_fragment>',
+    )
     expect(shader.vertexShader.includes('modelMatrix * vec4(transformed, 1.0)')).toBe(true)
     expect(shader.fragmentShader.includes('airdojoFadeBallRadius')).toBe(true)
     expect(shader.fragmentShader.includes('discard;')).toBe(true)

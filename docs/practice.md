@@ -13,3 +13,5 @@ Practice mode selection and URL handling live in `src/pages/Practice/PracticePag
 5. Add tests for success, timeout, reset and mode switches. Test keyboard and controller menus. Record results via the existing analytics/persistence interfaces where applicable.
 
 The flip modes share selection under Flip. Arena free play has ball and boost-pad actions. Rings use validated native maps, while the air roll trainer uses orientation and input exercises rather than the physical world.
+
+Arena Free Play uses the procedural stadium, native boost pads, configurable Ball Cam and Car Cam, ball repositioning actions, impact effects and spatial audio. See [rendering](../src/three/README.md) and [physics](physics.md).

@@ -19,13 +19,10 @@ export default defineConfig({
         mkdirSync(destination, { recursive: true })
 
         for (const file of ['rocketSim.mjs', 'rocketSim.wasm']) {
-          cpSync(
-            `src/physics/wasm/${file}`,
-            `${destination}/${file}`,
-          )
+          cpSync(`src/physics/wasm/${file}`, `${destination}/${file}`)
         }
       },
-    }
+    },
   ],
   resolve: {
     alias: {

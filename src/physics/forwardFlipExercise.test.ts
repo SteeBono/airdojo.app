@@ -14,7 +14,12 @@ const ground: ForwardFlipSample = {
   roll: 0,
   boost: false,
 }
-const air: ForwardFlipSample = { ...ground, grounded: false, wheels: 0, hasJumped: true }
+const air: ForwardFlipSample = {
+  ...ground,
+  grounded: false,
+  wheels: 0,
+  hasJumped: true,
+}
 function land(t: ForwardFlipTracker, pose: Partial<ForwardFlipSample> = {}) {
   for (let i = 0; i < 6; i++) t.advance({ ...ground, ...pose })
 }
@@ -52,7 +57,11 @@ describe('ForwardFlipTracker', () => {
   })
   it('accepts a diagonal flip on either side without a cancel or boost', () => {
     for (const x of [-10, 10]) {
-      const t = start('diagonal-flip', { velocity: [x, 0, -10], boost: false, cancel: false })
+      const t = start('diagonal-flip', {
+        velocity: [x, 0, -10],
+        boost: false,
+        cancel: false,
+      })
       land(t)
       expect(t.outcome?.reason).toBe('success')
       expect(t.outcome?.dodgeAngleDeg).toBeCloseTo(45)

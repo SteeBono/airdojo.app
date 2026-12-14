@@ -805,7 +805,7 @@ void Arena::Step(int ticksToSimulate) {
 		for (Car* car : _cars) {
 			car->_PostTickUpdate(gameMode, tickTime, _mutatorConfig);
 			car->_FinishPhysicsTick(_mutatorConfig);
-			if (hasArenaStuff || hasVoidPads) {
+			if (hasArenaStuff || (hasVoidPads && car->_internalState.boost < 100.f)) {
 				if (_config.useCustomBoostPads) {
 					// TODO: This is quite slow, we should use a sorting method of some sort
 					for (auto& boostPad : _boostPads) {

@@ -18,11 +18,7 @@ const HITBOX_SIZE: [number, number, number] = [
  * Physical hitbox offset relative to the vehicle origin.
  * Local forward is -Z.
  */
-const HITBOX_OFFSET: [number, number, number] = [
-  0,
-  20.755 * UU_TO_SCENE,
-  -13.8757 * UU_TO_SCENE,
-]
+const HITBOX_OFFSET: [number, number, number] = [0, 20.755 * UU_TO_SCENE, -13.8757 * UU_TO_SCENE]
 
 interface VehicleHitboxProps {
   orientation: Orientation
@@ -48,22 +44,13 @@ export function VehicleHitbox({ orientation }: VehicleHitboxProps) {
           side={DoubleSide}
         />
 
-        <Edges
-          color="#22c55e"
-          lineWidth={2}
-          depthTest={false}
-          renderOrder={11}
-        />
+        <Edges color="#22c55e" lineWidth={2} depthTest={false} renderOrder={11} />
       </mesh>
 
       {/* Physical vehicle origin. */}
       <mesh renderOrder={12}>
         <sphereGeometry args={[0.045, 12, 12]} />
-        <meshBasicMaterial
-          color="#ff0000"
-          depthTest={false}
-          toneMapped={false}
-        />
+        <meshBasicMaterial color="#ff0000" depthTest={false} toneMapped={false} />
       </mesh>
     </group>
   )

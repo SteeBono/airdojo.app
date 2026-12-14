@@ -9,6 +9,7 @@ import type { WorldVehicleParticipant } from './PhysicsWorldController'
 import { applyTelemetryToRuntime, resetRuntimeToIdle } from './runtimeSync'
 import { createThrottledPublisher, type ThrottledPublisher } from './throttledPublish'
 import { syncVehicleTransform } from './transformSync'
+import { inputTelemetry } from '@/three/inputTelemetryRecorder'
 
 /** Matches every current driver's HUD-publish cadence (~8Hz, spec's 5-10Hz range). */
 export const DEFAULT_HUD_UPDATE_INTERVAL_MS = 120
@@ -338,6 +339,17 @@ export class PhysicsVehicleController implements WorldVehicleParticipant {
     if (!this.isReadyNow()) return
     const telemetry = this.world!.getEngine()!.getCarTelemetry(this.carId!)
     this.tickTelemetry = telemetry
+    if (inputTelemetry.running && this.frameOptions) {
+      const requested = this.frameOptions.controls.current
+      inputTelemetry.captureTick(
+        requested,
+        this.didTeleportThisFrame ? ZERO_CAR_CONTROLS : requested,
+        telemetry,
+        this.respawnId,
+        this.carId!,
+        this.world!.generation,
+      )
+    }
     this.previousPresentationPose = this.currentPresentationPose
     this.currentPresentationPose = {
       position: telemetry.position,
@@ -393,6 +405,11 @@ export class PhysicsVehicleController implements WorldVehicleParticipant {
       Boolean(controls.boost) &&
       telemetry.boost > 0
 
+    const usedInterpolation =
+      interpolationAlpha != null &&
+      this.previousPresentationPose != null &&
+      this.currentPresentationPose != null &&
+      vehicleRef?.current != null
     if (
       interpolationAlpha != null &&
       this.previousPresentationPose &&
@@ -435,6 +452,15 @@ export class PhysicsVehicleController implements WorldVehicleParticipant {
       respawnId: this.respawnIdCounter,
     })
 
+    if (inputTelemetry.running)
+      inputTelemetry.capturePresentation(
+        controls,
+        telemetry,
+        this.respawnId,
+        carId,
+        this.world!.generation,
+        usedInterpolation ? interpolationAlpha : null,
+      )
     this.publishIfDue(clockElapsedMs, runtime, telemetry, hudUpdateIntervalMs)
   }
 

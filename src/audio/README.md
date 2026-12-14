@@ -7,3 +7,5 @@
 `VehicleAudioDriver` bridges physical telemetry to audio. `VirtualTransmission` computes virtual RPM and load. Music uses its own manager and playlist, with credits shown by `NowPlayingToast`.
 
 See the contribution guides for [engine audio](../../docs/assets/engine-audio.md), [sound effects](../../docs/assets/sound-effects.md) and [music](../../docs/assets/music.md). Test activation, repeated mounting, independent vehicle volume and pause/resume.
+
+Movement audio uses three active jump and double-jump samples and one dodge sample. Impact playback uses car-ball, ball-surface and car-surface recordings. Keep filenames descriptive and runtime paths aligned with the asset guides. Preserve license and music attribution information when renaming assets.
