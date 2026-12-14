@@ -37,7 +37,7 @@ export function VehicleModel({ orientation, scale = 1 }: VehicleModelProps) {
   }, [orientation])
 
   return (
-    <group quaternion={quaternion} scale={scale}>
+    <group name="vehicle-model-instance" quaternion={quaternion} scale={scale}>
       <mesh castShadow receiveShadow>
         <boxGeometry args={BODY_SIZE} />
         {BODY_FACE_COLORS.map((color, i) => (

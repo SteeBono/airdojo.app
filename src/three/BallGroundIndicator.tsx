@@ -13,11 +13,7 @@ const FLOOR_Y = 0
 const MAX_HEIGHT = 15
 const MIN_INNER_SCALE = 0.1
 
-export function BallGroundIndicator({
-  ballRef,
-  radius,
-  enabled = true,
-}: BallGroundIndicatorProps) {
+export function BallGroundIndicator({ ballRef, radius, enabled = true }: BallGroundIndicatorProps) {
   const groupRef = useRef<Group>(null)
   const innerRef = useRef<Mesh>(null)
 
@@ -32,22 +28,11 @@ export function BallGroundIndicator({
 
     if (!enabled || !ball) return
 
-    group.position.set(
-      ball.position.x,
-      FLOOR_Y + 0.015,
-      ball.position.z,
-    )
+    group.position.set(ball.position.x, FLOOR_Y + 0.015, ball.position.z)
 
-    const height = Math.max(
-      0,
-      ball.position.y - FLOOR_Y - radius,
-    )
+    const height = Math.max(0, ball.position.y - FLOOR_Y - radius)
 
-    const scale = MathUtils.clamp(
-      1 - height / MAX_HEIGHT,
-      MIN_INNER_SCALE,
-      1,
-    )
+    const scale = MathUtils.clamp(1 - height / MAX_HEIGHT, MIN_INNER_SCALE, 1)
 
     inner.scale.setScalar(scale)
   }, FRAME_PRIORITIES.EFFECTS)
@@ -55,13 +40,8 @@ export function BallGroundIndicator({
   return (
     <group ref={groupRef} visible={false}>
       {/* Fixed outer ring */}
-      <mesh
-        rotation={[-Math.PI / 2, 0, 0]}
-        renderOrder={2}
-      >
-        <ringGeometry
-          args={[radius * 1.08, radius * 1.18, 64]}
-        />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}>
+        <ringGeometry args={[radius * 1.08, radius * 1.18, 64]} />
 
         <meshBasicMaterial
           color="#ffffff"
@@ -73,14 +53,8 @@ export function BallGroundIndicator({
       </mesh>
 
       {/* Dynamic inner ring */}
-      <mesh
-        ref={innerRef}
-        rotation={[-Math.PI / 2, 0, 0]}
-        renderOrder={3}
-      >
-        <ringGeometry
-          args={[radius * 0.85, radius * 0.95, 64]}
-        />
+      <mesh ref={innerRef} rotation={[-Math.PI / 2, 0, 0]} renderOrder={3}>
+        <ringGeometry args={[radius * 0.85, radius * 0.95, 64]} />
 
         <meshBasicMaterial
           color="#ffffff"

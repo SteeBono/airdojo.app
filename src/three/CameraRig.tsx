@@ -5,7 +5,6 @@ import { OrbitControls } from '@react-three/drei'
 export type CameraPreset = 'rear' | 'front' | 'side' | 'top' | 'perspective' | 'free-orbit'
 
 const PRESET_POSITIONS: Record<Exclude<CameraPreset, 'free-orbit'>, [number, number, number]> = {
-
   rear: [0, 1.4, 8],
   front: [0, 1.4, -8],
   side: [8, 1.4, 0],

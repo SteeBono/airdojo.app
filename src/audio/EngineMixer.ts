@@ -146,9 +146,7 @@ export class EngineMixer {
 
   private getLoopPath(sample: SampleWeight): string {
     const fileName =
-      sample.kind === 'idle'
-        ? 'custom_engine_idle_loop.wav'
-        : `custom_engine_loop_${sample.rpm}rpm_${sample.kind}_load.wav`
+      sample.kind === 'idle' ? 'idle.wav' : `${sample.rpm}rpm-${sample.kind}-load.wav`
 
     return `${this.profile.basePath}/loops/${fileName}`
   }

@@ -106,7 +106,11 @@ describe('golden fixtures: aerial physics', () => {
     await runScenarioAgainstFixture(
       releaseRotationalInputScenario as Scenario,
       releaseRotationalInputFixture as Fixture,
-      { position: 0.15, velocity: 0.15, angleRad: 0.03 },
+      {
+        position: 0.15,
+        velocity: 0.15,
+        angleRad: 0.03,
+      },
     )
   })
 

@@ -14,12 +14,31 @@ import {
   updateSwivel,
   type SwivelState,
 } from './cameraSwivel'
-import { advanceCameraMode, solveBallCamera, type CameraModeTransition, type BallCameraTrackingState } from './ballCameraPose'
+import {
+  advanceCameraMode,
+  type CameraModeTransition,
+  type CameraOrbitPose,
+} from './ballCameraPose'
+import {
+  CAMERA_REFERENCE_ASPECT,
+  horizontalToVerticalFov,
+  verticalToHorizontalFov,
+  solveEmpiricalBallCamera,
+  type EmpiricalBallCameraTracking,
+} from './empiricalBallCamera'
+import { cameraTelemetry } from './cameraTelemetryRecorder'
+import {
+  empiricalAirborneHeading,
+  empiricalCarArm,
+  empiricalGroundTrackingRate,
+  stepCarCameraDynamics,
+  type CarCameraDynamics,
+} from './empiricalCarCamera'
+import { arenaCameraHeight, arenaCameraPitch } from './cameraOrbitSafety'
 import { useFrameSync } from './useFrameSync'
 import { FRAME_PRIORITIES } from './framePriorities'
 
 interface ChaseCameraProps {
-
   vehicleRef: RefObject<Group | null>
   telemetryRef: RefObject<VehicleRuntime | null>
 
@@ -70,15 +89,25 @@ export function ChaseCamera({
   const camera = useThree((state) => state.camera)
   const smoothedYawRef = useRef<number | null>(null)
   const swivelRef = useRef<SwivelState>(INITIAL_SWIVEL_STATE)
-  const appliedFovRef = useRef<number | null>(null)
   const shakeClockRef = useRef(0)
   const speedDistanceOffsetRef = useRef(0)
-  const ballTrackingRef = useRef<BallCameraTrackingState | null>(null)
+  const carDynamicsRef = useRef<CarCameraDynamics | null>(null)
+  const carDynamicsContextRef = useRef<{
+    vehicle: Group
+    respawnId: number | undefined
+    empirical: boolean
+  } | null>(null)
+  const empiricalTrackingRef = useRef<EmpiricalBallCameraTracking | null>(null)
+  const ballCameraContextRef = useRef<{
+    vehicle: Group
+    ball: Group
+    respawnId: number | undefined
+  } | null>(null)
   const modeTransitionRef = useRef<CameraModeTransition | null>(null)
 
   const snapshotRef = useFrameSync(bindings, deadzone, () => {}, FRAME_PRIORITIES.CAMERA)
 
-  useFrame((_state, delta) => {
+  useFrame((state, delta) => {
     if (freeze) return
     if (gameplayBlocked()) return
     const dtSec = Math.min(delta, 1 / 15)
@@ -103,6 +132,33 @@ export function ChaseCamera({
       : [0, 0, 0]
 
     const grounded = telemetry ? telemetry.isOnGround : false
+    const empiricalCar = !!ballRef?.current
+    const carContext = carDynamicsContextRef.current
+    if (
+      !carContext ||
+      carContext.vehicle !== vehicle ||
+      carContext.respawnId !== telemetry?.respawnId ||
+      carContext.empirical !== empiricalCar
+    ) {
+      if (empiricalCar || carContext?.empirical) {
+        if (
+          !carContext ||
+          carContext.vehicle !== vehicle ||
+          carContext.respawnId !== telemetry?.respawnId
+        ) {
+          swivelRef.current = INITIAL_SWIVEL_STATE
+        }
+        smoothedYawRef.current = null
+        carDynamicsRef.current = null
+        speedDistanceOffsetRef.current = 0
+        modeTransitionRef.current = null
+      }
+      carDynamicsContextRef.current = {
+        vehicle,
+        respawnId: telemetry?.respawnId,
+        empirical: empiricalCar,
+      }
+    }
 
     const target = new Vector3(...positionTuple)
 
@@ -118,12 +174,20 @@ export function ChaseCamera({
       MIN_STIFFNESS_RATE + cameraSettings.stiffness * (MAX_STIFFNESS_RATE - MIN_STIFFNESS_RATE)
 
     let desiredYaw: number | null = null
-    let trackingRate = stiffnessRate
+    let trackingRate = empiricalCar
+      ? empiricalGroundTrackingRate(cameraSettings.stiffness)
+      : stiffnessRate
 
     if (smoothedYawRef.current === null || grounded) {
       // Ground: follow the car's facing direction.
       if (flatForward.lengthSq() > 1e-6) {
         desiredYaw = Math.atan2(flatForward.x, flatForward.z)
+      }
+    } else if (empiricalCar) {
+      const airborne = empiricalAirborneHeading(flatVelocity.x, flatVelocity.z, UU_TO_SCENE)
+      if (airborne) {
+        desiredYaw = airborne.yaw
+        trackingRate = airborne.rate
       }
     } else if (speed > MIN_AIRBORNE_TRACKING_SPEED) {
       // Air: gradually follow the direction of travel.
@@ -189,7 +253,40 @@ export function ChaseCamera({
       dtSec,
     )
 
-    const effectiveDistance = sceneDistance + speedDistanceOffsetRef.current
+    let effectiveDistance = sceneDistance + speedDistanceOffsetRef.current
+    let effectiveHeight = sceneHeight
+    let effectivePitch = (cameraSettings.angle * Math.PI) / 180
+    let effectiveFov = cameraSettings.fov
+    if (empiricalCar) {
+      const signedSpeedUU =
+        (velocityTuple[0] * baseDir.x + velocityTuple[2] * baseDir.z) / UU_TO_SCENE
+      carDynamicsRef.current = stepCarCameraDynamics(
+        {
+          signedSpeedUU,
+          speedUU: speed / UU_TO_SCENE,
+          stiffness: cameraSettings.stiffness,
+          isSupersonic: telemetry?.isSupersonic ?? false,
+          disableSpeedDistance,
+          dtSec,
+        },
+        carDynamicsRef.current,
+      )
+      const arm = empiricalCarArm(
+        sceneDistance,
+        sceneHeight,
+        cameraSettings.angle,
+        UU_TO_SCENE,
+        carDynamicsRef.current,
+      )
+      effectiveDistance = arm.distance
+      effectiveHeight = arm.height
+      effectivePitch = arm.pitch
+      effectiveFov = verticalToHorizontalFov(
+        horizontalToVerticalFov(cameraSettings.fov, CAMERA_REFERENCE_ASPECT) +
+          carDynamicsRef.current.verticalFovOffsetDeg,
+        CAMERA_REFERENCE_ASPECT,
+      )
+    }
 
     // Orbit the base "behind the car" direction by azimuth (around world-up)
     // and elevation (arcs the camera up/down, not just the look direction).
@@ -207,42 +304,87 @@ export function ChaseCamera({
     const behind = swiveledDir.clone().multiplyScalar(-effectiveDistance * horizontalScale)
 
     let camX = target.x + behind.x
-    let camY = target.y + sceneHeight + verticalOffset
+    let camY = target.y + effectiveHeight + verticalOffset
     let camZ = target.z + behind.z
 
-    let cameraPitch = (cameraSettings.angle * Math.PI) / 180 - elevation
+    let cameraPitch = effectivePitch - elevation
     let lookX = swiveledDir.x
     let lookZ = swiveledDir.z
-    let horizontalFov = cameraSettings.fov
+    let horizontalFov = effectiveFov
 
     const ball = ballRef?.current
+    let recordedCarPose: CameraOrbitPose | null = null
+    let recordedInput: object | null = null
+    let recordedPose: CameraOrbitPose | null = null
     if (ball) {
+      const context = ballCameraContextRef.current
+      // Reset tracking on a new vehicle, ball or respawn. Do not retain an orbit from an unrelated spawn or model.
+      if (
+        !context ||
+        context.vehicle !== vehicle ||
+        context.ball !== ball ||
+        context.respawnId !== telemetry?.respawnId
+      ) {
+        empiricalTrackingRef.current = null
+        modeTransitionRef.current = null
+        ballCameraContextRef.current = {
+          vehicle,
+          ball,
+          respawnId: telemetry?.respawnId,
+        }
+      }
       const carPose = {
         yaw: normalizeAngle(yaw - effectiveAzimuth),
-        pitch: cameraPitch,
+        pitch: arenaCameraPitch(cameraPitch),
         distance: effectiveDistance * horizontalScale,
-        height: sceneHeight + verticalOffset,
+        height: arenaCameraHeight(target.y, effectiveHeight + verticalOffset, UU_TO_SCENE),
         horizontalFov,
       }
-      const solved = solveBallCamera({
+      const ballInput = {
         car: target,
         ball: ball.position,
-        velocity: { x: velocityTuple[0], y: velocityTuple[1], z: velocityTuple[2] },
+        velocity: {
+          x: velocityTuple[0],
+          y: velocityTuple[1],
+          z: velocityTuple[2],
+        },
         uuToScene: UU_TO_SCENE,
         distance: sceneDistance,
         height: sceneHeight,
         angleDeg: cameraSettings.angle,
-        horizontalFov,
+        // Each solver owns its dynamic FOV. Never feed the Car Cam offset
+        // into Ball Cam, which applies its own speed and supersonic offsets.
+        horizontalFov: cameraSettings.fov,
         stiffness: cameraSettings.stiffness,
-        previousTracking: ballTrackingRef.current,
-        aspect: camera instanceof ThreePerspectiveCamera ? camera.aspect : 16 / 9,
+        // Orbit poses and mode transitions use horizontal FOV at the 16:9
+        // reference, not the live viewport. Resizing must not change framing.
+        aspect: CAMERA_REFERENCE_ASPECT,
         fallbackYaw: yaw,
         azimuth: swivelRef.current.azimuthOffsetRad,
         elevation,
         dtSec,
         disableSpeedDistance,
+      }
+      const solved = solveEmpiricalBallCamera({
+        ...ballInput,
+        previousTracking: empiricalTrackingRef.current,
+        isSupersonic: telemetry?.isSupersonic,
       })
-      ballTrackingRef.current = solved.tracking
+      empiricalTrackingRef.current = solved.tracking
+      const ballPose = solved.pose
+
+      if (cameraTelemetry.running) {
+        recordedCarPose = { ...carPose }
+        recordedInput = {
+          ...ballInput,
+          car: target.toArray(),
+          ball: ball.position.toArray(),
+          velocity: velocityTuple,
+          isSupersonic: telemetry?.isSupersonic,
+          respawnId: telemetry?.respawnId,
+        }
+        recordedPose = { ...ballPose }
+      }
 
       // Rear view is the original car camera turned around, even in Ball Cam.
       // It temporarily bypasses the mode blend without changing the toggle.
@@ -251,8 +393,12 @@ export function ChaseCamera({
       } else {
         const mode = ballCamera ? 'ball' : 'car'
         modeTransitionRef.current = advanceCameraMode(
-          modeTransitionRef.current, mode, ballCamera ? solved.pose : carPose,
-          dtSec, cameraSettings.transitionSpeed,
+          modeTransitionRef.current,
+          mode,
+          ballCamera ? ballPose : carPose,
+          dtSec,
+          cameraSettings.transitionSpeed,
+          ballCamera ? carPose : ballPose,
         )
         const { displayed, offset } = modeTransitionRef.current
         if (ballCamera || offset) {
@@ -266,7 +412,8 @@ export function ChaseCamera({
         }
       }
     } else {
-      ballTrackingRef.current = null
+      empiricalTrackingRef.current = null
+      ballCameraContextRef.current = null
       modeTransitionRef.current = null
     }
 
@@ -277,6 +424,13 @@ export function ChaseCamera({
       camX += Math.sin(t) * shakeAmplitude
       camY += Math.sin(t * 1.3 + 1.7) * shakeAmplitude * 0.6
       camZ += Math.cos(t * 0.9) * shakeAmplitude
+    }
+
+    // Apply the same floor/pitch safety to Car Cam, Ball Cam, rear view and
+    // transitions, including camera shake. No arena floor in custom courses.
+    if (ball) {
+      camY = target.y + arenaCameraHeight(target.y, camY - target.y, UU_TO_SCENE)
+      cameraPitch = arenaCameraPitch(cameraPitch)
     }
 
     // lookAt + a local-X rotateX for `angle`: both operate purely on the
@@ -295,16 +449,95 @@ export function ChaseCamera({
     camera.lookAt(camera.position.clone().add(lookDirection))
 
     if (camera instanceof ThreePerspectiveCamera) {
-      const horizontalFovRad = (horizontalFov * Math.PI) / 180
-
-      const verticalFov =
-        (2 * Math.atan(Math.tan(horizontalFovRad / 2) / camera.aspect) * 180) / Math.PI
-
-      if (appliedFovRef.current !== verticalFov) {
+      // Three.js expects vertical FOV. Keep it independent of viewport width;
+      // R3F updates camera.aspect on resize, cropping/expanding the sides.
+      const verticalFov = horizontalToVerticalFov(horizontalFov, CAMERA_REFERENCE_ASPECT)
+      if (camera.fov !== verticalFov) {
         camera.fov = verticalFov
         camera.updateProjectionMatrix()
-        appliedFovRef.current = verticalFov
       }
+    }
+    if (cameraTelemetry.running) {
+      camera.updateMatrixWorld(true)
+      cameraTelemetry.capture({
+        dtSec,
+        rawDtSec: delta,
+        mode: snapshot.buttons.rearView ? 'rear' : ballCamera ? 'ball' : 'car',
+        car: positionTuple,
+        velocity: velocityTuple,
+        ball: ball?.position.toArray() ?? null,
+        settings: { ...cameraSettings },
+        input: recordedInput,
+        tracking: empiricalTrackingRef.current && { ...empiricalTrackingRef.current },
+        solverPose: recordedPose,
+        displayedPose: modeTransitionRef.current
+          ? { ...modeTransitionRef.current.displayed }
+          : null,
+        camera: camera.position.toArray(),
+        quaternion: camera.quaternion.toArray(),
+        verticalFov: camera instanceof ThreePerspectiveCamera ? camera.fov : null,
+        aspect: camera instanceof ThreePerspectiveCamera ? camera.aspect : null,
+        projectionMatrix: camera.projectionMatrix.toArray(),
+        viewMatrix: camera.matrixWorldInverse.toArray(),
+        lab: {
+          uuToScene: UU_TO_SCENE,
+          carQuaternion: [...orientationSource.quaternion],
+          ballQuaternion: ball?.quaternion.toArray() ?? null,
+          carPose: recordedCarPose ?? {
+            yaw: normalizeAngle(yaw - effectiveAzimuth),
+            pitch: effectivePitch - elevation,
+            distance: effectiveDistance * horizontalScale,
+            height: effectiveHeight + verticalOffset,
+            horizontalFov: effectiveFov,
+          },
+          ballPose: recordedPose,
+          carTracking: {
+            desiredYaw,
+            yaw,
+            trackingRate,
+            grounded,
+            speed,
+            targetDistanceOffset,
+            speedDistanceOffset: speedDistanceOffsetRef.current,
+            effectiveAzimuth,
+            elevation,
+            swivel: { ...swivelRef.current },
+            disableSpeedDistance,
+            empiricalCar,
+            empiricalDynamics: carDynamicsRef.current && { ...carDynamicsRef.current },
+          },
+          transition: modeTransitionRef.current
+            ? {
+                ...modeTransitionRef.current,
+                displayed: { ...modeTransitionRef.current.displayed },
+                offset: modeTransitionRef.current.offset && { ...modeTransitionRef.current.offset },
+              }
+            : null,
+          state: {
+            ballCamera,
+            grounded: telemetry?.isOnGround ?? null,
+            isSupersonic: telemetry?.isSupersonic ?? null,
+            isBoosting: telemetry?.isBoosting ?? null,
+            isFlipping: telemetry?.isFlipping ?? null,
+            hasJumped: telemetry?.hasJumped ?? null,
+            hasDoubleJumped: telemetry?.hasDoubleJumped ?? null,
+            respawnId: telemetry?.respawnId ?? null,
+            physicsReady: telemetry?.physicsReady ?? null,
+          },
+          controls: {
+            stick: { ...snapshot.stick },
+            cameraStick: { ...snapshot.cameraStick },
+            buttons: { ...snapshot.buttons },
+            throttle: telemetry?.throttle ?? null,
+            steering: telemetry?.steering ?? null,
+          },
+          viewport: {
+            width: state.size.width,
+            height: state.size.height,
+            dpr: state.gl.getPixelRatio(),
+          },
+        },
+      })
     }
   }, FRAME_PRIORITIES.CAMERA)
 

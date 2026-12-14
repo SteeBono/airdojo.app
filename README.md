@@ -20,13 +20,13 @@ AirDojo is designed to work across modern browsers and target 60 FPS even on ord
 
 ## Features
 
-| Area | Description |
-| --- | --- |
-| Learn | Orientation, control concepts and visual explanations. |
+| Area     | Description                                                                                                                       |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Learn    | Orientation, control concepts and visual explanations.                                                                            |
 | Practice | Air roll, spatial movement, dodge direction, half flips, speed flips, diagonal flips, kickoff, arena free play and rings courses. |
-| Progress | Training results and local progress. |
-| Settings | Controller bindings, camera, vehicle appearance, audio and simulation options. |
-| Dev | Multi-vehicle playground and runtime diagnostics. |
+| Progress | Training results and local progress.                                                                                              |
+| Settings | Controller bindings, camera, vehicle appearance, audio and simulation options.                                                    |
+| Dev      | Multi-vehicle playground and runtime diagnostics.                                                                                 |
 
 A controller is recommended. Compatible mobile and tablet browsers can run the WebAssembly simulation, but mobile controls and layout are not fully optimized.
 
@@ -34,13 +34,13 @@ A controller is recommended. Compatible mobile and tablet browsers can run the W
 
 AirDojo is an active work in progress. Some mechanics and camera behaviour may differ from Rocket League.
 
-### Ball Cam (help wanted)
+### Arena and camera
 
-Ball Cam was added recently and still needs refinement. The current implementation does not yet match the behaviour of Rocket League's original Ball Cam, as I haven't been able to find enough reliable technical information about how it works.
+Arena Free Play includes a procedural stadium with curved banks, goals, boost pads and independent render materials. Ball Cam and Car Cam use empirical camera models informed by local reference telemetry and playtesting. Ball impacts, vehicle-surface contacts and movement feedback have dedicated visual and audio effects. The simulation remains powered by RocketSim.
 
-I play Rocket League on PS5 and don't have the game on PC, so I cannot directly collect camera telemetry or use PC-based tools to investigate its behaviour.
+New installations use radial stick response, analogue throttle/brake, antialiasing, physics interpolation and Enhanced environment quality. Existing valid saved preferences remain intact. Axial stick response is also available.
 
-If you have camera measurements, technical references, recordings with known settings or experience reverse-engineering the camera behaviour, I would love your help improving it.
+See [telemetry and empirical development](docs/telemetry.md) for capture scripts, comparison methodology and known limitations.
 
 ## Architecture
 
@@ -99,35 +99,35 @@ See the [physics build guide](docs/physics.md) for the pinned upstream revision,
 
 ## Project structure
 
-| Directory | Responsibility |
-| --- | --- |
-| [`src/pages/`](src/pages) | Application pages and practice modes |
-| [`src/vehicle/`](src/vehicle/README.md) | Physics world, vehicle lifecycle and runtime telemetry |
-| [`src/physics/`](src/physics/README.md) | WASM bridge, coordinates, gameplay physics and tests |
-| [`src/three/`](src/three/README.md) | Rendering, camera, models and effects |
-| [`src/input/`](src/input/README.md) | Keyboard, controller and action mapping |
-| [`src/engine/`](src/engine/README.md) | Orientation math and exercise rules |
-| [`src/maps/`](src/maps/README.md) | Native course format and generation |
-| [`src/audio/`](src/audio/README.md) | Engine, boost, movement and music playback |
-| [`src/state/`](src/state) | Settings and UI state |
-| [`src/analytics/`](src/analytics) / [`src/persistence/`](src/persistence) | Progress and local data storage |
-| [`public/`](public) | Runtime assets |
-| [`scripts/`](scripts) | Native build and development tooling |
+| Directory                                                                 | Responsibility                                         |
+| ------------------------------------------------------------------------- | ------------------------------------------------------ |
+| [`src/pages/`](src/pages)                                                 | Application pages and practice modes                   |
+| [`src/vehicle/`](src/vehicle/README.md)                                   | Physics world, vehicle lifecycle and runtime telemetry |
+| [`src/physics/`](src/physics/README.md)                                   | WASM bridge, coordinates, gameplay physics and tests   |
+| [`src/three/`](src/three/README.md)                                       | Rendering, camera, models and effects                  |
+| [`src/input/`](src/input/README.md)                                       | Keyboard, controller and action mapping                |
+| [`src/engine/`](src/engine/README.md)                                     | Orientation math and exercise rules                    |
+| [`src/maps/`](src/maps/README.md)                                         | Native course format and generation                    |
+| [`src/audio/`](src/audio/README.md)                                       | Engine, boost, movement and music playback             |
+| [`src/state/`](src/state)                                                 | Settings and UI state                                  |
+| [`src/analytics/`](src/analytics) / [`src/persistence/`](src/persistence) | Progress and local data storage                        |
+| [`public/`](public)                                                       | Runtime assets                                         |
+| [`scripts/`](scripts)                                                     | Native build and development tooling                   |
 
 ## Contributing
 
 Start with [CONTRIBUTING.md](CONTRIBUTING.md). Contributions do not have to involve physics or TypeScript; new skins, original models, sound profiles, music and courses are welcome when their licensing permits distribution.
 
-| I want to… | Guide |
-| --- | --- |
-| Add a vehicle model or wheels | [Vehicle models](docs/assets/vehicles.md) |
-| Create a skin | [Vehicle skins](docs/assets/skins.md) |
-| Add engine audio | [Engine audio](docs/assets/engine-audio.md) |
-| Add sound effects | [Sound effects](docs/assets/sound-effects.md) |
-| Add a song | [Music](docs/assets/music.md) |
-| Create a rings course | [Native maps](docs/maps.md) |
-| Add a training mode | [Practice modes](docs/practice.md) |
-| Work on the camera or renderer | [Rendering](src/three/README.md) |
+| I want to…                               | Guide                                                                 |
+| ---------------------------------------- | --------------------------------------------------------------------- |
+| Add a vehicle model or wheels            | [Vehicle models](docs/assets/vehicles.md)                             |
+| Create a skin                            | [Vehicle skins](docs/assets/skins.md)                                 |
+| Add engine audio                         | [Engine audio](docs/assets/engine-audio.md)                           |
+| Add sound effects                        | [Sound effects](docs/assets/sound-effects.md)                         |
+| Add a song                               | [Music](docs/assets/music.md)                                         |
+| Create a rings course                    | [Native maps](docs/maps.md)                                           |
+| Add a training mode                      | [Practice modes](docs/practice.md)                                    |
+| Work on the camera or renderer           | [Rendering](src/three/README.md)                                      |
 | Work on physics or vehicle orchestration | [Physics](docs/physics.md) · [Vehicle runtime](src/vehicle/README.md) |
 
 ## Credits
@@ -159,12 +159,12 @@ AirDojo is an independent fan project and is not affiliated with or endorsed by 
 
 AirDojo is a personal project that I develop in my spare time. If you enjoy using it and would like to support its continued development, you can make a voluntary donation using one of the methods below.
 
-| Method | Address or link |
-| --- | --- |
-| Buy Me a Pizza | `https://buymeacoffee.com/stfno.me` |
-| Bitcoin (BTC) | `bc1qvkrnjtuknaxrczl50tjhhcurq4en0sg6w4d5zn` |
-| Bitcoin Cash (BCH) | `qrmr8nkhm7wkwyskshav2eq2mky6lp9vgs366qv9mf` |
-| Solana (SOL) | `8CBikxLVrGLRdFXtWGoMeATz9k1bbVAVisDbyb7HneCG` |
-| Ethereum (ETH) | `0x34330e316954049596808A19F2cc9064c4E7c434` |
+| Method             | Address or link                                |
+| ------------------ | ---------------------------------------------- |
+| Buy Me a Pizza     | `https://buymeacoffee.com/stfno.me`            |
+| Bitcoin (BTC)      | `bc1qvkrnjtuknaxrczl50tjhhcurq4en0sg6w4d5zn`   |
+| Bitcoin Cash (BCH) | `qrmr8nkhm7wkwyskshav2eq2mky6lp9vgs366qv9mf`   |
+| Solana (SOL)       | `8CBikxLVrGLRdFXtWGoMeATz9k1bbVAVisDbyb7HneCG` |
+| Ethereum (ETH)     | `0x34330e316954049596808A19F2cc9064c4E7c434`   |
 
 Donations are entirely optional. Sharing AirDojo, reporting bugs and contributing to the project are also great ways to help. Thank you for your support!

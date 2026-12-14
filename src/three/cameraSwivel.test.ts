@@ -1,4 +1,3 @@
-
 import { describe, expect, it } from 'vitest'
 import {
   INITIAL_SWIVEL_STATE,
@@ -115,20 +114,11 @@ describe('updateSwivel', () => {
       invertSwivel: true,
     })
 
-    expect(inverted.azimuthOffsetRad).toBeCloseTo(
-      normal.azimuthOffsetRad,
-      10,
-    )
+    expect(inverted.azimuthOffsetRad).toBeCloseTo(normal.azimuthOffsetRad, 10)
 
-    expect(normal.elevationOffsetRad).toBeCloseTo(
-      -MAX_ELEVATION_DOWN_RAD,
-      5,
-    )
+    expect(normal.elevationOffsetRad).toBeCloseTo(-MAX_ELEVATION_DOWN_RAD, 5)
 
-    expect(inverted.elevationOffsetRad).toBeCloseTo(
-      MAX_ELEVATION_UP_RAD,
-      5,
-    )
+    expect(inverted.elevationOffsetRad).toBeCloseTo(MAX_ELEVATION_UP_RAD, 5)
   })
 
   it('smoothly returns toward center once the stick is released', () => {
@@ -161,23 +151,25 @@ describe('updateSwivel', () => {
       elevationOffsetRad: 0.5,
     }
 
-    const fine = simulate(initialState, {
-      dtSec: 1 / 120,
-    }, 120)
-
-    const coarse = simulate(initialState, {
-      dtSec: 1 / 30,
-    }, 30)
-
-    expect(coarse.azimuthOffsetRad).toBeCloseTo(
-      fine.azimuthOffsetRad,
-      10,
+    const fine = simulate(
+      initialState,
+      {
+        dtSec: 1 / 120,
+      },
+      120,
     )
 
-    expect(coarse.elevationOffsetRad).toBeCloseTo(
-      fine.elevationOffsetRad,
-      10,
+    const coarse = simulate(
+      initialState,
+      {
+        dtSec: 1 / 30,
+      },
+      30,
     )
+
+    expect(coarse.azimuthOffsetRad).toBeCloseTo(fine.azimuthOffsetRad, 10)
+
+    expect(coarse.elevationOffsetRad).toBeCloseTo(fine.elevationOffsetRad, 10)
   })
 
   it('responds faster with a higher swivel speed', () => {
@@ -193,9 +185,7 @@ describe('updateSwivel', () => {
       swivelSpeed: 10,
     })
 
-    expect(fast.azimuthOffsetRad).toBeGreaterThan(
-      slow.azimuthOffsetRad,
-    )
+    expect(fast.azimuthOffsetRad).toBeGreaterThan(slow.azimuthOffsetRad)
   })
 
   it('ignores stick input below the released threshold', () => {

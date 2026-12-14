@@ -5,7 +5,11 @@
 import { describe, expect, it } from 'vitest'
 import { createPhysicsWorld } from './rocketSimBridge'
 
-const IDENTITY_ROT = { fwd: [1, 0, 0] as const, right: [0, 1, 0] as const, up: [0, 0, 1] as const }
+const IDENTITY_ROT = {
+  fwd: [1, 0, 0] as const,
+  right: [0, 1, 0] as const,
+  up: [0, 0, 1] as const,
+}
 
 interface Snapshot {
   tick: number

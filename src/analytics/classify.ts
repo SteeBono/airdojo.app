@@ -2,13 +2,15 @@ import { computeRecommendedInput } from '@/engine/targeting'
 import type { Orientation, TargetDirection } from '@/engine/types'
 import type { TargetLabel } from '@/persistence/db'
 
-const CARDINAL_TARGET_LABELS: { vector: readonly [number, number, number]; label: TargetLabel }[] =
-  [
-    { vector: [0, 1, 0], label: 'up' },
-    { vector: [0, -1, 0], label: 'down' },
-    { vector: [-1, 0, 0], label: 'left' },
-    { vector: [1, 0, 0], label: 'right' },
-  ]
+const CARDINAL_TARGET_LABELS: {
+  vector: readonly [number, number, number]
+  label: TargetLabel
+}[] = [
+  { vector: [0, 1, 0], label: 'up' },
+  { vector: [0, -1, 0], label: 'down' },
+  { vector: [-1, 0, 0], label: 'left' },
+  { vector: [1, 0, 0], label: 'right' },
+]
 
 /** Labels a target for weakness breakdowns; 'other' covers future diagonal/arbitrary targets. */
 export function classifyTarget(target: TargetDirection): TargetLabel {

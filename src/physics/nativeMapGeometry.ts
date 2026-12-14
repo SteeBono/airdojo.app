@@ -1,4 +1,3 @@
-
 import type { NativeMapComponent, NativeMapDefinitionV1, Vec3 } from '@/maps/types'
 import { nativeRotationToRocketSimRotMat } from '@/maps/componentTransform'
 import { buildCylinderPoints, buildSpherePoints, buildTorusGeometry } from '@/maps/geometry'

@@ -128,7 +128,11 @@ describe('golden fixtures: jump and dodge', () => {
     await runScenarioAgainstFixture(
       dodgeDeadzoneBelowScenario as Scenario,
       dodgeDeadzoneBelowFixture as Fixture,
-      { position: 0.15, velocity: 0.15, angleRad: 0.01 },
+      {
+        position: 0.15,
+        velocity: 0.15,
+        angleRad: 0.01,
+      },
     )
   })
 

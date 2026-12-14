@@ -27,9 +27,7 @@ export function GamepadMenuOption({
           : 'border-white/10 bg-white/5'
       }`}
     >
-      <div className="text-xs font-medium text-white/50">
-        {label}
-      </div>
+      <div className="text-xs font-medium text-white/50">{label}</div>
 
       <div className="mt-1 flex items-center justify-between gap-2">
         <button
@@ -41,9 +39,7 @@ export function GamepadMenuOption({
           <ChevronLeft size={18} />
         </button>
 
-        <span className="text-center text-sm font-semibold text-white">
-          {value}
-        </span>
+        <span className="text-center text-sm font-semibold text-white">{value}</span>
 
         <button
           type="button"

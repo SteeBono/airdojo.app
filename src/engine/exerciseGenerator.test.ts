@@ -4,14 +4,30 @@ import { getLocalAxes } from './orientation'
 
 describe('generateExercise', () => {
   it('is deterministic: same seed/difficulty/category => identical exercise', () => {
-    const a = generateExercise({ seed: 42, difficulty: 'cardinal', category: 'single-input' })
-    const b = generateExercise({ seed: 42, difficulty: 'cardinal', category: 'single-input' })
+    const a = generateExercise({
+      seed: 42,
+      difficulty: 'cardinal',
+      category: 'single-input',
+    })
+    const b = generateExercise({
+      seed: 42,
+      difficulty: 'cardinal',
+      category: 'single-input',
+    })
     expect(a).toEqual(b)
   })
 
   it('different seeds generally produce different exercises', () => {
-    const a = generateExercise({ seed: 1, difficulty: 'arbitrary', category: 'single-input' })
-    const b = generateExercise({ seed: 2, difficulty: 'arbitrary', category: 'single-input' })
+    const a = generateExercise({
+      seed: 1,
+      difficulty: 'arbitrary',
+      category: 'single-input',
+    })
+    const b = generateExercise({
+      seed: 2,
+      difficulty: 'arbitrary',
+      category: 'single-input',
+    })
     expect(a).not.toEqual(b)
   })
 
@@ -34,7 +50,7 @@ describe('generateExercise', () => {
       expect(up.z).toBeCloseTo(0)
 
       // Only cardinal roll orientations are allowed.
-      const rollDeg = Math.atan2(up.x, up.y) * 180 / Math.PI
+      const rollDeg = (Math.atan2(up.x, up.y) * 180) / Math.PI
 
       expect(rollDeg / 90).toBeCloseTo(Math.round(rollDeg / 90))
 

@@ -3,13 +3,29 @@ import { controllerShoulders, useControllerId } from '@/input/gamepadIdentity'
 import { isFlipMode, type PracticeMode } from './practiceModes'
 
 const MODES = [
-  { id: 'spatial', label: 'Spatial', icon: Move3D },
+  {
+    id: 'spatial',
+    label: 'Spatial',
+    icon: Move3D,
+  },
   { id: 'dodge', label: 'Dodge', icon: Rotate3D },
-  { id: 'half-flip', label: 'Flip', icon: RotateCcw },
+  {
+    id: 'half-flip',
+    label: 'Flip',
+    icon: RotateCcw,
+  },
   { id: 'kickoff', label: 'Kickoff', icon: Timer },
   { id: 'arena', label: 'Arena', icon: Box },
-  { id: 'air-roll', label: 'Air Roll', icon: Orbit },
-  { id: 'native-course', label: 'Rings', icon: CircleDot },
+  {
+    id: 'air-roll',
+    label: 'Air Roll',
+    icon: Orbit,
+  },
+  {
+    id: 'native-course',
+    label: 'Rings',
+    icon: CircleDot,
+  },
 ] as const
 
 interface PracticeModeSelectorProps {
@@ -21,11 +37,13 @@ export function PracticeModeSelector({ mode, onChange }: PracticeModeSelectorPro
   const id = useControllerId()
   const [left, right] = controllerShoulders(id)
   const selectedMode = isFlipMode(mode) ? 'half-flip' : mode
-  const select = (next: PracticeMode) => onChange(next === 'half-flip' && isFlipMode(mode) ? mode : next)
+  const select = (next: PracticeMode) =>
+    onChange(next === 'half-flip' && isFlipMode(mode) ? mode : next)
   const cycle = (delta: number) =>
     select(
-      MODES[(MODES.findIndex((item) => item.id === selectedMode) + delta + MODES.length) % MODES.length]!
-        .id,
+      MODES[
+        (MODES.findIndex((item) => item.id === selectedMode) + delta + MODES.length) % MODES.length
+      ]!.id,
     )
   return (
     <div className="pointer-events-auto flex max-w-full items-center justify-center gap-2">

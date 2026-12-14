@@ -14,6 +14,7 @@ function telemetry(overrides: Partial<RuntimeTelemetryInput> = {}): RuntimeTelem
   return {
     linearVelocity: [0, 0, 0],
     isOnGround: true,
+    isSupersonic: false,
     isFlipping: false,
     hasJumped: false,
     hasDoubleJumped: false,
@@ -32,6 +33,7 @@ describe('resetRuntimeToIdle', () => {
     runtime.velocity.set(5, 5, 5)
     runtime.steering = 1
     runtime.isOnGround = true
+    runtime.isSupersonic = true
     runtime.isBoosting = true
     runtime.isFlipping = true
     runtime.hasJumped = true
@@ -45,6 +47,7 @@ describe('resetRuntimeToIdle', () => {
     expect(runtime.velocity.toArray()).toEqual([0, 0, 0])
     expect(runtime.steering).toBe(0)
     expect(runtime.isOnGround).toBe(false)
+    expect(runtime.isSupersonic).toBe(false)
     expect(runtime.isBoosting).toBe(false)
     expect(runtime.isFlipping).toBe(false)
     expect(runtime.hasJumped).toBe(false)
@@ -63,7 +66,12 @@ describe('applyTelemetryToRuntime', () => {
       runtime,
       telemetry({ linearVelocity: [1, 2, 3], isOnGround: true }),
       controls({ steer: 0.5, throttle: 0.8 }),
-      { frozen: false, didTeleport: false, isBoosting: false, respawnId: 1 },
+      {
+        frozen: false,
+        didTeleport: false,
+        isBoosting: false,
+        respawnId: 1,
+      },
     )
     expect(runtime.velocity.toArray()).toEqual([1, 2, 3])
     expect(runtime.steering).toBe(0.5)
@@ -75,8 +83,17 @@ describe('applyTelemetryToRuntime', () => {
   it('preserves simultaneous raw inputs without changing signed throttle', () => {
     const runtime = createVehicleRuntime()
     const other = createVehicleRuntime()
-    const both = controls({ throttle: 0, acceleratePressed: true, reversePressed: true })
-    const active = { frozen: false, didTeleport: false, isBoosting: false, respawnId: 1 }
+    const both = controls({
+      throttle: 0,
+      acceleratePressed: true,
+      reversePressed: true,
+    })
+    const active = {
+      frozen: false,
+      didTeleport: false,
+      isBoosting: false,
+      respawnId: 1,
+    }
     applyTelemetryToRuntime(runtime, telemetry(), both, active)
     expect(runtime.throttle).toBe(0)
     expect(runtime.acceleratePressed).toBe(true)
@@ -106,10 +123,34 @@ describe('applyTelemetryToRuntime', () => {
       runtime,
       telemetry({ linearVelocity: [0, 10, 0], isOnGround: false }),
       controls(),
-      { frozen: false, didTeleport: false, isBoosting: false, respawnId: 1 },
+      {
+        frozen: false,
+        didTeleport: false,
+        isBoosting: false,
+        respawnId: 1,
+      },
     )
     expect(runtime.isOnGround).toBe(false)
     expect(runtime.velocity.toArray()).toEqual([0, 10, 0])
+  })
+
+  it('publishes the native supersonic flag and clears it on a teleport', () => {
+    const runtime = createVehicleRuntime()
+    const options = {
+      frozen: false,
+      didTeleport: false,
+      isBoosting: false,
+      respawnId: 1,
+    }
+    applyTelemetryToRuntime(runtime, telemetry({ isSupersonic: true }), controls(), options)
+    expect(runtime.isSupersonic).toBe(true)
+    applyTelemetryToRuntime(runtime, telemetry({ isSupersonic: false }), controls(), options)
+    expect(runtime.isSupersonic).toBe(false)
+    applyTelemetryToRuntime(runtime, telemetry({ isSupersonic: true }), controls(), {
+      ...options,
+      didTeleport: true,
+    })
+    expect(runtime.isSupersonic).toBe(false)
   })
 
   it('passes the caller-computed boost-activation flag through verbatim (both active and depleted)', () => {
@@ -137,7 +178,12 @@ describe('applyTelemetryToRuntime', () => {
       runtime,
       telemetry({ linearVelocity: [9, 9, 9], isOnGround: true }),
       controls({ steer: 1, throttle: 1 }),
-      { frozen: true, didTeleport: false, isBoosting: false, respawnId: 1 },
+      {
+        frozen: true,
+        didTeleport: false,
+        isBoosting: false,
+        respawnId: 1,
+      },
     )
     expect(runtime.velocity.toArray()).toEqual([0, 0, 0])
     expect(runtime.steering).toBe(0)
@@ -150,9 +196,19 @@ describe('applyTelemetryToRuntime', () => {
     const runtime = createVehicleRuntime()
     applyTelemetryToRuntime(
       runtime,
-      telemetry({ isFlipping: true, hasJumped: true, hasDoubleJumped: true, hasFlipped: true }),
+      telemetry({
+        isFlipping: true,
+        hasJumped: true,
+        hasDoubleJumped: true,
+        hasFlipped: true,
+      }),
       controls({ throttle: 0.9 }),
-      { frozen: false, didTeleport: true, isBoosting: false, respawnId: 5 },
+      {
+        frozen: false,
+        didTeleport: true,
+        isBoosting: false,
+        respawnId: 5,
+      },
     )
     expect(runtime.isFlipping).toBe(false)
     expect(runtime.hasJumped).toBe(false)
@@ -168,9 +224,19 @@ describe('applyTelemetryToRuntime', () => {
     const runtime = createVehicleRuntime()
     applyTelemetryToRuntime(
       runtime,
-      telemetry({ isFlipping: true, hasJumped: true, hasDoubleJumped: false, hasFlipped: false }),
+      telemetry({
+        isFlipping: true,
+        hasJumped: true,
+        hasDoubleJumped: false,
+        hasFlipped: false,
+      }),
       controls(),
-      { frozen: false, didTeleport: false, isBoosting: false, respawnId: 1 },
+      {
+        frozen: false,
+        didTeleport: false,
+        isBoosting: false,
+        respawnId: 1,
+      },
     )
     expect(runtime.isFlipping).toBe(true)
     expect(runtime.hasJumped).toBe(true)

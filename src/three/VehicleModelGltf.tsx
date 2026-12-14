@@ -50,9 +50,9 @@ export const GLTF_VEHICLE_CONFIG = {
     wheelTireRoughnessUrl: '/models/brixen/wheels/tire-roughness.webp',
     colorsPath: '/models/brixen/skins',
     scale: 1.59,
+    scaleCorrection: [1, 0.98, 1],
     yawOffsetRad: -Math.PI / 2,
     positionOffset: [0, 0, -0.3],
-    scaleCorrection: [1, 1, 1],
   },
   ryvex: {
     url: '/models/ryvex/scene.glb',
@@ -62,9 +62,9 @@ export const GLTF_VEHICLE_CONFIG = {
     wheelTireRoughnessUrl: '/models/ryvex/wheels/tire-roughness.webp',
     colorsPath: '/models/ryvex/skins',
     scale: 1.59,
+    scaleCorrection: [1, 0.83, 0.94],
     yawOffsetRad: -Math.PI / 2,
     positionOffset: [0, 0, -0.3],
-    scaleCorrection: [0.92, 0.89, 0.97],
   },
 } as const satisfies Record<string, GltfVehicleConfig>
 
@@ -376,6 +376,7 @@ function VehicleModelInstance({
   return (
     <group quaternion={quaternion}>
       <group
+        name="vehicle-model-aligned"
         position={[
           config.positionOffset[0],
           verticalOffset + config.positionOffset[1],
@@ -389,7 +390,7 @@ function VehicleModelInstance({
         ]}
       >
         <Center>
-          <primitive object={instance} />
+          <primitive object={instance} name="vehicle-model-instance" />
         </Center>
       </group>
     </group>

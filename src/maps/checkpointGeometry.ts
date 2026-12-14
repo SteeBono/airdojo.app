@@ -58,10 +58,9 @@ export function segmentCrossesTriggerVolume(
 /** Precompute the static trigger's transform once. The returned test owns its scratch vectors;
  * native map runtime calls it synchronously and never exposes them. The swept gate/box algorithms,
  * coordinate conversion, tolerances and inclusive boundaries are unchanged. */
-export function prepareTriggerVolumeTest(trigger: TriggerVolumeComponent): (
-  prevPos: Vector3Tuple,
-  currPos: Vector3Tuple,
-) => boolean {
+export function prepareTriggerVolumeTest(
+  trigger: TriggerVolumeComponent,
+): (prevPos: Vector3Tuple, currPos: Vector3Tuple) => boolean {
   const { position, orientation } = nativeTransformToThree(trigger.transform)
   const inverseQuat = toQuaternion(orientation).clone().invert()
   const origin = new Vector3(...position)
@@ -78,8 +77,14 @@ export function prepareTriggerVolumeTest(trigger: TriggerVolumeComponent): (
   const isGate = trigger.shape === 'gate'
 
   return (prevPos, currPos) => {
-    localPrev.set(...prevPos).sub(origin).applyQuaternion(inverseQuat)
-    localCurr.set(...currPos).sub(origin).applyQuaternion(inverseQuat)
+    localPrev
+      .set(...prevPos)
+      .sub(origin)
+      .applyQuaternion(inverseQuat)
+    localCurr
+      .set(...currPos)
+      .sub(origin)
+      .applyQuaternion(inverseQuat)
     return isGate
       ? segmentCrossesGatePlane(localPrev, localCurr, localHalfExtents)
       : segmentIntersectsAABB(localPrev, localCurr, localHalfExtents)

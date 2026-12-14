@@ -107,7 +107,6 @@ describe('FixedTimestep', () => {
   })
 
   it('reset(clockElapsedMs) re-syncs the clock so the same tick simulates zero ticks', () => {
-
     const timestep = new FixedTimestep()
     const step = vi.fn()
 

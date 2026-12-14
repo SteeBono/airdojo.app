@@ -21,8 +21,14 @@ function upsideDownOrientation(): Orientation {
 const BASE_SETTINGS = {
   gravity: { z: -650 },
   boost: { unlimited: true },
-  respawn: { mode: 'last-checkpoint' as const, clearanceUU: 30 },
-  fallDetection: { kind: 'z-threshold' as const, z: -500 },
+  respawn: {
+    mode: 'last-checkpoint' as const,
+    clearanceUU: 30,
+  },
+  fallDetection: {
+    kind: 'z-threshold' as const,
+    z: -500,
+  },
 }
 
 /** Two gate checkpoints along the car's RS+X path at x=500 and x=1000 (thin along forward=X). */
@@ -38,26 +44,47 @@ function buildTestMap(
       createdAt: '2026-11-29T00:00:00.000Z',
     },
     settings: { ...BASE_SETTINGS, ...overrides },
-    spawnPoints: [{ id: 'spawn-1', position: [0, 0, 100], yawDeg: 0 }],
+    spawnPoints: [
+      {
+        id: 'spawn-1',
+        position: [0, 0, 100],
+        yawDeg: 0,
+      },
+    ],
     components: [
       {
         id: 'trigger-1',
         type: 'trigger-volume',
         shape: 'gate',
         halfExtents: [10, 300, 300],
-        transform: { position: [500, 0, 100], rotation: [0, 0, 0, 1] },
+        transform: {
+          position: [500, 0, 100],
+          rotation: [0, 0, 0, 1],
+        },
       },
       {
         id: 'trigger-2',
         type: 'trigger-volume',
         shape: 'gate',
         halfExtents: [10, 300, 300],
-        transform: { position: [1000, 0, 100], rotation: [0, 0, 0, 1] },
+        transform: {
+          position: [1000, 0, 100],
+          rotation: [0, 0, 0, 1],
+        },
       },
     ],
     checkpoints: [
-      { id: 'cp-1', order: 1, triggerComponentId: 'trigger-1', ...checkpointOverrides },
-      { id: 'cp-2', order: 2, triggerComponentId: 'trigger-2' },
+      {
+        id: 'cp-1',
+        order: 1,
+        triggerComponentId: 'trigger-1',
+        ...checkpointOverrides,
+      },
+      {
+        id: 'cp-2',
+        order: 2,
+        triggerComponentId: 'trigger-2',
+      },
     ],
     movingObjects: [],
     completion: { kind: 'all-checkpoints' },
@@ -186,7 +213,10 @@ describe('createNativeMapRuntime', () => {
     const map = buildTestMap()
     const timedMap: NativeMapDefinitionV1 = {
       ...map,
-      completion: { kind: 'all-checkpoints-within-time', parTimeSec: 1 },
+      completion: {
+        kind: 'all-checkpoints-within-time',
+        parTimeSec: 1,
+      },
     }
     const runtime = createNativeMapRuntime(timedMap)
 
@@ -282,21 +312,66 @@ describe('platform recovery runtime', () => {
     const base = buildTestMap()
     return validateNativeMapDefinition({
       ...base,
-      settings: { ...base.settings, respawn: { ...base.settings.respawn, platformRecovery: true } },
+      settings: {
+        ...base.settings,
+        respawn: {
+          ...base.settings.respawn,
+          platformRecovery: true,
+        },
+      },
       spawnPoints: [
-        { id: 'spawn-1', position: [0, 0, 720], yawDeg: 0, platformComponentId: 'start-platform' },
-        { id: 'safe-1', position: [500, 300, 720], yawDeg: 0, platformComponentId: 'safe-platform' },
+        {
+          id: 'spawn-1',
+          position: [0, 0, 720],
+          yawDeg: 0,
+          platformComponentId: 'start-platform',
+        },
+        {
+          id: 'safe-1',
+          position: [500, 300, 720],
+          yawDeg: 0,
+          platformComponentId: 'safe-platform',
+        },
       ],
       components: [
         ...base.components,
-        { id: 'trigger-3', type: 'trigger-volume', shape: 'gate', halfExtents: [10, 300, 300], transform: { position: [1500, 0, 100], rotation: [0, 0, 0, 1] } },
-        { id: 'start-platform', type: 'platform', halfExtents: [200, 200, 50], transform: { position: [0, 0, 650], rotation: [0, 0, 0, 1] } },
-        { id: 'safe-platform', type: 'platform', halfExtents: [200, 200, 50], transform: { position: [500, 300, 650], rotation: [0, 0, 0, 1] } },
+        {
+          id: 'trigger-3',
+          type: 'trigger-volume',
+          shape: 'gate',
+          halfExtents: [10, 300, 300],
+          transform: {
+            position: [1500, 0, 100],
+            rotation: [0, 0, 0, 1],
+          },
+        },
+        {
+          id: 'start-platform',
+          type: 'platform',
+          halfExtents: [200, 200, 50],
+          transform: {
+            position: [0, 0, 650],
+            rotation: [0, 0, 0, 1],
+          },
+        },
+        {
+          id: 'safe-platform',
+          type: 'platform',
+          halfExtents: [200, 200, 50],
+          transform: {
+            position: [500, 300, 650],
+            rotation: [0, 0, 0, 1],
+          },
+        },
       ],
       checkpoints: [
         { ...base.checkpoints[0]!, respawnSpawnId: 'safe-1' },
         base.checkpoints[1]!,
-        { id: 'cp-3', order: 3, triggerComponentId: 'trigger-3' },
+        {
+          id: 'cp-3',
+          order: 3,
+          triggerComponentId: 'trigger-3',
+        },
       ],
     })
   }
@@ -329,9 +404,13 @@ describe('platform recovery runtime', () => {
 
   it('rejects a recovery checkpoint linked to a missing spawn', () => {
     const map = platformMap()
-    expect(() => validateNativeMapDefinition({
-      ...map,
-      checkpoints: map.checkpoints.map((cp, i) => i === 0 ? { ...cp, respawnSpawnId: 'missing' } : cp),
-    })).toThrow(/respawnSpawnId/)
+    expect(() =>
+      validateNativeMapDefinition({
+        ...map,
+        checkpoints: map.checkpoints.map((cp, i) =>
+          i === 0 ? { ...cp, respawnSpawnId: 'missing' } : cp,
+        ),
+      }),
+    ).toThrow(/respawnSpawnId/)
   })
 })

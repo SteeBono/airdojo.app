@@ -26,7 +26,8 @@ export function VehicleAudioDriver({
   paused = false,
   muted = false,
 }: VehicleAudioDriverProps) {
-  const { start, update, reset, updateSpatialPosition, invalidateSpatialPosition } = useVehicleAudio(sedanProfile, volume, paused, muted, true, focused)
+  const { start, update, reset, updateSpatialPosition, invalidateSpatialPosition } =
+    useVehicleAudio(sedanProfile, volume, paused, muted, true, focused)
   const positionRef = useRef(new Vector3())
 
   const lastRespawnIdRef = useRef<number | null>(null)
@@ -44,7 +45,6 @@ export function VehicleAudioDriver({
     const runtime = runtimeRef.current
 
     if (!runtime.physicsReady) {
-
       invalidateSpatialPosition()
       if (wasReadyRef.current) reset()
       wasReadyRef.current = false

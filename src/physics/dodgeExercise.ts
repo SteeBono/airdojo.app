@@ -60,7 +60,10 @@ export function generateDodgeExercise(options: GenerateDodgeExerciseOptions): Ex
     seed: options.seed,
     category: 'double-input',
     startOrientation: IDENTITY_ORIENTATION,
-    target: { kind: 'world-space', vector: direction },
+    target: {
+      kind: 'world-space',
+      vector: direction,
+    },
     expectedInput: { x: direction[0], y: direction[2] },
     difficulty: options.difficulty,
     angularToleranceDeg: DODGE_ANGULAR_TOLERANCE_DEG[options.difficulty],
@@ -108,7 +111,11 @@ function buildDodgeResult(
     exerciseId: exercise.id,
     sessionId,
     timestampMs: nowMs,
-    firstInput: { x: firstInputXZ[0], y: firstInputXZ[2], atMs: nowMs },
+    firstInput: {
+      x: firstInputXZ[0],
+      y: firstInputXZ[2],
+      atMs: nowMs,
+    },
     corrections: [],
     angularErrorDeg,
     withinTolerance: angularErrorDeg <= exercise.angularToleranceDeg,
@@ -156,7 +163,10 @@ export function advanceDodgeTracking(
   controls: CarControlsInput,
   nowMs: number,
   sessionId: string,
-): { state: DodgeTrackingState; outcome: DodgeOutcome | null } {
+): {
+  state: DodgeTrackingState
+  outcome: DodgeOutcome | null
+} {
   if (state.resolved) return { state, outcome: null }
 
   const prev = state.prevTelemetry

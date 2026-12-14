@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { DEFAULT_DEADZONE } from '@/engine/conventions'
 import { DEFAULT_BINDINGS, type Bindings, type LogicalButtonAction } from './bindings'
+import { applyStickResponse, unitButton, type StickValue } from './controlResponse'
 
 export interface GamepadSnapshot {
   connected: boolean
@@ -8,6 +9,19 @@ export interface GamepadSnapshot {
   /** Deadzone-applied, Y-flip-corrected stick reading: y > 0 means "up" (engine convention). */
   stick: { x: number; y: number }
 
+  /** Raw gameplay stick, Y flipped but before deadzone. Absent for keyboard or snapshots without raw axes. */
+  rawStick?: StickValue
+  /** Independent trigger values; undefined retains digital fallback for keyboard. */
+  analogThrottle?: { accelerate: number; reverse: number }
+  /** Same hardware sample that produced the snapshot, for opt-in diagnostics only. */
+  rawGamepad?: {
+    index: number
+    id: string
+    timestamp: number
+    sampledAt: number
+    axes: number[]
+    buttons: { pressed: boolean; value: number }[]
+  }
   cameraStick: { x: number; y: number }
   buttons: Record<LogicalButtonAction, boolean>
   /** All physical button states, by index — used for the rebinding UI ("press a button to assign"). */
@@ -30,7 +44,12 @@ const DISCONNECTED_SNAPSHOT: GamepadSnapshot = {
     jump: false,
     reset: false,
     respawn: false,
-    rearView: false, ballCam: false, ballOnRoof: false, ballInFront: false, ballPass: false, ballLaunch: false,
+    rearView: false,
+    ballCam: false,
+    ballOnRoof: false,
+    ballInFront: false,
+    ballPass: false,
+    ballLaunch: false,
   },
   rawButtonsPressed: [],
 }
@@ -62,9 +81,21 @@ function toSnapshot(pad: Gamepad, bindings: Bindings, deadzone: number): Gamepad
   return {
     connected: true,
     id: pad.id,
-    stick: {
-      x: applyDeadzone(rawX, deadzone),
-      y: applyDeadzone(-rawY, deadzone),
+    rawStick: { x: rawX, y: -rawY },
+    stick: applyStickResponse({ x: rawX, y: -rawY }, deadzone),
+    analogThrottle: {
+      accelerate: unitButton(
+        pad.buttons[bindings.buttons.accelerate]?.value ?? Number(buttons.accelerate),
+      ),
+      reverse: unitButton(pad.buttons[bindings.buttons.reverse]?.value ?? Number(buttons.reverse)),
+    },
+    rawGamepad: {
+      index: pad.index,
+      id: pad.id,
+      timestamp: pad.timestamp,
+      sampledAt: performance.now(),
+      axes: Array.from(pad.axes),
+      buttons: pad.buttons.map((b) => ({ pressed: b.pressed, value: b.value })),
     },
     cameraStick: {
       x: applyDeadzone(rawCameraX, deadzone),
@@ -115,7 +146,10 @@ class GamepadManager {
   }
 
   private poll(): void {
-    const pads = typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function' ? navigator.getGamepads() : []
+    const pads =
+      typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function'
+        ? navigator.getGamepads()
+        : []
     const pad = Array.from(pads).find((p): p is Gamepad => p != null && p.connected) ?? null
     const next = pad ? toSnapshot(pad, this.bindings, this.deadzone) : DISCONNECTED_SNAPSHOT
     this.snapshot = next

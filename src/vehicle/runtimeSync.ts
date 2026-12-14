@@ -5,6 +5,7 @@ import type { VehicleRuntime } from '@/vehicle/vehicleRuntime'
 export interface RuntimeTelemetryInput {
   linearVelocity: Vector3Tuple
   isOnGround: boolean
+  isSupersonic: boolean
   isFlipping: boolean
   hasJumped: boolean
   hasDoubleJumped: boolean
@@ -28,6 +29,7 @@ export function resetRuntimeToIdle(runtime: VehicleRuntime, respawnId: number): 
   runtime.velocity.set(0, 0, 0)
   runtime.steering = 0
   runtime.isOnGround = false
+  runtime.isSupersonic = false
   runtime.isBoosting = false
   runtime.isFlipping = false
   runtime.hasJumped = false
@@ -89,6 +91,7 @@ export function applyTelemetryToRuntime(
   runtime.reversePressed = active && (controls.reversePressed ?? false)
 
   runtime.isOnGround = telemetry.isOnGround
+  runtime.isSupersonic = !options.didTeleport && telemetry.isSupersonic
   runtime.isBoosting = options.isBoosting
   runtime.isFlipping = !options.didTeleport && telemetry.isFlipping
   runtime.hasJumped = !options.didTeleport && telemetry.hasJumped

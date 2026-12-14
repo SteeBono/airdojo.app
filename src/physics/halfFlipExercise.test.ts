@@ -13,13 +13,22 @@ const ground: HalfFlipSample = {
   pitch: 0,
   roll: 0,
 }
-const air: HalfFlipSample = { ...ground, grounded: false, wheels: 0, hasJumped: true }
+const air: HalfFlipSample = {
+  ...ground,
+  grounded: false,
+  wheels: 0,
+  hasJumped: true,
+}
 function start(cancel = true, pitch = 1) {
   const t = new HalfFlipTracker()
   t.advance(ground)
   t.advance(air)
   t.advance({ ...air, isFlipping: true, pitch })
-  t.advance({ ...air, isFlipping: true, pitch: cancel ? -1 : 0 })
+  t.advance({
+    ...air,
+    isFlipping: true,
+    pitch: cancel ? -1 : 0,
+  })
   return t
 }
 function land(t: HalfFlipTracker, forward: HalfFlipSample['forward'] = [0, 0, 1]) {

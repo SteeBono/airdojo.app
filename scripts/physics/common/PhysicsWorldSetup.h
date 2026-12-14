@@ -5,6 +5,7 @@
 #include "../../libsrc/bullet3-3.24/BulletCollision/CollisionShapes/btBoxShape.h"
 #include "../../libsrc/bullet3-3.24/BulletCollision/CollisionShapes/btBvhTriangleMeshShape.h"
 #include "../../libsrc/bullet3-3.24/BulletCollision/CollisionShapes/btTriangleMesh.h"
+#include "../../libsrc/bullet3-3.24/BulletCollision/CollisionDispatch/btInternalEdgeUtility.h"
 #include "../../libsrc/bullet3-3.24/BulletCollision/CollisionShapes/btConvexHullShape.h"
 #include "../../libsrc/bullet3-3.24/BulletCollision/CollisionShapes/btCompoundShape.h"
 #include <vector>
@@ -96,6 +97,7 @@ struct ShapeHandle {
 	// references but does not own. Freed alongside `shape` in FreeShape.
 	btTriangleMesh* ownedTriangleMesh = nullptr;
 	bool usedAsTopLevelBody = false;
+	btTriangleInfoMap* ownedTriangleInfoMap = nullptr;
 };
 
 inline ShapeHandle MakeBoxShape(float halfXUU, float halfYUU, float halfZUU) {
@@ -108,7 +110,8 @@ inline ShapeHandle MakeTriangleMeshShape(
 	float posX, float posY, float posZ,
 	float fwdX, float fwdY, float fwdZ,
 	float rightX, float rightY, float rightZ,
-	float upX, float upY, float upZ
+	float upX, float upY, float upZ,
+	bool generateInternalEdges = false
 ) {
 	btTriangleMesh* triMesh = new btTriangleMesh();
 	auto vertAt = [&](int32_t idx) {
@@ -125,7 +128,13 @@ inline ShapeHandle MakeTriangleMeshShape(
 	}
 
 	btBvhTriangleMeshShape* shape = new btBvhTriangleMeshShape(triMesh, true);
-	return ShapeHandle{ shape, triMesh, false };
+	btTriangleInfoMap* edgeInfo = nullptr;
+	if (generateInternalEdges) {
+		edgeInfo = new btTriangleInfoMap();
+		btGenerateInternalEdgeInfo(shape, edgeInfo);
+		shape->setTriangleInfoMap(edgeInfo);
+	}
+	return ShapeHandle{ shape, triMesh, false, edgeInfo };
 }
 
 // pointsUU: flat xyz triples, local/object space.
@@ -171,6 +180,7 @@ inline ShapeHandle MakeCompoundShape(const std::vector<CompoundChild>& children)
 // through PhysicsWorld's own shape bookkeeping (bridge.cpp) rather than calling this ad hoc.
 inline void FreeShape(const ShapeHandle& handle) {
 	delete handle.shape;
+	delete handle.ownedTriangleInfoMap;
 	delete handle.ownedTriangleMesh;
 }
 

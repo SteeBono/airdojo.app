@@ -12,8 +12,14 @@ import { registerNativeMapGeometry } from './nativeMapGeometry'
 const BASE_SETTINGS = {
   gravity: { z: -650 },
   boost: { unlimited: true },
-  respawn: { mode: 'last-checkpoint' as const, clearanceUU: 30 },
-  fallDetection: { kind: 'z-threshold' as const, z: -2000 },
+  respawn: {
+    mode: 'last-checkpoint' as const,
+    clearanceUU: 30,
+  },
+  fallDetection: {
+    kind: 'z-threshold' as const,
+    z: -2000,
+  },
 }
 
 function buildTestMap(): NativeMapDefinitionV1 {
@@ -25,36 +31,57 @@ function buildTestMap(): NativeMapDefinitionV1 {
       createdAt: '2026-11-29T00:00:00.000Z',
     },
     settings: BASE_SETTINGS,
-    spawnPoints: [{ id: 'spawn-1', position: [0, 0, 100], yawDeg: 0 }],
+    spawnPoints: [
+      {
+        id: 'spawn-1',
+        position: [0, 0, 100],
+        yawDeg: 0,
+      },
+    ],
     components: [
       {
         id: 'platform-1',
         type: 'platform',
-        transform: { position: [0, 0, 0], rotation: [0, 0, 0, 1] },
+        transform: {
+          position: [0, 0, 0],
+          rotation: [0, 0, 0, 1],
+        },
         halfExtents: [300, 300, 50],
       },
       {
         id: 'platform-2',
         type: 'platform',
-        transform: { position: [700, 0, 0], rotation: [0, 0, 0, 1] },
+        transform: {
+          position: [700, 0, 0],
+          rotation: [0, 0, 0, 1],
+        },
         halfExtents: [300, 300, 50],
       },
       {
         id: 'platform-3-kinematic',
         type: 'platform',
-        transform: { position: [1400, 0, 0], rotation: [0, 0, 0, 1] },
+        transform: {
+          position: [1400, 0, 0],
+          rotation: [0, 0, 0, 1],
+        },
         halfExtents: [300, 300, 50],
       },
       {
         id: 'platform-4-different',
         type: 'platform',
-        transform: { position: [2100, 0, 0], rotation: [0, 0, 0, 1] },
+        transform: {
+          position: [2100, 0, 0],
+          rotation: [0, 0, 0, 1],
+        },
         halfExtents: [150, 150, 25],
       },
       {
         id: 'ring-1',
         type: 'ring',
-        transform: { position: [0, 0, 500], rotation: [0, 0, 0, 1] },
+        transform: {
+          position: [0, 0, 500],
+          rotation: [0, 0, 0, 1],
+        },
         majorRadius: 300,
         minorRadius: 40,
       },
@@ -63,7 +90,10 @@ function buildTestMap(): NativeMapDefinitionV1 {
         type: 'trigger-volume',
         shape: 'gate',
         halfExtents: [10, 300, 300],
-        transform: { position: [0, 0, 500], rotation: [0, 0, 0, 1] },
+        transform: {
+          position: [0, 0, 500],
+          rotation: [0, 0, 0, 1],
+        },
       },
     ],
     checkpoints: [],
@@ -72,8 +102,16 @@ function buildTestMap(): NativeMapDefinitionV1 {
         id: 'mover-1',
         componentId: 'platform-3-kinematic',
         keyframes: [
-          { tSec: 0, position: [1400, 0, 0], rotation: [0, 0, 0, 1] },
-          { tSec: 2, position: [1400, 600, 0], rotation: [0, 0, 0, 1] },
+          {
+            tSec: 0,
+            position: [1400, 0, 0],
+            rotation: [0, 0, 0, 1],
+          },
+          {
+            tSec: 2,
+            position: [1400, 600, 0],
+            rotation: [0, 0, 0, 1],
+          },
         ],
         loop: 'ping-pong',
       },

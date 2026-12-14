@@ -5,8 +5,14 @@ import { checkCourseFeasibility } from './feasibility'
 const BASE_SETTINGS = {
   gravity: { z: -650 },
   boost: { unlimited: true },
-  respawn: { mode: 'last-checkpoint' as const, clearanceUU: 30 },
-  fallDetection: { kind: 'z-threshold' as const, z: -2000 },
+  respawn: {
+    mode: 'last-checkpoint' as const,
+    clearanceUU: 30,
+  },
+  fallDetection: {
+    kind: 'z-threshold' as const,
+    z: -2000,
+  },
 }
 
 function identityYawTrigger(id: string, x: number): NativeMapDefinitionV1['components'][number] {
@@ -15,7 +21,10 @@ function identityYawTrigger(id: string, x: number): NativeMapDefinitionV1['compo
     type: 'trigger-volume',
     shape: 'gate',
     halfExtents: [10, 300, 300],
-    transform: { position: [x, 0, 300], rotation: [0, 0, 0, 1] },
+    transform: {
+      position: [x, 0, 300],
+      rotation: [0, 0, 0, 1],
+    },
   }
 }
 
@@ -49,7 +58,13 @@ function buildMap(
       createdAt: '2026-11-30T00:00:00.000Z',
     },
     settings: BASE_SETTINGS,
-    spawnPoints: [{ id: 'spawn-1', position: [0, 0, 300], yawDeg: 0 }],
+    spawnPoints: [
+      {
+        id: 'spawn-1',
+        position: [0, 0, 300],
+        yawDeg: 0,
+      },
+    ],
     components,
     checkpoints,
     movingObjects: [],
@@ -62,8 +77,16 @@ describe('checkCourseFeasibility', () => {
     const map = buildMap(
       [identityYawTrigger('trigger-1', 0), identityYawTrigger('trigger-2', 5000)],
       [
-        { id: 'cp-1', order: 1, triggerComponentId: 'trigger-1' },
-        { id: 'cp-2', order: 2, triggerComponentId: 'trigger-2' },
+        {
+          id: 'cp-1',
+          order: 1,
+          triggerComponentId: 'trigger-1',
+        },
+        {
+          id: 'cp-2',
+          order: 2,
+          triggerComponentId: 'trigger-2',
+        },
       ],
     )
 
@@ -77,8 +100,16 @@ describe('checkCourseFeasibility', () => {
     const map = buildMap(
       [identityYawTrigger('trigger-1', 0), yawedTrigger('trigger-2', [10, 0, 300], 170)],
       [
-        { id: 'cp-1', order: 1, triggerComponentId: 'trigger-1' },
-        { id: 'cp-2', order: 2, triggerComponentId: 'trigger-2' },
+        {
+          id: 'cp-1',
+          order: 1,
+          triggerComponentId: 'trigger-1',
+        },
+        {
+          id: 'cp-2',
+          order: 2,
+          triggerComponentId: 'trigger-2',
+        },
       ],
     )
 
@@ -100,9 +131,21 @@ describe('checkCourseFeasibility', () => {
         yawedTrigger('trigger-3', [20, 0, 300], 0), // back to straight — this leg (2->3) is the mirror of leg 1->2, also infeasible
       ],
       [
-        { id: 'cp-1', order: 1, triggerComponentId: 'trigger-1' },
-        { id: 'cp-2', order: 2, triggerComponentId: 'trigger-2' },
-        { id: 'cp-3', order: 3, triggerComponentId: 'trigger-3' },
+        {
+          id: 'cp-1',
+          order: 1,
+          triggerComponentId: 'trigger-1',
+        },
+        {
+          id: 'cp-2',
+          order: 2,
+          triggerComponentId: 'trigger-2',
+        },
+        {
+          id: 'cp-3',
+          order: 3,
+          triggerComponentId: 'trigger-3',
+        },
       ],
     )
 

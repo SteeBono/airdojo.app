@@ -11,7 +11,7 @@ import {
   type PhysicsWorldBounds,
 } from '@/physics/engine'
 import { UU_TO_SCENE } from '@/physics/coordinates'
-import { useSettingsStore, type VehicleModelId } from '@/state/settingsStore'
+import { useSettingsStore } from '@/state/settingsStore'
 import { Scene } from '@/three/Scene'
 import { FRAME_PRIORITIES } from '@/three/framePriorities'
 import { ChaseCamera, SHAKE_MAX_AMPLITUDE_SCENE } from '@/three/ChaseCamera'
@@ -35,14 +35,6 @@ const WORLD_BOUNDS: PhysicsWorldBounds = {
   includeDefaultWalls: false,
   wallExtentX: 2000,
   wallHeight: 2000,
-}
-
-/** Same values as `PracticePage.tsx`'s own `BOOST_NOZZLE_OFFSETS` (not exported there, so duplicated
- *  here rather than widening that page's exports for one dev-only caller). */
-const BOOST_NOZZLE_OFFSETS: Record<VehicleModelId, Vector3Tuple> = {
-  brixen: [0, 0, 1.35],
-  ryvex: [0, 0, 1.35],
-  procedural: [0, 0, 1.35],
 }
 
 const BALL_DEFINED_POSITION: Vector3Tuple = [0, 50, 0]
@@ -448,17 +440,29 @@ export function MultiVehiclePlaygroundPage() {
     createPlaygroundVehicle({
       id: 'player',
       kind: 'player',
-      spawn: { position: [0, 50, 0], orientation: IDENTITY_ORIENTATION, boostAmount: 100 },
+      spawn: {
+        position: [0, 50, 0],
+        orientation: IDENTITY_ORIENTATION,
+        boostAmount: 100,
+      },
     }),
     createPlaygroundVehicle({
       id: 'scripted',
       kind: 'scripted',
-      spawn: { position: [12, 50, 0], orientation: IDENTITY_ORIENTATION, boostAmount: 100 },
+      spawn: {
+        position: [12, 50, 0],
+        orientation: IDENTITY_ORIENTATION,
+        boostAmount: 100,
+      },
     }),
     createPlaygroundVehicle({
       id: 'idle',
       kind: 'idle',
-      spawn: { position: [-12, 50, 0], orientation: IDENTITY_ORIENTATION, boostAmount: 100 },
+      spawn: {
+        position: [-12, 50, 0],
+        orientation: IDENTITY_ORIENTATION,
+        boostAmount: 100,
+      },
     }),
   ])
   const [recentlyRemoved, setRecentlyRemoved] = useState<PlaygroundVehicleSeed[]>([])
@@ -535,7 +539,11 @@ export function MultiVehiclePlaygroundPage() {
       createPlaygroundVehicle({
         id,
         kind: 'scripted',
-        spawn: { position: [offsetX, 50, 0], orientation: IDENTITY_ORIENTATION, boostAmount: 100 },
+        spawn: {
+          position: [offsetX, 50, 0],
+          orientation: IDENTITY_ORIENTATION,
+          boostAmount: 100,
+        },
       }),
     ])
   }
@@ -560,10 +568,14 @@ export function MultiVehiclePlaygroundPage() {
     })
     if (removedSeed) {
       setRecentlyRemoved((prev) =>
-        [{ id: removedSeed.id, kind: removedSeed.kind, spawn: removedSeed.spawn }, ...prev].slice(
-          0,
-          5,
-        ),
+        [
+          {
+            id: removedSeed.id,
+            kind: removedSeed.kind,
+            spawn: removedSeed.spawn,
+          },
+          ...prev,
+        ].slice(0, 5),
       )
     }
   }
@@ -675,7 +687,6 @@ export function MultiVehiclePlaygroundPage() {
                 runtimeRef={vehicle.runtimeRef}
                 controllerRef={vehicle.controllerRef}
                 showBoostEffect
-                boostNozzleOffset={BOOST_NOZZLE_OFFSETS[vehicleModel]}
                 showCamera={false} // the one shared, follow-any-vehicle <ChaseCamera> above owns this
               />
             ) : (
@@ -699,7 +710,6 @@ export function MultiVehiclePlaygroundPage() {
                   vehicleRef={vehicle.vehicleGroupRef}
                   controllerRef={vehicle.controllerRef}
                   showBoostEffect
-                  boostNozzleOffset={BOOST_NOZZLE_OFFSETS[vehicleModel]}
                   onFrame={(runtime, telemetry) =>
                     handleVehicleFrame(vehicle.id, runtime, telemetry)
                   }
@@ -833,9 +843,7 @@ export function MultiVehiclePlaygroundPage() {
           />
         </label>
 
-        <div className="mt-1 border-t border-white/20 pt-2 font-semibold">
-          Vehicle lifecycle
-        </div>
+        <div className="mt-1 border-t border-white/20 pt-2 font-semibold">Vehicle lifecycle</div>
         <button
           type="button"
           className="rounded bg-emerald-500/60 px-2 py-1 hover:bg-emerald-500/80"
@@ -917,9 +925,7 @@ export function MultiVehiclePlaygroundPage() {
           Spawn with angular velocity
         </button>
 
-        <div className="mt-1 border-t border-white/20 pt-2 font-semibold">
-          Jitter diagnostics
-        </div>
+        <div className="mt-1 border-t border-white/20 pt-2 font-semibold">Jitter diagnostics</div>
         <label className="flex items-center justify-between gap-2">
           Render interpolation (global setting)
           <input

@@ -12,6 +12,16 @@
     "boost": 33.3333
   },
   "controlSequence": [
-    { "fromTick": 0, "throttle": 0, "steer": 0, "pitch": 0, "yaw": 1, "roll": 1, "jump": false, "boost": false, "handbrake": false }
+    {
+      "fromTick": 0,
+      "throttle": 0,
+      "steer": 0,
+      "pitch": 0,
+      "yaw": 1,
+      "roll": 1,
+      "jump": false,
+      "boost": false,
+      "handbrake": false
+    }
   ]
 }

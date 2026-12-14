@@ -17,6 +17,9 @@ export const MAX_ELEVATION_UP_RAD = (45 * Math.PI) / 180
 export const MAX_ELEVATION_DOWN_RAD = (30 * Math.PI) / 180
 
 const RELEASED_THRESHOLD = 1e-3
+// Below 0.00006 degrees and 0.00006 degrees/s, the filter is visually at rest.
+// Snap only when both angle and velocity have settled.
+const SETTLED_EPSILON = 1e-6
 
 export interface SwivelInput {
   stickX: number
@@ -60,6 +63,21 @@ function smoothDamp(
   }
 }
 
+function settleAxis(
+  axis: { value: number; velocity: number },
+  target: number,
+  min: number,
+  max: number,
+) {
+  const value = clamp(axis.value, min, max)
+  const velocity =
+    (value <= min && axis.velocity < 0) || (value >= max && axis.velocity > 0) ? 0 : axis.velocity
+  if (Math.abs(value - target) <= SETTLED_EPSILON && Math.abs(velocity) <= SETTLED_EPSILON) {
+    return { value: target, velocity: 0 }
+  }
+  return { value, velocity }
+}
+
 /**
  * Maps right-stick deflection to a bounded camera orbit offset.
  *
@@ -68,54 +86,43 @@ function smoothDamp(
  *
  * Releasing the stick smoothly restores the default chase view.
  */
-export function updateSwivel(
-  state: SwivelState,
-  input: SwivelInput,
-): SwivelState {
-  const {
-    stickX,
-    stickY,
-    swivelSpeed,
-    invertSwivel,
-    dtSec,
-  } = input
+export function updateSwivel(state: SwivelState, input: SwivelInput): SwivelState {
+  const { stickX, stickY, swivelSpeed, invertSwivel, dtSec } = input
 
-  const released =
-    Math.hypot(stickX, stickY) <= RELEASED_THRESHOLD
+  if (!Number.isFinite(dtSec) || dtSec <= 0) return state
+
+  const released = Math.hypot(stickX, stickY) <= RELEASED_THRESHOLD
 
   const verticalSign = invertSwivel ? -1 : 1
 
-  const targetAzimuth = released
-    ? 0
-    : clamp(stickX, -1, 1) * MAX_AZIMUTH_RAD
+  const targetAzimuth = released ? 0 : clamp(stickX, -1, 1) * MAX_AZIMUTH_RAD
 
-  const verticalInput =
-    -clamp(stickY, -1, 1) * verticalSign
+  const verticalInput = -clamp(stickY, -1, 1) * verticalSign
 
   const targetElevation = released
     ? 0
-    : verticalInput * (
-        verticalInput >= 0
-          ? MAX_ELEVATION_UP_RAD
-          : MAX_ELEVATION_DOWN_RAD
-      )
+    : verticalInput * (verticalInput >= 0 ? MAX_ELEVATION_UP_RAD : MAX_ELEVATION_DOWN_RAD)
 
   const smoothTime = 1.2 / Math.max(0.1, swivelSpeed)
 
-  const azimuth = smoothDamp(
-    state.azimuthOffsetRad,
+  const azimuth = settleAxis(
+    smoothDamp(state.azimuthOffsetRad, targetAzimuth, state.azimuthVelocity, smoothTime, dtSec),
     targetAzimuth,
-    state.azimuthVelocity,
-    smoothTime,
-    dtSec,
+    -MAX_AZIMUTH_RAD,
+    MAX_AZIMUTH_RAD,
   )
 
-  const elevation = smoothDamp(
-    state.elevationOffsetRad,
+  const elevation = settleAxis(
+    smoothDamp(
+      state.elevationOffsetRad,
+      targetElevation,
+      state.elevationVelocity,
+      smoothTime,
+      dtSec,
+    ),
     targetElevation,
-    state.elevationVelocity,
-    smoothTime,
-    dtSec,
+    -MAX_ELEVATION_DOWN_RAD,
+    MAX_ELEVATION_UP_RAD,
   )
 
   return {

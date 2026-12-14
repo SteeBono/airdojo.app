@@ -1,14 +1,21 @@
-import { Suspense, useEffect, useRef, type RefObject } from 'react'
+import { Suspense, useEffect, useMemo, useRef, type RefObject } from 'react'
 import type { Group } from 'three'
+import { BallSpeedTrailEffect } from '@/three/effects/BallSpeedTrailEffect'
 import { BallModel } from '@/three/BallModel'
-import { createBallRuntime } from './ballRuntime'
+import { createBallRuntime, type BallRuntime } from './ballRuntime'
 import type { PhysicsWorldHandle } from './PhysicsWorld'
 import { BallModelGltf } from '@/three/BallModelGltf'
 import { BallGroundIndicator } from '@/three/BallGroundIndicator'
+import { ArenaBallImpactEffects } from '@/three/arena/ArenaBallImpactEffects'
+import { ArenaBallImpactTracker } from '@/three/arena/arenaBallImpacts'
 
 export interface PhysicsBallProps {
   world: PhysicsWorldHandle
   ballRef?: RefObject<Group | null>
+  runtimeRef?: RefObject<BallRuntime>
+  /** Only ArenaScene has the projection shader and arena collision geometry. */
+  arenaVisualEffects?: boolean
+  running?: boolean
   /** Throttled to `hudUpdateIntervalMs` (~8Hz default), matching `PhysicsVehicle`'s identical
    *  convention — NOT called every render frame. Force-published immediately on a respawnId change. */
   onFrame?: (
@@ -18,10 +25,23 @@ export interface PhysicsBallProps {
   hudUpdateIntervalMs?: number
 }
 
-export function PhysicsBall({ world, ballRef, onFrame, hudUpdateIntervalMs }: PhysicsBallProps) {
+export function PhysicsBall({
+  world,
+  ballRef,
+  onFrame,
+  hudUpdateIntervalMs,
+  arenaVisualEffects = false,
+  running = true,
+  runtimeRef: externalRuntimeRef,
+}: PhysicsBallProps) {
   const ownGroupRef = useRef<Group | null>(null)
   const groupRef = ballRef ?? ownGroupRef
-  const runtimeRef = useRef(createBallRuntime())
+  const ownRuntimeRef = useRef(createBallRuntime())
+  const runtimeRef = externalRuntimeRef ?? ownRuntimeRef
+  const tracker = useMemo(
+    () => (arenaVisualEffects ? new ArenaBallImpactTracker() : null),
+    [arenaVisualEffects, world.generation],
+  )
 
   // Refreshed every render (not every frame) — the single world-owned `PhysicsWorldDriver` is what
   // actually advances the simulation and calls into this via `PhysicsWorldController.tickFrame()`'s
@@ -33,6 +53,14 @@ export function PhysicsBall({ world, ballRef, onFrame, hudUpdateIntervalMs }: Ph
       runtime: runtimeRef.current,
       onFrame,
       hudUpdateIntervalMs,
+      ...(tracker
+        ? {
+            onBallImpacts: (
+              impacts: import('@/physics/ballImpactTelemetry').NativeBallImpact[],
+              respawnId: number,
+            ) => tracker.sample(impacts, respawnId),
+          }
+        : {}),
     })
     return () => world.setBallFrameOptions(null)
   })
@@ -51,10 +79,24 @@ export function PhysicsBall({ world, ballRef, onFrame, hudUpdateIntervalMs }: Ph
         </Suspense>
       </group>
 
-      <BallGroundIndicator
-        ballRef={groupRef}
-        radius={radius}
-      />
+      {!arenaVisualEffects && <BallGroundIndicator ballRef={groupRef} radius={radius} />}
+      {tracker && (
+        <ArenaBallImpactEffects
+          key={world.generation}
+          tracker={tracker}
+          runtime={runtimeRef.current}
+          running={running}
+        />
+      )}
+      {arenaVisualEffects && (
+        <BallSpeedTrailEffect
+          key={`trail:${world.generation}`}
+          ballRef={groupRef}
+          runtime={runtimeRef.current}
+          radius={radius}
+          running={running}
+        />
+      )}
     </>
   )
 }

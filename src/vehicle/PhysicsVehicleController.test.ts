@@ -59,7 +59,10 @@ function drive(
   world: PhysicsWorldController,
   vehicle: PhysicsVehicleController,
   options: DriveOptions,
-): { ticksSimulated: number; telemetry: CarTelemetry | null } {
+): {
+  ticksSimulated: number
+  telemetry: CarTelemetry | null
+} {
   const {
     clockElapsedMs,
     simulationSpeed = 1,
@@ -352,7 +355,11 @@ describe('PhysicsVehicleController — frame orchestration', () => {
 
     const result = drive(world, vehicle, {
       respawnRequest: 1, // changed from the implicit initial 0 — triggers the respawn
-      respawnSpec: { position: [0, 0, 0], orientation: IDENTITY_ORIENTATION, boostAmount: 100 },
+      respawnSpec: {
+        position: [0, 0, 0],
+        orientation: IDENTITY_ORIENTATION,
+        boostAmount: 100,
+      },
       clockElapsedMs: 1000 / 60,
     })
 
@@ -479,7 +486,11 @@ describe('PhysicsVehicleController — Dodge Direction integration shape', () =>
     // Initial registration settles immediately, like the original driver's mount-time drop-and-settle.
     vehicle.registerWithWorld(
       world,
-      { position: [0, 8, 0], orientation: IDENTITY_ORIENTATION, boostAmount: 100 },
+      {
+        position: [0, 8, 0],
+        orientation: IDENTITY_ORIENTATION,
+        boostAmount: 100,
+      },
       'vehicle',
       60,
     )
@@ -492,7 +503,11 @@ describe('PhysicsVehicleController — Dodge Direction integration shape', () =>
       controls: { current: controls({ throttle: 1 }) }, // a real stick input, held during the "settle" request tick
       runtime,
       respawnRequest: 1, // triggers the respawn this tick
-      respawnSpec: { position: [5, 8, 5], orientation: IDENTITY_ORIENTATION, boostAmount: 100 },
+      respawnSpec: {
+        position: [5, 8, 5],
+        orientation: IDENTITY_ORIENTATION,
+        boostAmount: 100,
+      },
       settleTicks: 60,
       clockElapsedMs: 1000 / 60,
       onPhysicsTick,
@@ -515,7 +530,11 @@ describe('PhysicsVehicleController — Dodge Direction integration shape', () =>
     const vehicle = new PhysicsVehicleController()
     vehicle.registerWithWorld(
       world,
-      { position: [0, 8, 0], orientation: IDENTITY_ORIENTATION, boostAmount: 100 },
+      {
+        position: [0, 8, 0],
+        orientation: IDENTITY_ORIENTATION,
+        boostAmount: 100,
+      },
       'vehicle',
       60,
     )

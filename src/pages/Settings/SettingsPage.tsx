@@ -22,9 +22,13 @@ import {
 import { IDENTITY_ORIENTATION } from '@/engine/orientation'
 import { Vehicle } from '@/three/Vehicle'
 import { useGamepad } from '@/input/gamepad'
+import { applyStickResponse, type DeadzoneMode } from '@/input/controlResponse'
 import { StickVisualizer } from '@/svg/StickVisualizer'
 
-const BUTTON_ACTIONS: { action: LogicalButtonAction; label: string }[] = [
+const BUTTON_ACTIONS: {
+  action: LogicalButtonAction
+  label: string
+}[] = [
   { action: 'rollLeft', label: 'Air Roll Left' },
   { action: 'rollRight', label: 'Air Roll Right' },
   { action: 'powerslide', label: 'Powerslide' },
@@ -468,6 +472,9 @@ function ControlsSection() {
   const controlSettings = useSettingsStore((s) => s.controlSettings)
   const setControlSetting = useSettingsStore((s) => s.setControlSetting)
 
+  const previewStick = snapshot.rawStick
+    ? applyStickResponse(snapshot.rawStick, deadzone, controlSettings.deadzoneMode)
+    : snapshot.stick
   const setNumeric =
     <K extends keyof ControlSettings>(key: K) =>
     (value: number) =>
@@ -486,7 +493,7 @@ function ControlsSection() {
         />
 
         <div className="mt-4 flex items-start gap-6">
-          <StickVisualizer x={snapshot.stick.x} y={snapshot.stick.y} deadzone={deadzone} />
+          <StickVisualizer x={previewStick.x} y={previewStick.y} deadzone={deadzone} />
           <div className="flex-1 space-y-1">
             <SliderRow
               label="Controller Deadzone"
@@ -496,6 +503,37 @@ function ControlsSection() {
               step={0.01}
               onChange={setDeadzone}
             />
+            <div className="space-y-2 py-2">
+              <label className="flex items-center justify-between gap-2 text-sm">
+                <span>Stick response</span>
+                <select
+                  className="rounded border px-2 py-1"
+                  value={controlSettings.deadzoneMode}
+                  onChange={(e) =>
+                    setControlSetting('deadzoneMode', e.target.value as DeadzoneMode)
+                  }
+                >
+                  <option value="axial">Axial (rescaled)</option>
+                  <option value="radial">Radial (rescaled)</option>
+                </select>
+              </label>
+              <ToggleRow
+                label="Analog throttle / brake"
+                checked={controlSettings.analogThrottle}
+                description="Use the full trigger travel. Disable to compare with the original digital controls."
+                onChange={(value) => setControlSetting('analogThrottle', value)}
+              />
+              {snapshot.analogThrottle && (
+                <p className="text-xs text-neutral-500">
+                  R2 / accelerate: {Math.round(snapshot.analogThrottle.accelerate * 100)}% · L2 /
+                  reverse: {Math.round(snapshot.analogThrottle.reverse * 100)}%
+                </p>
+              )}
+              <p className="text-xs text-neutral-500">
+                Stick response affects driving only. Rescaling also changes the effective physical
+                stick threshold for directional dodges; native dodge settings remain unchanged.
+              </p>
+            </div>
             <SliderRow
               label="Steering Sensitivity"
               value={controlSettings.steeringSensitivity}
@@ -855,7 +893,10 @@ const AUDIO_VOLUME_ROWS = [
   { key: 'windVolume', label: 'Wind' },
   { key: 'movementVolume', label: 'Movement Effects' },
   { key: 'musicVolume', label: 'Music' },
-] as const satisfies readonly { key: keyof AudioSettings; label: string }[]
+] as const satisfies readonly {
+  key: keyof AudioSettings
+  label: string
+}[]
 
 function AudioSection() {
   const audio = useSettingsStore((s) => s.audioSettings)

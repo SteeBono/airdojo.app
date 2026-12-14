@@ -1,7 +1,4 @@
-import type {
-  TargetDirection,
-  Vector3Tuple,
-} from '@/engine/types'
+import type { TargetDirection, Vector3Tuple } from '@/engine/types'
 import { TrainingArrow } from './TrainingArrow'
 
 interface TargetIndicatorProps {
@@ -19,12 +16,7 @@ export function TargetIndicator({
 }: TargetIndicatorProps) {
   return (
     <group position={anchorPosition}>
-      <TrainingArrow
-        direction={target.vector}
-        size={size}
-        color={color}
-        outlineColor="#78350f"
-      />
+      <TrainingArrow direction={target.vector} size={size} color={color} outlineColor="#78350f" />
     </group>
   )
 }

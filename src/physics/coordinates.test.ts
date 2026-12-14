@@ -25,7 +25,6 @@ function expectVec3Close(a: Vector3, b: Vector3, precision = 5) {
 }
 
 describe('coordinates — RocketSim identity orientation', () => {
-
   const q = rocketSimRotMatToThreeQuaternion(RS_IDENTITY)
 
   it('maps RocketSim forward to world +X', () => {

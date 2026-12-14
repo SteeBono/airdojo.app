@@ -17,8 +17,11 @@ import type {
 import { UU_TO_SCENE } from './coordinates'
 
 export type NativeMapRuntimeEvent =
-  | { kind: 'checkpoint-crossed'; checkpointId: string; order: number }
-
+  | {
+      kind: 'checkpoint-crossed'
+      checkpointId: string
+      order: number
+    }
   | {
       kind: 'orientation-rejected'
       checkpointId: string
@@ -28,7 +31,11 @@ export type NativeMapRuntimeEvent =
     }
   | { kind: 'fell' }
   | { kind: 'respawned' }
-  | { kind: 'completed'; elapsedSec: number; withinTime: boolean | null }
+  | {
+      kind: 'completed'
+      elapsedSec: number
+      withinTime: boolean | null
+    }
 
 export interface RespawnTarget {
   position: Vector3Tuple
@@ -56,7 +63,6 @@ export interface NativeMapRuntimeStatus {
 }
 
 export interface NativeMapRuntime {
-
   tick(
     carPosition: Vector3Tuple,
     carOrientation: Orientation,
@@ -70,7 +76,10 @@ export interface NativeMapRuntime {
   requestRespawn(): RespawnTarget
 }
 
-function findComponent(componentsById: ReadonlyMap<string, NativeMapComponent>, id: string): NativeMapComponent {
+function findComponent(
+  componentsById: ReadonlyMap<string, NativeMapComponent>,
+  id: string,
+): NativeMapComponent {
   const component = componentsById.get(id)
   if (!component) {
     throw new Error(
@@ -105,7 +114,11 @@ export function createNativeMapRuntime(map: NativeMapDefinitionV1): NativeMapRun
   // Lazily prepare only triggers actually visited. Map definitions are immutable for this runtime;
   // keep the uncached transform path for moving objects to avoid baking a potentially changing pose.
   const triggerTests = new Map<string, ReturnType<typeof prepareTriggerVolumeTest>>()
-  function crossesTrigger(trigger: TriggerVolumeComponent, prev: Vector3Tuple, curr: Vector3Tuple): boolean {
+  function crossesTrigger(
+    trigger: TriggerVolumeComponent,
+    prev: Vector3Tuple,
+    curr: Vector3Tuple,
+  ): boolean {
     if (movingIds.has(trigger.id)) return segmentCrossesTriggerVolume(trigger, prev, curr)
     let test = triggerTests.get(trigger.id)
     if (!test) {
@@ -135,7 +148,9 @@ export function createNativeMapRuntime(map: NativeMapDefinitionV1): NativeMapRun
 
   function hazardTrigger(): TriggerVolumeComponent | null {
     return map.settings.fallDetection.kind === 'hazard-volume'
-      ? asTriggerVolume(findComponent(componentsById, map.settings.fallDetection.triggerComponentId))
+      ? asTriggerVolume(
+          findComponent(componentsById, map.settings.fallDetection.triggerComponentId),
+        )
       : null
   }
 
@@ -172,7 +187,9 @@ export function createNativeMapRuntime(map: NativeMapDefinitionV1): NativeMapRun
     if (!completed && prev) {
       const nextCheckpoint = orderedCheckpoints[checkpointsPassed]
       if (nextCheckpoint) {
-        const trigger = asTriggerVolume(findComponent(componentsById, nextCheckpoint.triggerComponentId))
+        const trigger = asTriggerVolume(
+          findComponent(componentsById, nextCheckpoint.triggerComponentId),
+        )
         if (crossesTrigger(trigger, prev, carPosition)) {
           const requiredOrientation = nextCheckpoint.requiredOrientation
           const orientationErrorDeg = requiredOrientation

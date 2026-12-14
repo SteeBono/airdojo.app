@@ -72,7 +72,11 @@ export function threeQuaternionToRocketSimRotMat(q: Quaternion): RocketSimRotMat
   )
   return {
     forward: rsForward,
-    right: { x: rsRight.x, y: rsRight.y, z: rsRight.z },
+    right: {
+      x: rsRight.x,
+      y: rsRight.y,
+      z: rsRight.z,
+    },
     up: rsUp,
   }
 }

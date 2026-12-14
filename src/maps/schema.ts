@@ -175,7 +175,11 @@ function validateSettings(
   } else if (!isFiniteNumber(value.respawn.clearanceUU)) {
     out.fail(`${path}.respawn.clearanceUU`, 'must be a finite number')
   }
-  if (isPlainObject(value.respawn) && value.respawn.platformRecovery !== undefined && typeof value.respawn.platformRecovery !== 'boolean') {
+  if (
+    isPlainObject(value.respawn) &&
+    value.respawn.platformRecovery !== undefined &&
+    typeof value.respawn.platformRecovery !== 'boolean'
+  ) {
     out.fail(`${path}.respawn.platformRecovery`, 'must be a boolean if present')
   }
   validateFallDetection(value.fallDetection, `${path}.fallDetection`, out)
@@ -463,15 +467,26 @@ export function validateNativeMapDefinition(data: unknown): NativeMapDefinitionV
   )
   const plainSpawns = Array.isArray(data.spawnPoints) ? data.spawnPoints.filter(isPlainObject) : []
   const spawnById = new Map(plainSpawns.map((spawn) => [String(spawn.id), spawn]))
-  const platformIds = new Set(plainComponents.filter((c) => c.type === 'platform').map((c) => String(c.id)))
-  const platformRecovery = isPlainObject(data.settings) && isPlainObject(data.settings.respawn) && data.settings.respawn.platformRecovery === true
+  const platformIds = new Set(
+    plainComponents.filter((c) => c.type === 'platform').map((c) => String(c.id)),
+  )
+  const platformRecovery =
+    isPlainObject(data.settings) &&
+    isPlainObject(data.settings.respawn) &&
+    data.settings.respawn.platformRecovery === true
   plainSpawns.forEach((spawn, i) => {
-    if (spawn.platformComponentId !== undefined && !platformIds.has(String(spawn.platformComponentId))) {
+    if (
+      spawn.platformComponentId !== undefined &&
+      !platformIds.has(String(spawn.platformComponentId))
+    ) {
       out.fail(`spawnPoints[${i}].platformComponentId`, 'must reference an existing platform')
     }
   })
   if (platformRecovery && !platformIds.has(String(plainSpawns[0]?.platformComponentId))) {
-    out.fail('spawnPoints[0].platformComponentId', 'platform recovery requires a solid starting platform')
+    out.fail(
+      'spawnPoints[0].platformComponentId',
+      'platform recovery requires a solid starting platform',
+    )
   }
   const componentDupes = findDuplicates(plainComponents.map((c) => String(c.id)))
   if (componentDupes.length > 0)
@@ -494,7 +509,8 @@ export function validateNativeMapDefinition(data: unknown): NativeMapDefinitionV
     plainCheckpoints.forEach((checkpoint, i) => {
       if (checkpoint.respawnSpawnId === undefined) return
       const spawn = spawnById.get(String(checkpoint.respawnSpawnId))
-      if (!spawn) out.fail(`checkpoints[${i}].respawnSpawnId`, 'must reference an existing spawn point')
+      if (!spawn)
+        out.fail(`checkpoints[${i}].respawnSpawnId`, 'must reference an existing spawn point')
       else if (platformRecovery && !platformIds.has(String(spawn.platformComponentId))) {
         out.fail(`checkpoints[${i}].respawnSpawnId`, 'must reference a spawn on a solid platform')
       }

@@ -11,7 +11,11 @@ const idle: KickoffSample = {
   jump: false,
   boostRemaining: 33.3333,
 }
-const moving: KickoffSample = { ...idle, carVelocity: [0, 0, -1000], throttle: 1 }
+const moving: KickoffSample = {
+  ...idle,
+  carVelocity: [0, 0, -1000],
+  throttle: 1,
+}
 const nearby: KickoffSample = { ...moving, carPosition: [0, 17, 150] }
 describe('KickoffTracker', () => {
   it('starts on motion with input and measures at 120 Hz', () => {

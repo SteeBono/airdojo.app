@@ -12,7 +12,11 @@ interface AxesHelpersProps {
   localLength?: number
 }
 
-const LOCAL_AXIS_COLORS = { forward: '#38bdf8', up: '#22c55e', right: '#ef4444' } as const
+const LOCAL_AXIS_COLORS = {
+  forward: '#38bdf8',
+  up: '#22c55e',
+  right: '#ef4444',
+} as const
 
 export function AxesHelpers({
   world = false,

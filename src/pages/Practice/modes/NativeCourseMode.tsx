@@ -1,6 +1,5 @@
 import { useMemo, type RefObject } from 'react'
 import type { Group } from 'three'
-import type { Vector3Tuple } from '@/engine/types'
 import type { Bindings } from '@/input/bindings'
 import type { NativeMapDefinitionV1 } from '@/maps/types'
 import type { PhysicsWorldBounds } from '@/physics/engine'
@@ -26,7 +25,6 @@ interface NativeCourseSceneProps {
   cameraSettings: CameraSettings
   vehicleModel: VehicleModelId
   isPaused: boolean
-  nozzleOffset: Vector3Tuple
   /** Global Graphics Settings toggle (`settingsStore.physicsInterpolation`), forwarded unchanged;
    *  see `PhysicsWorldDriver`'s own doc comment. Defaults to `false` (disabled) if omitted. */
   interpolate?: boolean
@@ -57,10 +55,8 @@ export function NativeCourseScene({
   cameraSettings,
   vehicleModel,
   isPaused,
-  nozzleOffset,
   interpolate,
 }: NativeCourseSceneProps) {
-
   const running =
     !isPaused && state.frame.phase !== 'awaiting-action' && !state.frame.status.completed
 
@@ -111,7 +107,6 @@ export function NativeCourseScene({
         vehicleRef={vehicleRef}
         runtimeRef={state.runtimeRef}
         showBoostEffect
-        boostNozzleOffset={nozzleOffset}
         showTrajectoryTrail={practiceSettings.showTrajectory}
         shadowPlatforms={state.platforms}
         spawnPose={spawnPose}

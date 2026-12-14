@@ -1,4 +1,3 @@
-
 export interface ThrottledPublisher {
   /**
    * Returns whether the caller should publish this tick. `intervalMs` is read fresh on every call

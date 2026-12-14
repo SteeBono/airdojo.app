@@ -11,6 +11,8 @@ import {
 import { createBoostPadEngine, type BoostPadEngine } from './boostPads'
 export { STANDARD_BOOST_PADS, ensureStandardBoostPads, isBoostPadActiveInMask } from './boostPads'
 import { BALL_TELEMETRY_FLOATS, readBallTelemetry } from './ballTelemetry'
+import { readBallImpacts, type NativeBallImpact } from './ballImpactTelemetry'
+import { readCarSurfaceImpacts, type NativeCarSurfaceImpact } from './carSurfaceImpactTelemetry'
 import { registerNativeMapGeometry, type NativeMapGeometryHandle } from './nativeMapGeometry'
 import {
   createPhysicsWorld,
@@ -127,6 +129,11 @@ export interface PhysicsEngine {
    * feature-detection path. Gate on `isBallEnabled()` before calling.
    */
   getBallTelemetry(): BallTelemetry
+  /** Optional, read-only native event channel. Values remain in RocketSim Z-up UU. */
+  setBallImpactCapture?(enabled: boolean): void
+  getBallImpacts?(): NativeBallImpact[]
+  setCarSurfaceImpactCapture?(enabled: boolean): void
+  getCarSurfaceImpacts?(): NativeCarSurfaceImpact[]
   /**
    * Overwrites the ball's position/orientation/velocity/angular-velocity directly. Explicit no-op
    * (with a one-time console warning only if the WASM binary predates ball support — NOT warned
@@ -338,6 +345,63 @@ export async function createPhysicsEngine(
         return false
       }
       return world.isBallEnabled()
+    },
+    setBallImpactCapture(enabled) {
+      if (
+        !world.setBallImpactCapture ||
+        !world.getBallImpactPtr ||
+        !world.getBallImpactCount ||
+        !world.getBallImpactStride
+      ) {
+        if (enabled)
+          warnOnce(
+            'ballImpacts',
+            'Ball impact effects require the updated WASM bridge. Rebuild via scripts/physics/build-wasm.sh.',
+          )
+        return
+      }
+      world.setBallImpactCapture(enabled)
+    },
+    getBallImpacts() {
+      if (!world.getBallImpactPtr || !world.getBallImpactCount || !world.getBallImpactStride)
+        return []
+      const count = world.getBallImpactCount()
+      if (!count) return []
+      const ptr = world.getBallImpactPtr(),
+        stride = world.getBallImpactStride()
+      return readBallImpacts(module.HEAPF32, ptr, count, stride)
+    },
+    setCarSurfaceImpactCapture(enabled) {
+      if (
+        !world.setCarSurfaceImpactCapture ||
+        !world.getCarSurfaceImpactPtr ||
+        !world.getCarSurfaceImpactCount ||
+        !world.getCarSurfaceImpactStride
+      ) {
+        if (enabled)
+          warnOnce(
+            'carSurfaceImpacts',
+            'Car surface impact effects require the updated WASM bridge.',
+          )
+        return
+      }
+      world.setCarSurfaceImpactCapture(enabled)
+    },
+    getCarSurfaceImpacts() {
+      if (
+        !world.getCarSurfaceImpactPtr ||
+        !world.getCarSurfaceImpactCount ||
+        !world.getCarSurfaceImpactStride
+      )
+        return []
+      const count = world.getCarSurfaceImpactCount()
+      if (!count) return []
+      return readCarSurfaceImpacts(
+        module.HEAPF32,
+        world.getCarSurfaceImpactPtr(),
+        count,
+        world.getCarSurfaceImpactStride(),
+      )
     },
     getBallTelemetry() {
       if (typeof world.getBallTelemetryPtr !== 'function' || !world.isBallEnabled?.()) {

@@ -4,7 +4,11 @@ import { validateAttempt } from './validation'
 import type { TimedInput } from './types'
 
 describe('validateAttempt', () => {
-  const exercise = generateExercise({ seed: 1, difficulty: 'cardinal', category: 'single-input' })
+  const exercise = generateExercise({
+    seed: 1,
+    difficulty: 'cardinal',
+    category: 'single-input',
+  })
 
   it('ignores drift below the deadzone and returns null if no intentional input ever arrives', () => {
     const samples: TimedInput[] = [
@@ -17,8 +21,16 @@ describe('validateAttempt', () => {
   it('records the first sample past the deadzone as the first intentional input', () => {
     const samples: TimedInput[] = [
       { x: 0.02, y: 0, atMs: 0 },
-      { x: exercise.expectedInput.x, y: exercise.expectedInput.y, atMs: 120 },
-      { x: exercise.expectedInput.x, y: exercise.expectedInput.y, atMs: 136 },
+      {
+        x: exercise.expectedInput.x,
+        y: exercise.expectedInput.y,
+        atMs: 120,
+      },
+      {
+        x: exercise.expectedInput.x,
+        y: exercise.expectedInput.y,
+        atMs: 136,
+      },
     ]
     const result = validateAttempt(exercise, samples, 'session-1')
     expect(result).not.toBeNull()
@@ -31,8 +43,16 @@ describe('validateAttempt', () => {
   it('flags an attempt outside the angular tolerance', () => {
     // Expected input is a cardinal direction; push the opposite stick direction instead.
     const samples: TimedInput[] = [
-      { x: -exercise.expectedInput.x, y: -exercise.expectedInput.y, atMs: 50 },
-      { x: -exercise.expectedInput.x, y: -exercise.expectedInput.y, atMs: 66 },
+      {
+        x: -exercise.expectedInput.x,
+        y: -exercise.expectedInput.y,
+        atMs: 50,
+      },
+      {
+        x: -exercise.expectedInput.x,
+        y: -exercise.expectedInput.y,
+        atMs: 66,
+      },
     ]
     const result = validateAttempt(exercise, samples, 'session-1')
     expect(result?.withinTolerance).toBe(false)

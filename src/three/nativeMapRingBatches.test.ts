@@ -8,8 +8,14 @@ const map = validateNativeMapDefinition(lavaRings)
 
 function ring(id: string, x: number, radius = 300): RingComponent {
   return {
-    id, type: 'ring', majorRadius: radius, minorRadius: 40,
-    transform: { position: [x, 0, 100], rotation: [0, 0, 0, 1] },
+    id,
+    type: 'ring',
+    majorRadius: radius,
+    minorRadius: 40,
+    transform: {
+      position: [x, 0, 100],
+      rotation: [0, 0, 0, 1],
+    },
   }
 }
 
@@ -22,7 +28,9 @@ describe('buildNativeRingBatches', () => {
     expect(batches).toHaveLength(94)
     expect(new Set(instances).size).toBe(original.length)
     expect(new Set(instances)).toEqual(new Set(original))
-    expect(individualComponents).toEqual(map.components.filter((component) => component.type !== 'ring'))
+    expect(individualComponents).toEqual(
+      map.components.filter((component) => component.type !== 'ring'),
+    )
     for (const batch of batches) {
       for (const instance of batch.rings) {
         expect(instance.majorRadius).toBe(batch.rings[0]!.majorRadius)
@@ -32,14 +40,32 @@ describe('buildNativeRingBatches', () => {
   })
 
   it('separates adjacent spatial cells and even slightly different radii, and leaves moving rings alone', () => {
-    const components = [ring('a', 0), ring('b', 1), ring('negative', -1),
-      ring('next-cell', RING_CHUNK_SIZE_UU), ring('other-radius', 2, 300.0001), ring('moving', 3)]
+    const components = [
+      ring('a', 0),
+      ring('b', 1),
+      ring('negative', -1),
+      ring('next-cell', RING_CHUNK_SIZE_UU),
+      ring('other-radius', 2, 300.0001),
+      ring('moving', 3),
+    ]
     const fixture: NativeMapDefinitionV1 = {
-      ...map, components, movingObjects: [{ id: 'mover', componentId: 'moving', keyframes: [], loop: 'none' }],
+      ...map,
+      components,
+      movingObjects: [
+        {
+          id: 'mover',
+          componentId: 'moving',
+          keyframes: [],
+          loop: 'none',
+        },
+      ],
     }
     const { batches, individualComponents } = buildNativeRingBatches(fixture)
     expect(batches.map((batch) => batch.rings.map((item) => item.id))).toEqual([
-      ['a', 'b'], ['negative'], ['next-cell'], ['other-radius'],
+      ['a', 'b'],
+      ['negative'],
+      ['next-cell'],
+      ['other-radius'],
     ])
     expect(individualComponents).toEqual([components[5]])
   })

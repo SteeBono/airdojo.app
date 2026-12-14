@@ -113,11 +113,46 @@ interface TowerSpec {
 // "A small number of distant vertical pillars... subtle illuminated accents" — evenly spread (not
 // clustered) for even yaw-reference coverage all the way around, per Requirement 4.
 const TOWERS: readonly TowerSpec[] = [
-  { angleDeg: 20, radius: 700, height: 190, radiusTop: 6, color: '#4a5768', accent: '#7dd3e8' },
-  { angleDeg: 92, radius: 650, height: 150, radiusTop: 7, color: '#4a5768', accent: '#7dd3e8' },
-  { angleDeg: 164, radius: 720, height: 210, radiusTop: 5, color: '#4a5768', accent: '#7dd3e8' },
-  { angleDeg: 236, radius: 680, height: 170, radiusTop: 6, color: '#4a5768', accent: '#7dd3e8' },
-  { angleDeg: 308, radius: 700, height: 200, radiusTop: 5, color: '#4a5768', accent: '#7dd3e8' },
+  {
+    angleDeg: 20,
+    radius: 700,
+    height: 190,
+    radiusTop: 6,
+    color: '#4a5768',
+    accent: '#7dd3e8',
+  },
+  {
+    angleDeg: 92,
+    radius: 650,
+    height: 150,
+    radiusTop: 7,
+    color: '#4a5768',
+    accent: '#7dd3e8',
+  },
+  {
+    angleDeg: 164,
+    radius: 720,
+    height: 210,
+    radiusTop: 5,
+    color: '#4a5768',
+    accent: '#7dd3e8',
+  },
+  {
+    angleDeg: 236,
+    radius: 680,
+    height: 170,
+    radiusTop: 6,
+    color: '#4a5768',
+    accent: '#7dd3e8',
+  },
+  {
+    angleDeg: 308,
+    radius: 700,
+    height: 200,
+    radiusTop: 5,
+    color: '#4a5768',
+    accent: '#7dd3e8',
+  },
 ]
 
 function polarPosition(angleDeg: number, radius: number): [number, number] {

@@ -8,11 +8,19 @@ import { FRAME_PRIORITIES } from './framePriorities'
 
 export function SpatialAudioListener() {
   const owner = useRef<ReturnType<typeof spatialListenerOwnership.acquire> | null>(null)
-  const scratch = useRef({ position: new Vector3(), rotation: new Quaternion(), forward: new Vector3(), up: new Vector3() })
+  const scratch = useRef({
+    position: new Vector3(),
+    rotation: new Quaternion(),
+    forward: new Vector3(),
+    up: new Vector3(),
+  })
   useEffect(() => {
     const lease = spatialListenerOwnership.acquire()
     owner.current = lease
-    return () => { lease.release(); owner.current = null }
+    return () => {
+      lease.release()
+      owner.current = null
+    }
   }, [])
 
   useFrame(({ camera }) => {

@@ -38,7 +38,9 @@ export function FallRecoveryModal({ status, fallCount, onAction }: FallRecoveryM
     const dialog = dialogRef.current
     if (!dialog) return
     if (!dialog.open) dialog.showModal()
-    return () => { if (dialog.open) dialog.close() }
+    return () => {
+      if (dialog.open) dialog.close()
+    }
   }, [])
 
   useEffect(() => {
@@ -46,7 +48,9 @@ export function FallRecoveryModal({ status, fallCount, onAction }: FallRecoveryM
   }, [selected])
 
   const labels = [
-    status.safeCheckpointOrder === 0 ? 'Retry from start platform' : `Retry from checkpoint ${status.safeCheckpointOrder}`,
+    status.safeCheckpointOrder === 0
+      ? 'Retry from start platform'
+      : `Retry from checkpoint ${status.safeCheckpointOrder}`,
     'Restart course',
     'Continue driving',
   ]
@@ -61,12 +65,17 @@ export function FallRecoveryModal({ status, fallCount, onAction }: FallRecoveryM
       onKeyDown={(event) => {
         if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
           event.preventDefault()
-          setSelected((value) => (value + (event.key === 'ArrowUp' ? -1 : 1) + CHOICES.length) % CHOICES.length)
+          setSelected(
+            (value) =>
+              (value + (event.key === 'ArrowUp' ? -1 : 1) + CHOICES.length) % CHOICES.length,
+          )
         }
       }}
       className="pointer-events-auto fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-neutral-200 bg-white p-6 text-neutral-900 shadow-2xl backdrop:bg-black/60"
     >
-      <h2 id="rings-fall-title" className="text-center text-xl font-bold">You fell!</h2>
+      <h2 id="rings-fall-title" className="text-center text-xl font-bold">
+        You fell!
+      </h2>
       <p id="rings-fall-description" className="mt-1 text-center text-sm text-neutral-500">
         Take your time. The course is paused until you choose what to do.
       </p>
@@ -87,22 +96,23 @@ export function FallRecoveryModal({ status, fallCount, onAction }: FallRecoveryM
           <button
             key={choice}
             data-pad-primary={index === 0 ? '' : undefined}
-            ref={(element) => { buttonRefs.current[index] = element }}
+            ref={(element) => {
+              buttonRefs.current[index] = element
+            }}
             type="button"
             onFocus={() => setSelected(index)}
             onClick={() => choose(choice)}
-            className={`rounded-lg border px-3 py-3 text-sm font-medium outline-none ${selected === index
-              ? 'border-blue-600 bg-blue-600 text-white ring-2 ring-blue-300 ring-offset-2'
-              : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'}`}
+            className={`rounded-lg border px-3 py-3 text-sm font-medium outline-none ${
+              selected === index
+                ? 'border-blue-600 bg-blue-600 text-white ring-2 ring-blue-300 ring-offset-2'
+                : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'
+            }`}
           >
             <span className="flex items-center justify-center gap-2">
               {labels[index]}
 
               {controllerId && selected === index && (
-                <GamepadButtonIcon
-                  controllerId={controllerId}
-                  button="south"
-                />
+                <GamepadButtonIcon controllerId={controllerId} button="south" />
               )}
             </span>
           </button>
@@ -125,7 +135,9 @@ export function FallRecoveryModal({ status, fallCount, onAction }: FallRecoveryM
           <span>↑ ↓ to select · Enter to confirm</span>
         )}
       </p>
-      <p className="mt-2 text-center text-xs text-neutral-500">Retry keeps your time but returns to the last unlocked platform.</p>
+      <p className="mt-2 text-center text-xs text-neutral-500">
+        Retry keeps your time but returns to the last unlocked platform.
+      </p>
     </dialog>
   )
 }

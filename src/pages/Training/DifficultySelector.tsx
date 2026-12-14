@@ -5,7 +5,10 @@ interface DifficultySelectorProps {
   onChange: (value: DifficultyLevel) => void
 }
 
-const OPTIONS: { value: DifficultyLevel; label: string }[] = [
+const OPTIONS: {
+  value: DifficultyLevel
+  label: string
+}[] = [
   { value: 'cardinal', label: 'Cardinal' },
   { value: 'diagonal', label: 'Diagonal' },
   { value: 'arbitrary', label: 'Arbitrary' },

@@ -22,12 +22,7 @@
   "staticGeometry": [
     {
       "type": "triangleMesh",
-      "verts": [
-        -600, -600, 0,
-        600, -600, 0,
-        600, 600, 0,
-        -600, 600, 0
-      ],
+      "verts": [-600, -600, 0, 600, -600, 0, 600, 600, 0, -600, 600, 0],
       "indices": [0, 1, 2, 0, 2, 3],
       "pos": [25000, 0, 500],
       "rotForward": [1, 0, 0],
@@ -38,6 +33,16 @@
     }
   ],
   "controlSequence": [
-    { "fromTick": 0, "throttle": 0, "steer": 0, "pitch": 0, "yaw": 0, "roll": 0, "jump": false, "boost": false, "handbrake": false }
+    {
+      "fromTick": 0,
+      "throttle": 0,
+      "steer": 0,
+      "pitch": 0,
+      "yaw": 0,
+      "roll": 0,
+      "jump": false,
+      "boost": false,
+      "handbrake": false
+    }
   ]
 }

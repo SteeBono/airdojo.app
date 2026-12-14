@@ -15,7 +15,10 @@ export const AIR_ROLL_SUSPENDED_HEIGHT = 2.5
  * harness to exercise the component itself. Matches `CameraRig`'s 'rear' preset framing (same
  * horizontal distance/elevation offset Air Roll Training has always used), just re-centered on the
  * vehicle's suspended height. */
-export function getAirRollCameraPose(): { position: Vector3Tuple; lookAt: Vector3Tuple } {
+export function getAirRollCameraPose(): {
+  position: Vector3Tuple
+  lookAt: Vector3Tuple
+} {
   return {
     position: [0, AIR_ROLL_SUSPENDED_HEIGHT + 1.4, 8],
     lookAt: [0, AIR_ROLL_SUSPENDED_HEIGHT, 0],

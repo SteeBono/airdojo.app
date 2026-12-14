@@ -41,7 +41,11 @@ const { position: spawnScenePos } = spawnPointToThree(spawn)
 describe('EXPERIMENT: ball settle/geometry interaction', () => {
   it("baseline: a ball enabled BEFORE geometry registration (recreate()'s safe ordering), resting on that custom geometry, stays stable with no settling involved", async () => {
     const world = new PhysicsWorldController()
-    world.recreate({ tickRate: 120, nativeMap: map, ballEnabled: true })
+    world.recreate({
+      tickRate: 120,
+      nativeMap: map,
+      ballEnabled: true,
+    })
     await waitForReady(world)
     const engine = world.getEngine()!
     const radius = engine.getBallRadius()
@@ -79,7 +83,11 @@ describe('EXPERIMENT: ball settle/geometry interaction', () => {
 
   it('settle interaction: a vehicle settling (settleTicks) with an already-enabled ball resting on the SAME custom geometry — does the restore cycle destabilize it?', async () => {
     const world = new PhysicsWorldController()
-    world.recreate({ tickRate: 120, nativeMap: map, ballEnabled: true })
+    world.recreate({
+      tickRate: 120,
+      nativeMap: map,
+      ballEnabled: true,
+    })
     await waitForReady(world)
     const engine = world.getEngine()!
     const radius = engine.getBallRadius()
@@ -162,7 +170,11 @@ describe('EXPERIMENT: ball settle/geometry interaction', () => {
 
   it('respawn-settle interaction: a vehicle RESPAWN with settleTicks while the ball rests on the same custom geometry', async () => {
     const world = new PhysicsWorldController()
-    world.recreate({ tickRate: 120, nativeMap: map, ballEnabled: true })
+    world.recreate({
+      tickRate: 120,
+      nativeMap: map,
+      ballEnabled: true,
+    })
     await waitForReady(world)
     const engine = world.getEngine()!
     const radius = engine.getBallRadius()
@@ -177,7 +189,10 @@ describe('EXPERIMENT: ball settle/geometry interaction', () => {
       running: true,
       dodgeDeadzone: 0.5,
       respawnRequest: 0,
-      respawnSpec: { ...spawnPointToThree(farSpawn), boostAmount: 100 },
+      respawnSpec: {
+        ...spawnPointToThree(farSpawn),
+        boostAmount: 100,
+      },
     }
     vehicle.setFrameOptions(baseOptions)
     world.tickFrame(0, true, 1, false)
@@ -274,7 +289,11 @@ describe('EXPERIMENT: ball settle/geometry interaction', () => {
 
   it('realistic-timing interaction: the ball is still FALLING (never yet touched the geometry) at the exact moment a vehicle settles — first contact is established AFTER the disable/restore cycle, not before', async () => {
     const world = new PhysicsWorldController()
-    world.recreate({ tickRate: 120, nativeMap: map, ballEnabled: true })
+    world.recreate({
+      tickRate: 120,
+      nativeMap: map,
+      ballEnabled: true,
+    })
     await waitForReady(world)
     const engine = world.getEngine()!
     const radius = engine.getBallRadius()

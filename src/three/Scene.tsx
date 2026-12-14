@@ -55,7 +55,9 @@ export function Scene({ cameraPreset = 'rear', children, indoor = false }: Scene
       gl={{ antialias: antialiasing }}
     >
       {}
-      {!indoor && showDecorations && <fogExp2 attach="fog" args={[DEFAULT_SKY_COLORS.horizon, 0.0012]} />}
+      {!indoor && showDecorations && (
+        <fogExp2 attach="fog" args={[DEFAULT_SKY_COLORS.horizon, 0.0012]} />
+      )}
       {!indoor && <SkyDome />}
       {indoor && <color attach="background" args={['#111827']} />}
       {/* Hemisphere sky/ground tints matched to the new sky/floor palette (was flat white sky over a
