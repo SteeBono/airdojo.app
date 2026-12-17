@@ -1,0 +1,141 @@
+/* Gameplay UI: shared menu tokens without applying a background to the Canvas. */
+.game-practice,
+.game-training-card,
+.game-settings {
+  --game-bg: #080e19;
+  --game-surface: #111e30;
+  --game-border: #293d54;
+  --game-text: #edf5ff;
+  --game-muted: #a4b5cb;
+  --game-accent: #38bdf8;
+  --game-warm: #fb923c;
+  color: var(--game-text);
+  color-scheme: dark;
+}
+.game-pause-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: auto;
+  background: linear-gradient(105deg, #07101bea 0%, #07101bbf 55%, #07101b99 100%);
+}
+.game-pause-content {
+  position: absolute;
+  inset: 0 0 3rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 440px);
+  gap: clamp(1rem, 5vw, 5rem);
+  padding: clamp(1rem, 4vw, 3.5rem);
+  max-width: 1440px;
+  margin: auto;
+  min-height: 0;
+}
+.game-pause-main {
+  align-self: center;
+  max-height: 100%;
+  overflow: auto;
+  min-width: 0;
+  padding: 4px;
+}
+.game-pause-main .game-screen-title {
+  font-size: clamp(2.3rem, 5vw, 5.4rem);
+  margin: 0.7rem 0 1.5rem;
+}
+.game-pause-actions {
+  display: grid;
+  gap: 0.55rem;
+  max-width: 36rem;
+  padding: 3px;
+}
+.game-pause-actions .game-choice {
+  min-height: 3.25rem;
+}
+.game-pause-actions .game-choice strong {
+  font-size: clamp(1rem, 1.7vw, 1.4rem);
+}
+.game-pause-resume:not(:disabled) {
+  background: #38bdf8;
+  border-color: #a1e6ff;
+  color: #071525;
+}
+.game-pause-actions .game-choice:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.game-pause-note {
+  font-size: 0.78rem;
+  margin: 1rem 0;
+  color: var(--game-muted);
+}
+.game-pause-options {
+  align-self: stretch;
+  min-height: 0;
+  overflow: auto;
+  padding: 1.1rem;
+  background: #0a1421ed;
+  border: 1px solid var(--game-border);
+  scrollbar-color: #38516c transparent;
+}
+.game-pause-panel-title {
+  font-size: 1.4rem;
+  font-style: italic;
+  font-weight: 850;
+  text-transform: uppercase;
+  margin: 0.4rem 0 1rem;
+}
+.game-settings {
+  position: absolute;
+  inset: 3.5rem 0 3rem;
+  pointer-events: auto;
+  padding: clamp(1.2rem, 4vw, 3.5rem);
+  display: grid;
+  justify-items: center;
+  min-height: 0;
+}
+.game-settings-overlay {
+  inset: 0 0 3rem;
+  padding: clamp(0.7rem, 3vw, 2.5rem);
+}
+.game-settings-content {
+  width: min(100%, 1080px);
+  min-height: 0;
+  overflow: auto;
+  /* Keep space for the keyboard and gamepad focus outline. */
+  padding: 4px;
+  scrollbar-color: #38516c transparent;
+}
+/* Only the in-game settings need a panel over the 3D scene. */
+.game-settings-overlay .game-settings-content {
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid var(--game-border);
+  background: #0a1421f5;
+}
+.game-settings-content > .flex:first-child {
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.game-settings-content > .flex:first-child .game-choice {
+  width: auto;
+}
+.game-settings-tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+  gap: 0.4rem;
+  margin-top: 1.4rem;
+}
+.game-settings-tabs .game-choice {
+  justify-content: center;
+  font-size: 0.85rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 0.7rem 0.5rem;
+}
+.game-settings input[type='range'],
+.game-dark-controls input[type='checkbox'] {
+  accent-color: #38bdf8;
+}
+.game-training-card {
+  background: #0a1421e8;
+  border: 1px solid #38516c;
+  box-shadow: 0 5px 20px #080e1940;
+}

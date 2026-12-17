@@ -25,3 +25,7 @@ export const CURATED_COURSES: readonly CuratedCourse[] = [
   { map: validateNativeMapDefinition(precisionNightmare), difficulty: 'Expert' },
   { map: validateNativeMapDefinition(lavaRings), difficulty: 'Beginner' },
 ]
+
+export function findCuratedCourse(id: string | null): CuratedCourse | undefined {
+  return CURATED_COURSES.find(({ map }) => map.metadata.id === id)
+}

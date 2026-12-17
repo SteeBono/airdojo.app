@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './ui/theme/game-menu.css';
 
 :root {
   color-scheme: light;
@@ -28,4 +29,10 @@ html[data-gamepad-navigation] :is(button, a, input, select, textarea, [data-pad-
   outline-offset: 3px;
   box-shadow: 0 0 0 2px #172554 !important;
   scroll-margin: 12px;
+}
+
+/* Pointer Lock can be denied; hide the cursor only while gameplay owns input. */
+.airdojo-gameplay-focus,
+.airdojo-gameplay-focus * {
+  cursor: none !important;
 }

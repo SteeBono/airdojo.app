@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { WheelLandingTracker, activeSpeedFx, type LandingSample } from './vehicleFxState'
-import { markerSample } from '../arena/arenaBallMarker'
+import {
+  WheelLandingTracker,
+  activeSpeedFx,
+  VEHICLE_FX,
+  type LandingSample,
+} from './vehicleFxState'
+import { ARENA_BALL_MARKER, markerSample } from '../arena/arenaBallMarker'
 const base: LandingSample = {
   position: [0, 0.367, 0],
   orientation: { quaternion: [0, 0, 0, 1] },
@@ -16,6 +21,9 @@ function air(t: WheelLandingTracker, epoch = 1) {
   for (let i = 0; i < 10; i++) t.sample(base, epoch)
 }
 describe('V3.5 marker and vehicle FX state', () => {
+  it('uses a six-digit RGB trail color for Three.js materials', () => {
+    expect(VEHICLE_FX.trailColor).toBe('#e6e6e6')
+  })
   it('keeps the native supersonic flag authoritative and gates pause/readiness', () => {
     expect(activeSpeedFx(true, true, true)).toBe(true)
     expect(activeSpeedFx(true, true, false)).toBe(false)
@@ -29,7 +37,9 @@ describe('V3.5 marker and vehicle FX state', () => {
     expect(markerSample([0, 2, 0], 2, NaN)).toBe(null)
   })
   it('uses height relative to the local bank and clamps high balls', () => {
-    expect(markerSample([0, 6, 0], 2, 3)?.inner).toBeCloseTo(1 - 1 / 15)
+    expect(markerSample([0, 6, 0], 2, 3)?.inner).toBeCloseTo(
+      1 - (1 - ARENA_BALL_MARKER.groundToleranceScene) / 15,
+    )
     expect(markerSample([0, 200, 0], 2, 0)?.inner).toBe(0.1)
   })
   it('emits four separate wheel events, then none for persistent contact', () => {

@@ -6,6 +6,11 @@ export const ARENA_BALL_MARKER = {
   maxHeightScene: 15,
   minInnerScale: 0.1,
   minUpNormal: 0.015,
+  ringInnerRadius: 1.08,
+  ringOuterRadius: 1.18,
+  // RocketSim rests the ball at 93.15 UU, above its 91.25 UU collision radius.
+  // Allow the small contact margin (about 0.041 scene units).
+  groundToleranceScene: 0.06,
 } as const
 
 export function injectArenaBallMarker(vertexShader: string, fragmentShader: string) {
@@ -48,8 +53,8 @@ export function injectArenaBallMarker(vertexShader: string, fragmentShader: stri
     float adMarkerUp=abs(adMarkerFace.y)/max(length(adMarkerFace),1e-12);
     float adMarkerD=length(adMarkerWorld.xz-adMarkerCenter.xz)/max(adMarkerRadius,0.0001);
     float adMarkerAA=clamp(fwidth(adMarkerD)*0.7,0.001,0.045);
-    float adMarkerOuter=adMarkerBand(adMarkerD,1.08,1.18,adMarkerAA);
-    float adMarkerInner=adMarkerBand(adMarkerD,0.85*adMarkerInnerScale,0.95*adMarkerInnerScale,adMarkerAA);
+    float adMarkerOuter=adMarkerBand(adMarkerD,${ARENA_BALL_MARKER.ringInnerRadius},${ARENA_BALL_MARKER.ringOuterRadius},adMarkerAA);
+    float adMarkerInner=adMarkerBand(adMarkerD,${ARENA_BALL_MARKER.ringInnerRadius}*adMarkerInnerScale,${ARENA_BALL_MARKER.ringOuterRadius}*adMarkerInnerScale,adMarkerAA);
     float adMarkerMask=adMarkerEnabled*adMarkerOpacity*max(adMarkerOuter,adMarkerInner)
       *step(adMarkerMinUp,adMarkerUp)*step(adMarkerWorld.y,adMarkerTop);
     gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(1.0),adMarkerMask);
@@ -72,7 +77,9 @@ export function markerSample(position: readonly number[], radius: number, bankY:
   return {
     inner: Math.max(
       ARENA_BALL_MARKER.minInnerScale,
-      1 - Math.max(0, position[1]! - bankY - radius) / ARENA_BALL_MARKER.maxHeightScene,
+      1 -
+        Math.max(0, position[1]! - bankY - radius - ARENA_BALL_MARKER.groundToleranceScene) /
+          ARENA_BALL_MARKER.maxHeightScene,
     ),
   }
 }

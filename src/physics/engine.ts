@@ -1,4 +1,5 @@
 // Expose the native bridge through a typed facade using scene-space transforms.
+import { getBenchmarkProbe } from '@/diagnostics/benchmarkProbe'
 import { registerArenaCollision } from './arenaCollision'
 export { ARENA_WORLD_BOUNDS } from './arenaCollision'
 import type { NativeMapDefinitionV1 } from '@/maps/types'
@@ -159,7 +160,7 @@ export async function createPhysicsEngine(
   tickRate = 120,
   worldBounds?: PhysicsWorldBounds,
 ): Promise<PhysicsEngine> {
-  if (tickRate < 15 || tickRate > 120) {
+  if (!Number.isFinite(tickRate) || tickRate < 15 || tickRate > 120) {
     throw new Error(
       `tickRate must be in [15, 120] (RocketSim's own supported range), got ${tickRate}`,
     )
@@ -168,33 +169,42 @@ export async function createPhysicsEngine(
   const handle: RocketSimWorldHandle = await createPhysicsWorld(tickRate, worldBounds)
   const { module, world } = handle
 
-  // Defensive cross-check: the telemetry buffer layout is a fragile contract
-  // between two independently-built artifacts (the C++ bridge and this TS
-  // module). If a future WASM rebuild changes the per-car float count
-  // without updating TELEMETRY_FLOATS_PER_CAR here, fail loudly immediately
-  // rather than silently reading garbage out of the buffer.
-  const actualFloatsPerCar = world.getTelemetryFloatsPerCar()
-  if (actualFloatsPerCar !== TELEMETRY_FLOATS_PER_CAR) {
-    throw new Error(
-      `Telemetry layout mismatch: WASM module reports ${actualFloatsPerCar} floats/car, ` +
-        `TypeScript expects ${TELEMETRY_FLOATS_PER_CAR} (telemetry.ts). Rebuild one side to match the other.`,
-    )
-  }
-
-  if (typeof world.getBallTelemetryFloatCount === 'function') {
-    const actualBallFloats = world.getBallTelemetryFloatCount()
-    if (actualBallFloats !== BALL_TELEMETRY_FLOATS) {
+  let boostPads: BoostPadEngine | undefined
+  try {
+    // Defensive cross-check: the telemetry buffer layout is a fragile contract
+    // between two independently-built artifacts (the C++ bridge and this TS
+    // module). If a future WASM rebuild changes the per-car float count
+    // without updating TELEMETRY_FLOATS_PER_CAR here, fail loudly immediately
+    // rather than silently reading garbage out of the buffer.
+    const actualFloatsPerCar = world.getTelemetryFloatsPerCar()
+    if (actualFloatsPerCar !== TELEMETRY_FLOATS_PER_CAR) {
       throw new Error(
-        `Ball telemetry layout mismatch: WASM module reports ${actualBallFloats} floats, ` +
-          `TypeScript expects ${BALL_TELEMETRY_FLOATS} (ballTelemetry.ts). Rebuild one side to match the other.`,
+        `Telemetry layout mismatch: WASM module reports ${actualFloatsPerCar} floats/car, ` +
+          `TypeScript expects ${TELEMETRY_FLOATS_PER_CAR} (telemetry.ts). Rebuild one side to match the other.`,
       )
     }
+
+    if (typeof world.getBallTelemetryFloatCount === 'function') {
+      const actualBallFloats = world.getBallTelemetryFloatCount()
+      if (actualBallFloats !== BALL_TELEMETRY_FLOATS) {
+        throw new Error(
+          `Ball telemetry layout mismatch: WASM module reports ${actualBallFloats} floats, ` +
+            `TypeScript expects ${BALL_TELEMETRY_FLOATS} (ballTelemetry.ts). Rebuild one side to match the other.`,
+        )
+      }
+    }
+    boostPads = createBoostPadEngine(world)
+  } catch (error) {
+    // The native world has already been allocated. Do not leak it if validation fails.
+    world.delete()
+    throw error
   }
 
   const activeCarIds = new Set<number>()
+  let disposed = false
 
   return {
-    boostPads: createBoostPadEngine(world),
+    boostPads,
     spawnCarOctane() {
       const carId = world.spawnCarOctane()
       activeCarIds.add(carId)
@@ -274,7 +284,10 @@ export async function createPhysicsEngine(
       )
     },
     step(ticks = 1) {
+      const sample = getBenchmarkProbe()?.onNativeStep
+      const started = sample ? performance.now() : 0
       world.step(ticks)
+      sample?.(performance.now() - started, ticks)
     },
     setCarDodgeDeadzone(carId, value) {
       if (typeof world.setCarDodgeDeadzone !== 'function') {
@@ -471,6 +484,8 @@ export async function createPhysicsEngine(
       return world.getBallRadius() * UU_TO_SCENE
     },
     dispose() {
+      if (disposed) return
+      disposed = true
       activeCarIds.clear()
       world.delete()
     },

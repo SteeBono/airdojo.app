@@ -4,6 +4,7 @@ coverage/
 playwright-report/
 test-results/
 public/
+assets-src/
 src/physics/wasm/
 src/physics/__fixtures__/
 src/physics/__scenarios__/

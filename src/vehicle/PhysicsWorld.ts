@@ -112,5 +112,8 @@ export function usePhysicsWorld(config: WorldConfig): PhysicsWorldHandle {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [config.tickRate, config.bounds, config.nativeMap, config.ballEnabled, config.arenaGeometry])
 
+  // Async creation cannot throw into a React error boundary directly. Re-throw on render so
+  // the existing Canvas/router recovery path can display the failure instead of an endless load.
+  if (controller.initializationError) throw controller.initializationError
   return controller
 }

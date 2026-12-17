@@ -1,17 +1,6 @@
 import { sharedAudioBufferCache } from './AudioBufferCache'
 import type { EngineInput } from './VirtualTransmission'
-
-export const WIND_SETTINGS = {
-  path: '/audio/environment/wind-loop.wav',
-  volume: 0.8,
-  minSpeedKmh: 2,
-  maxSpeedKmh: 65,
-  minPlaybackRate: 0.8,
-  maxPlaybackRate: 1.3,
-  boostVolumeMultiplier: 0.35,
-  fadeInMs: 200,
-  fadeOutMs: 150,
-} as const
+import { WIND_SETTINGS } from './windAudioSettings'
 
 const clamp01 = (v: number) => (Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0)
 

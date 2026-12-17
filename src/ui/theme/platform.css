@@ -1,0 +1,70 @@
+/* Platform controls share the menu's native button and focus styles. */
+.game-platform-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+}
+.game-platform-action {
+  min-width: 0;
+  pointer-events: auto;
+}
+.game-platform-action .game-button {
+  gap: 0.45rem;
+  white-space: normal;
+}
+.game-platform-actions .game-button {
+  font-size: 0.75rem;
+  min-height: 2.4rem;
+}
+.game-platform-message {
+  max-width: 26rem;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: #b9c8db;
+}
+.game-platform-update {
+  display: grid;
+  gap: 0.35rem;
+}
+.game-menu-header .game-platform-action {
+  position: relative;
+}
+.game-menu-header .game-platform-action .game-platform-message {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  width: min(18rem, 75vw);
+  padding: 0.5rem;
+  background: #111e30;
+  border: 1px solid #293d54;
+}
+:root:fullscreen {
+  background: #080e19;
+}
+
+.game-platform-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(28rem, calc(100% - 2rem));
+  max-height: 85vh;
+  padding: 1.5rem;
+  border: 1px solid #38516c;
+  background: #101d2b;
+  color: #edf5ff;
+}
+.game-platform-dialog[open] {
+  display: grid;
+  gap: 0.85rem;
+}
+.game-platform-dialog::backdrop {
+  background: #080e19db;
+}
+.game-platform-dialog h2 {
+  font-size: 1.65rem;
+  font-weight: 850;
+  font-style: italic;
+  text-transform: uppercase;
+}

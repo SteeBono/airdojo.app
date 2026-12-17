@@ -15,7 +15,12 @@ export function createThrottledPublisher(): ThrottledPublisher {
 
   return {
     shouldPublish(nowMs: number, intervalMs: number, forceImmediate: boolean): boolean {
-      const due = forceImmediate || lastPublishMs === null || nowMs - lastPublishMs >= intervalMs
+      // R3F may reset its elapsed clock when the frame loop resumes after graphics preparation.
+      const due =
+        forceImmediate ||
+        lastPublishMs === null ||
+        nowMs < lastPublishMs ||
+        nowMs - lastPublishMs >= intervalMs
       if (due) lastPublishMs = nowMs
       return due
     },

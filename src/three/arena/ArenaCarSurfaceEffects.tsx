@@ -19,6 +19,8 @@ export function ArenaCarSurfaceEffects({
   running: boolean
 }) {
   const audio = useImpactAudio()
+  // A new native world must start with an empty impact tracker.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const tracker = useMemo(() => new CarSurfaceImpactTracker(true), [world.generation]),
     meshes = useRef<Array<Mesh | null>>([])
   const pool = useMemo(
@@ -27,6 +29,8 @@ export function ArenaCarSurfaceEffects({
       normal: new Vector3(),
       rings: Array.from({ length: FX.capacity }, () => ({ age: Infinity, strength: 0 })),
     }),
+    // Reset the effect pool together with its tracker.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [tracker],
   )
   useEffect(() => {

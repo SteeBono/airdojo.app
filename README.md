@@ -25,7 +25,8 @@ AirDojo is designed to work across modern browsers and target 60 FPS even on ord
 | Learn    | Orientation, control concepts and visual explanations.                                                                            |
 | Practice | Air roll, spatial movement, dodge direction, half flips, speed flips, diagonal flips, kickoff, arena free play and rings courses. |
 | Progress | Training results and local progress.                                                                                              |
-| Settings | Controller bindings, camera, vehicle appearance, audio and simulation options.                                                    |
+| Settings | Controller bindings, camera, video, audio and simulation options.                                                                 |
+| Garage   | Vehicle models, skins, visual preview and test drive.                                                                             |
 | Dev      | Multi-vehicle playground and runtime diagnostics.                                                                                 |
 
 A controller is recommended. Compatible mobile and tablet browsers can run the WebAssembly simulation, but mobile controls and layout are not fully optimized.
@@ -38,7 +39,13 @@ AirDojo is an active work in progress. Some mechanics and camera behaviour may d
 
 Arena Free Play includes a procedural stadium with curved banks, goals, boost pads and independent render materials. Ball Cam and Car Cam use empirical camera models informed by local reference telemetry and playtesting. Ball impacts, vehicle-surface contacts and movement feedback have dedicated visual and audio effects. The simulation remains powered by RocketSim.
 
-New installations use radial stick response, analogue throttle/brake, antialiasing, physics interpolation and Enhanced environment quality. Existing valid saved preferences remain intact. Axial stick response is also available.
+New installations use radial stick response, analogue throttle/brake, antialiasing, physics interpolation and Enhanced environment quality. The FPS limit defaults to Unlimited, render resolution to Auto, and the performance HUD is enabled. Ultra-light and adaptive resolution are opt-in. Existing valid saved preferences remain intact; axial stick response is also available.
+
+### Performance and offline play
+
+The December 2026 stabilization benchmark completed all five dynamic Free Play profiles on an Intel Core i7-1355U with integrated Iris Xe graphics (Edge, 1280 × 720). Enhanced and Ultra-light averaged 59.95 and 59.99 FPS respectively at 100% render resolution, while the simulation sustained approximately 120 ticks/s. Ultra-light reduced measured GPU rendering time by 38.4% in the instrumented profiles. These are local benchmark observations, not minimum hardware requirements or guaranteed FPS.
+
+The production build downloads a versioned asset pack and caches the application for offline use after successful preparation. Browser storage may be evicted; initial preparation requires connectivity. See [asset pack](docs/assets/asset-pack.md), [benchmark results](docs/performance-benchmark-phase2.md#validation-results) and [resource lifecycle investigation](docs/memory-leak-investigation.md#validation-results).
 
 See [telemetry and empirical development](docs/telemetry.md) for capture scripts, comparison methodology and known limitations.
 
@@ -57,7 +64,7 @@ The world owns the fixed 120 Hz simulation clock and advances the shared RocketS
 - **Rendering:** React Three Fiber and Three.js for vehicle models, camera, maps and visual effects.
 - **Audio:** independent per-vehicle audio managers, spatial audio and separate music playback.
 
-See the [architecture guide](docs/architecture.md) for the frame loop, coordinate conversions and runtime details.
+See the [architecture guide](docs/architecture.md) for the frame loop, coordinate conversions and runtime details, and [Game UI](docs/game-menu.md) for the DOM menu architecture.
 
 ## Getting started
 
@@ -67,10 +74,11 @@ Install Git and a current Node.js LTS release (Node 24 recommended) with npm. Cl
 git clone https://github.com/SteeBono/airdojo.app.git
 cd airdojo.app
 npm ci
+npm run assets:migrate # Only needed for workspaces with the old public asset layout
 npm run dev
 ```
 
-Open the URL printed by Vite. The repository includes the compiled WASM module, so normal frontend development does not require Docker or a C++ compiler. See [asset setup](docs/assets/README.md) for audio files that are not distributed with the source.
+Open the URL printed by Vite. The repository includes the compiled WASM module, so normal frontend development does not require Docker or a C++ compiler. Runtime media is served from `assets-src/` in development and packed by the production build. See [asset setup](docs/assets/README.md) for required assets and optional licensed audio files that are not distributed with the source.
 
 ## Build and test
 
@@ -78,7 +86,11 @@ Open the URL printed by Vite. The repository includes the compiled WASM module, 
 npm run build       # TypeScript and production bundle in dist/
 npm run preview     # Preview the production bundle locally
 npm run lint
+npm run check:ui
 npm run test:run
+npm run test:offline # Service Worker regression tests (Node)
+npm run test:assets  # Asset pack format, migration, dev server and loading tests (Node)
+npm run check        # UI architecture, lint, Vitest, offline/asset tests and build
 npm run format:check
 ```
 
@@ -102,6 +114,7 @@ See the [physics build guide](docs/physics.md) for the pinned upstream revision,
 | Directory                                                                 | Responsibility                                         |
 | ------------------------------------------------------------------------- | ------------------------------------------------------ |
 | [`src/pages/`](src/pages)                                                 | Application pages and practice modes                   |
+| [`src/ui/`](src/ui)                                                       | Shared DOM UI, navigation, settings and theme          |
 | [`src/vehicle/`](src/vehicle/README.md)                                   | Physics world, vehicle lifecycle and runtime telemetry |
 | [`src/physics/`](src/physics/README.md)                                   | WASM bridge, coordinates, gameplay physics and tests   |
 | [`src/three/`](src/three/README.md)                                       | Rendering, camera, models and effects                  |
@@ -111,7 +124,8 @@ See the [physics build guide](docs/physics.md) for the pinned upstream revision,
 | [`src/audio/`](src/audio/README.md)                                       | Engine, boost, movement and music playback             |
 | [`src/state/`](src/state)                                                 | Settings and UI state                                  |
 | [`src/analytics/`](src/analytics) / [`src/persistence/`](src/persistence) | Progress and local data storage                        |
-| [`public/`](public)                                                       | Runtime assets                                         |
+| [`assets-src/`](assets-src)                                               | Source media and runtime asset pack inputs             |
+| [`public/`](public)                                                       | Favicon, PWA icons and manifest                        |
 | [`scripts/`](scripts)                                                     | Native build and development tooling                   |
 
 ## Contributing

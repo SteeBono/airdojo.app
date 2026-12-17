@@ -1,9 +1,10 @@
+import { combineInput } from '@/input/combinedInput'
 import type { GamepadSnapshot } from './gamepad'
 import { useGamepad } from './gamepad'
 import { useKeyboardFallback } from './keyboardFallback'
 import type { Bindings } from './bindings'
 import { DEFAULT_BINDINGS } from './bindings'
-import { DEFAULT_DEADZONE } from '@/engine/conventions'
+import { DEFAULT_DEADZONE } from '@/constants/inputDefaults'
 
 export function useInputSource(
   bindings: Bindings = DEFAULT_BINDINGS,
@@ -11,5 +12,5 @@ export function useInputSource(
 ): GamepadSnapshot {
   const gamepad = useGamepad(bindings, deadzone)
   const keyboard = useKeyboardFallback(bindings)
-  return gamepad.connected ? gamepad : keyboard
+  return combineInput(gamepad, keyboard)
 }

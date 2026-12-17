@@ -1,18 +1,25 @@
+import { resolveAssetUrl } from '@/assets/assetResolver'
 import { SpatialAudioListener } from './SpatialAudioListener'
 import type { ReactNode } from 'react'
-import { Canvas } from '@react-three/fiber'
+import { GameCanvas } from './GameCanvas'
 import { useSettingsStore } from '@/state/settingsStore'
 import { CameraRig, type CameraPreset } from './CameraRig'
 import { SkyDome, DEFAULT_SKY_COLORS } from './SkyDome'
 import { DistantLandmarks } from './DistantLandmarks'
 import { ReflectiveFloor } from './ReflectiveFloor'
 import { Environment } from '@react-three/drei'
+import { ScenePreparationContext, type ScenePreparationRequest } from './scenePreparationContext'
 
 interface SceneProps {
   cameraPreset?: CameraPreset
   children?: ReactNode
   /** Indoor arena owns its floor and walls. */
   indoor?: boolean
+  preparation?: ScenePreparationRequest
+  preparing?: boolean
+  /** Undefined for non-gameplay scenes; false while gameplay is paused. */
+  adaptiveActive?: boolean
+  onContextLossChange?: (lost: boolean) => void
 }
 
 /**
@@ -27,24 +34,28 @@ interface SceneProps {
  */
 const FAR_CLIP_SCENE_UNITS = 3000
 
-export function Scene({ cameraPreset = 'rear', children, indoor = false }: SceneProps) {
+export function Scene({
+  cameraPreset = 'rear',
+  children,
+  indoor = false,
+  preparation,
+  preparing = false,
+  adaptiveActive,
+  onContextLossChange,
+}: SceneProps) {
   const environmentQuality = useSettingsStore((s) => s.environmentQuality)
-  const showDecorations = environmentQuality !== 'minimal'
-  const showShadows = environmentQuality === 'enhanced'
-  // Read once, at mount: `antialias` is a WebGL context CREATION attribute (physically cannot change
-  // on an already-created context). `<Canvas>` only builds its `WebGLRenderer` once, on mount, so a
-  // settings change made while this Scene is already mounted is picked up the next time a `<Scene>`
-  // mounts (every production route that renders one is its own React Router route — navigating to
-  // Settings and back already fully unmounts/remounts it) rather than tearing down a live renderer
-  // mid-session.
-  const antialiasing = useSettingsStore((s) => s.antialiasing)
-
+  const ultraLight = useSettingsStore((s) => s.videoSettings.ultraLight)
+  const showDecorations = !ultraLight && environmentQuality !== 'minimal'
+  const showShadows = !ultraLight && environmentQuality === 'enhanced'
   const dpr: number | [number, number] =
     environmentQuality === 'minimal' ? 1 : environmentQuality === 'standard' ? [1, 1.25] : [1, 2]
 
   return (
-    <Canvas
+    <GameCanvas
       shadows={showShadows}
+      onContextLossChange={onContextLossChange}
+      adaptiveActive={adaptiveActive === undefined ? undefined : adaptiveActive && !preparing}
+      frameloop={preparing ? 'never' : 'always'}
       camera={{
         position: [0, 1.4, 8],
         fov: 50,
@@ -52,9 +63,7 @@ export function Scene({ cameraPreset = 'rear', children, indoor = false }: Scene
         far: FAR_CLIP_SCENE_UNITS,
       }}
       dpr={dpr}
-      gl={{ antialias: antialiasing }}
     >
-      {}
       {!indoor && showDecorations && (
         <fogExp2 attach="fog" args={[DEFAULT_SKY_COLORS.horizon, 0.0012]} />
       )}
@@ -65,7 +74,11 @@ export function Scene({ cameraPreset = 'rear', children, indoor = false }: Scene
           and bouncing off the same dark floor beneath them. */}
 
       {showDecorations && (
-        <Environment preset="studio" background={false} environmentIntensity={0.4} />
+        <Environment
+          files={resolveAssetUrl('/environment/studio_small_03_1k.hdr')}
+          background={false}
+          environmentIntensity={0.4}
+        />
       )}
 
       <ambientLight intensity={0.25} />
@@ -80,7 +93,9 @@ export function Scene({ cameraPreset = 'rear', children, indoor = false }: Scene
       <SpatialAudioListener />
       {!indoor && <ReflectiveFloor reflective={showDecorations} highQuality={showShadows} />}
       {!indoor && showDecorations && <DistantLandmarks />}
-      {children}
-    </Canvas>
+      <ScenePreparationContext.Provider value={preparation}>
+        {children}
+      </ScenePreparationContext.Provider>
+    </GameCanvas>
   )
 }

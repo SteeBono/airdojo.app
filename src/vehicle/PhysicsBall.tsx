@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useMemo, useRef, type RefObject } from 'react'
 import type { Group } from 'three'
+import { useSettingsStore } from '@/state/settingsStore'
 import { BallSpeedTrailEffect } from '@/three/effects/BallSpeedTrailEffect'
 import { BallModel } from '@/three/BallModel'
 import { createBallRuntime, type BallRuntime } from './ballRuntime'
@@ -34,12 +35,15 @@ export function PhysicsBall({
   running = true,
   runtimeRef: externalRuntimeRef,
 }: PhysicsBallProps) {
+  const ultraLight = useSettingsStore((s) => s.videoSettings.ultraLight)
   const ownGroupRef = useRef<Group | null>(null)
   const groupRef = ballRef ?? ownGroupRef
   const ownRuntimeRef = useRef(createBallRuntime())
   const runtimeRef = externalRuntimeRef ?? ownRuntimeRef
   const tracker = useMemo(
     () => (arenaVisualEffects ? new ArenaBallImpactTracker() : null),
+    // Do not carry impact history into a new native world.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [arenaVisualEffects, world.generation],
   )
 
@@ -88,7 +92,7 @@ export function PhysicsBall({
           running={running}
         />
       )}
-      {arenaVisualEffects && (
+      {arenaVisualEffects && !ultraLight && (
         <BallSpeedTrailEffect
           key={`trail:${world.generation}`}
           ballRef={groupRef}

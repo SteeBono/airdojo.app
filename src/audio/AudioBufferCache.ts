@@ -1,6 +1,10 @@
+import { resolveAssetUrl } from '@/assets/assetResolver'
 // Share decoded buffers across vehicles; playback nodes and volume remain instance-local.
 
 const DEFAULT_MAX_DECODED_BYTES = 64 * 1024 * 1024 // 64 MB of decoded PCM across all cached assets.
+
+/** A decoder can be a live AudioContext or an OfflineAudioContext. */
+export type AudioDecoder = Pick<BaseAudioContext, 'decodeAudioData'>
 
 interface CacheEntry {
   buffer: AudioBuffer
@@ -47,7 +51,7 @@ export class AudioBufferCache {
    * promise early without cancelling the underlying shared fetch, so one caller's unmount/abort can
    * never starve a different, still-active caller sharing the same in-flight request.
    */
-  get(ctx: AudioContext, url: string, signal?: AbortSignal): Promise<AudioBuffer> {
+  get(ctx: AudioDecoder, url: string, signal?: AbortSignal): Promise<AudioBuffer> {
     const cached = this.entries.get(url)
     if (cached) {
       cached.lastAccess = ++this.clock
@@ -92,8 +96,8 @@ export class AudioBufferCache {
     })
   }
 
-  private async fetchAndDecode(ctx: AudioContext, url: string): Promise<AudioBuffer> {
-    const response = await fetch(url)
+  private async fetchAndDecode(ctx: AudioDecoder, url: string): Promise<AudioBuffer> {
+    const response = await fetch(resolveAssetUrl(url))
     if (!response.ok) {
       throw new Error(`AudioBufferCache: HTTP ${response.status} for ${url}`)
     }
@@ -139,7 +143,7 @@ export class AudioBufferCache {
   }
 }
 
-/** The one shared cache instance every mixer should use — reuses whatever `AudioContext` the caller
+/** The one shared cache instance every mixer should use — reuses whatever decoder the caller
  *  passes to `get()` (see `VehicleAudioContext.ts`'s own shared singleton), never creates or closes a
  *  context itself. */
 export const sharedAudioBufferCache = new AudioBufferCache()

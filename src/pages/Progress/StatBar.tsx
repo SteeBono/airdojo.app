@@ -16,10 +16,10 @@ export function StatBar({ label, stats }: StatBarProps) {
   return (
     <div className="flex items-center gap-3 py-1">
       <span className="w-16 shrink-0 text-sm text-neutral-600">{label}</span>
-      <div className="h-2 flex-1 overflow-hidden rounded-full bg-neutral-200">
+      <div className="game-stat-track">
         {stats.count > 0 && (
           <div
-            className="h-full rounded-full bg-neutral-900"
+            className="game-stat-fill"
             style={{ width: `${Math.round(stats.accuracy * 100)}%` }}
           />
         )}

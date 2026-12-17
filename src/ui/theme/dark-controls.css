@@ -1,0 +1,240 @@
+/* Scoped compatibility styling for existing training and settings controls. Keep
+   colored feedback, skin swatches and toggle handles rather than invert them. */
+.game-dark-controls
+  :is(.text-neutral-900, .text-neutral-800, .text-neutral-700, .text-neutral-600) {
+  color: #edf5ff;
+}
+.game-dark-controls :is(.text-neutral-500, .text-neutral-400) {
+  color: #a4b5cb;
+}
+.game-dark-controls
+  :is(.border-neutral-100, .border-neutral-200, .border-neutral-300, .border-neutral-400) {
+  border-color: #38516c;
+}
+.game-dark-controls :is(.bg-neutral-50, .bg-neutral-100, .bg-neutral-200) {
+  background-color: #1b2b3e;
+}
+.game-dark-controls :is(.bg-neutral-900, .bg-blue-600) {
+  background-color: #38bdf8;
+  color: #071525;
+}
+.game-dark-controls :is(.text-blue-600, .text-blue-700) {
+  color: #7dd3fc;
+}
+.game-dark-controls .bg-blue-50 {
+  background-color: #17364b;
+}
+.game-dark-controls :is(.bg-emerald-50, .bg-green-50) {
+  background-color: #123a32;
+}
+.game-dark-controls :is(.text-emerald-700, .text-green-700) {
+  color: #86efac;
+}
+.game-dark-controls .bg-purple-50 {
+  background-color: #332349;
+}
+.game-dark-controls .text-purple-700 {
+  color: #d8b4fe;
+}
+.game-dark-controls :is(.bg-red-50, .bg-rose-50) {
+  background-color: #40222c;
+}
+.game-dark-controls :is(.text-red-700, .text-red-600, .text-rose-700) {
+  color: #fca5a5;
+}
+.game-dark-controls :is(.bg-amber-50, .bg-yellow-50) {
+  background-color: #392e20;
+}
+.game-dark-controls :is(.text-amber-700, .text-yellow-700) {
+  color: #fcd34d;
+}
+.game-dark-controls
+  :is(button, select, input:not([type='range']):not([type='checkbox'])):not(.game-choice):not(
+    .game-button
+  ):not([aria-pressed='true']):not([role='switch']) {
+  border-color: #38516c;
+}
+.game-dark-controls :is(button, select, input):focus-visible,
+html[data-gamepad-navigation] .game-dark-controls :is(button, select, input):focus {
+  outline: 2px solid #a1e6ff !important;
+  outline-offset: 2px;
+}
+.game-dark-controls button.bg-white,
+.game-dark-controls select,
+.game-dark-controls input:not([type='range']):not([type='checkbox']) {
+  background-color: #111e30;
+  color: #edf5ff;
+}
+.game-dark-controls button:hover:not(:disabled):not([role='switch']):not(.game-choice) {
+  border-color: #38bdf8;
+}
+.game-dark-controls button:disabled {
+  opacity: 0.5;
+}
+.game-hud {
+  color: #edf5ff;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 7px #071525;
+}
+.game-hud-mode,
+.game-hud-timing,
+.game-hud-pause,
+.game-hud-speed,
+.game-hud-status {
+  background: #08111ddc;
+  border: 1px solid #38516c;
+  padding: 0.55rem 0.85rem;
+}
+.game-hud-mode {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  max-width: 32%;
+  border-left: 3px solid #38bdf8;
+  display: grid;
+  gap: 0.15rem;
+}
+.game-hud-mode strong {
+  font-weight: 850;
+  font-style: italic;
+  text-transform: uppercase;
+}
+.game-hud-mode small {
+  color: #b9c8db;
+}
+.game-hud-timing {
+  position: absolute;
+  top: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 8rem;
+  text-align: center;
+  display: grid;
+  gap: 0.15rem;
+}
+.game-hud-timing strong {
+  font-size: clamp(1.2rem, 2.5vw, 2rem);
+  line-height: 1;
+  font-weight: 850;
+}
+.game-hud-timing span {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+.game-hud-progress {
+  height: 3px;
+  background: #35465c;
+  margin-top: 0.25rem;
+}
+.game-hud-progress i {
+  display: block;
+  height: 100%;
+  background: #38bdf8;
+}
+.game-hud-pause {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.game-hud-boost {
+  position: absolute;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  width: clamp(76px, 10vw, 112px);
+  aspect-ratio: 1;
+}
+.game-hud-boost svg {
+  width: 100%;
+  height: 100%;
+}
+.game-hud-boost > div {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  text-align: center;
+}
+.game-hud-boost strong {
+  font-size: clamp(1.4rem, 3vw, 2rem);
+  font-weight: 900;
+  line-height: 1;
+}
+.game-hud-boost span {
+  font-size: 0.62rem;
+  font-weight: 750;
+  color: #fb923c;
+  letter-spacing: 0.1em;
+}
+.game-hud-speed,
+.game-hud-status {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.8rem;
+  text-align: center;
+}
+.game-hud-speed {
+  bottom: 1rem;
+}
+.game-hud-status {
+  bottom: 6rem;
+  max-width: 90%;
+}
+.game-hud-warning {
+  border-color: #fb923c;
+  color: #fed7aa;
+}
+@media (max-width: 760px) {
+  .game-pause-content {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0.65rem;
+    padding: 0.75rem;
+    bottom: 4rem;
+  }
+  .game-pause-main .game-screen-title {
+    font-size: 2rem;
+    margin: 0.4rem 0 0.6rem;
+  }
+  .game-pause-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.35rem;
+    max-width: none;
+  }
+  .game-pause-actions .game-choice {
+    min-height: 2.35rem;
+    padding: 0.4rem;
+  }
+  .game-pause-actions .game-choice strong {
+    font-size: 0.78rem;
+  }
+  .game-pause-note {
+    display: none;
+  }
+  .game-pause-options {
+    padding: 0.65rem;
+  }
+  .game-settings {
+    bottom: 4rem;
+  }
+  .game-hud-mode {
+    max-width: 30%;
+    padding: 0.35rem;
+  }
+  .game-hud-mode .game-eyebrow {
+    font-size: 0.58rem;
+  }
+  .game-hud-mode strong {
+    font-size: 0.68rem;
+  }
+  .game-hud-timing {
+    min-width: 5rem;
+    padding: 0.4rem;
+  }
+  .game-hud-pause {
+    padding: 0.4rem;
+    font-size: 0.7rem;
+  }
+}

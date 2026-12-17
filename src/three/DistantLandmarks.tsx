@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { BufferAttribute, BufferGeometry, DoubleSide, Group } from 'three'
 
@@ -190,6 +190,15 @@ export function DistantLandmarks() {
   const farGeometry = useMemo(() => buildMountainRingGeometry(FAR_LAYER), [])
   const midGeometry = useMemo(() => buildMountainRingGeometry(MID_LAYER), [])
   const nearGeometry = useMemo(() => buildMountainRingGeometry(NEAR_LAYER), [])
+
+  useEffect(
+    () => () => {
+      farGeometry.dispose()
+      midGeometry.dispose()
+      nearGeometry.dispose()
+    },
+    [farGeometry, midGeometry, nearGeometry],
+  )
 
   useFrame(() => {
     groupRef.current?.position.set(camera.position.x, 0, camera.position.z)

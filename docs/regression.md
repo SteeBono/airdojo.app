@@ -1,0 +1,47 @@
+# Release regression
+
+Use Node.js 24 and install the locked dependencies with `npm ci`. If upgrading a checkout from before the Asset Pack, stop Vite and run `npm run assets:migrate` once. Source assets must exist in `assets-src`; optional locally licensed audio is not required for the CI checkout.
+
+## Automated checks
+
+```sh
+npm run assets:audit
+npm run check
+npx playwright install chromium
+npm run test:e2e
+npm run test:e2e:production
+```
+
+`check` includes the production build. Production E2E starts `vite preview` using the already built `dist/`; it does not rebuild. Stop any existing dev/preview servers on ports 5173/4173. The suites run with one worker to avoid competing GPU contexts and focus events. For Linux CI, install browser system dependencies with `npx playwright install --with-deps chromium`. The provided GitHub workflow runs on pull requests and manual dispatch, not on deploy. It uses software rendering in CI and retains diagnostic reports on failure; it does not publish the build or the asset pack.
+
+Development E2E covers DOM navigation, virtual standard gamepad, settings persistence, fullscreen, Garage selection, all nine mode entry/exit paths, both curated/procedural Rings, automatic start and pause/Settings/Resume. Production E2E verifies the versioned Cache Storage contains exactly one `.data` in its manifest, no loose media entries, all manifest resources and the native WASM; it then reloads offline and opens previously unvisited pages and training modes. Detailed worker update/corruption scenarios remain in the Node offline tests. These are smoke/regression tests, not exhaustive scoring or physics correctness tests; the existing Vitest suite covers the latter separately.
+
+```sh
+npm run test:e2e -- --headed
+npm run test:e2e:production -- --headed
+npx playwright show-report
+```
+
+## Graphics checks on actual hardware
+
+- Free Play: drive across white sidelines, center circle, goal area and goal stripe. The car's shadow should darken field paint and grass continuously; the car and opaque walls must still occlude it. Repeat with Enhanced, Minimal and Ultra-light. Inspect grazing camera angles for flicker.
+- Reset the ball at ground level, including with interpolation on/off: the two projected rings should coincide as a single white ring with no double-opacity. Roll the ball, launch it and observe the inner ring gradually shrink; it should expand and merge when the ball lands. Check curved banks, goal floors and Kickoff as well.
+- Verify the shadow/marker corrections do not change collision geometry or the visibility of the ball behind opaque surfaces.
+- Repeat Garage and Practice transitions while inspecting renderer counts and heap snapshots. Use a real controller in addition to the simulated D-pad; check fullscreen/PWA install and GPU diagnostics in Edge and macOS.
+
+Do not treat passing browser smoke tests as proof of GPU performance or absence of memory leaks. Record device, quality, resolution, refresh rate and repeated-session measurements before release.
+
+## Performance baseline and focused lifecycle checks
+
+Hardware-dependent benchmarks are opt-in, not CI FPS gates. Rebuild before
+preview-based measurements. See [Phase 2 results](performance-benchmark-phase2.md#validation-results)
+and [memory isolation results](memory-leak-investigation.md#validation-results).
+For changes to GLTF ownership, run the focused disposal regression tests:
+
+```sh
+npx vitest run src/three/ownedGltfScene.test.ts src/three/ownedGraphicsResources.test.ts
+```
+
+The [ownership review note](memory-leak-investigation.md#ownership-review-note)
+records an outstanding source/test inconsistency to resolve before asserting
+complete geometry disposal. Retain the existing manual visual checks.

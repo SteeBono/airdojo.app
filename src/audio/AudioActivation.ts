@@ -1,4 +1,4 @@
-import { resumeVehicleAudio } from './VehicleAudioContext'
+import { peekVehicleAudioContext, resumeVehicleAudio } from './VehicleAudioContext'
 
 type Listener = () => void
 const listeners = new Set<Listener>()
@@ -16,6 +16,9 @@ const listeners = new Set<Listener>()
  * cover.
  */
 export function activateAudio(): void {
+  // A gamepad may not grant browser activation on every platform. Keep waiting for
+  // a permitted gesture rather than opening a live context during startup.
+  if (navigator.userActivation?.hasBeenActive === false) return
   resumeVehicleAudio()
   listeners.forEach((listener) => listener())
 }
@@ -24,4 +27,20 @@ export function activateAudio(): void {
 export function onAudioActivate(listener: Listener): () => void {
   listeners.add(listener)
   return () => listeners.delete(listener)
+}
+
+/** Run once a shared playback context exists; cancel on unmount. Its playback
+ * state may still be suspended while resume() completes. */
+export function whenVehicleAudioAvailable(listener: Listener): () => void {
+  if (peekVehicleAudioContext()) {
+    listener()
+    return () => {}
+  }
+
+  const unsubscribe = onAudioActivate(() => {
+    if (!peekVehicleAudioContext()) return
+    unsubscribe()
+    listener()
+  })
+  return unsubscribe
 }

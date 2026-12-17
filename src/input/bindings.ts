@@ -21,13 +21,23 @@ export type LogicalButtonAction =
   | 'ballPass'
   | 'ballLaunch'
 
+export type DirectionAction = 'pitchUp' | 'pitchDown' | 'steerLeft' | 'steerRight'
+export type KeyboardAction = LogicalButtonAction | DirectionAction
+
+export const DEFAULT_DIRECTIONS: Record<DirectionAction, string> = {
+  pitchUp: 'w',
+  pitchDown: 's',
+  steerLeft: 'a',
+  steerRight: 'd',
+}
+
 export interface Bindings {
   /** Which analog stick (W3C Standard Gamepad axes 0-1 or 2-3) drives pitch/yaw. */
   stick: 'left' | 'right'
   /** Logical action -> physical button index (W3C Standard Gamepad layout). */
   buttons: Record<LogicalButtonAction, number>
 
-  keyboardButtons: Record<LogicalButtonAction, string>
+  keyboardButtons: Record<KeyboardAction, string>
 }
 
 export const DEFAULT_BINDINGS: Bindings = {
@@ -51,15 +61,16 @@ export const DEFAULT_BINDINGS: Bindings = {
     ballLaunch: 15, // D-pad right
   },
   keyboardButtons: {
+    ...DEFAULT_DIRECTIONS,
     rollLeft: 'q',
-    rollRight: 'e',
-    powerslide: 'z',
-    freeAirRoll: 'z',
-    accelerate: 'v',
-    boost: 'Shift',
-    reverse: 'c',
-    jump: ' ',
-    reset: 'r',
+    rollRight: 'r',
+    powerslide: 'Shift',
+    freeAirRoll: 'Shift',
+    accelerate: 'w',
+    boost: 'Mouse0',
+    reverse: 's',
+    jump: 'Mouse2',
+    reset: 'Backspace',
     respawn: 'b',
     rearView: 'f',
     ballCam: 't',

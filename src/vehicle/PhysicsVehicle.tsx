@@ -16,7 +16,7 @@ import { BoostFlameEffect } from '@/three/effects/BoostFlameEffect'
 import { BOOST_NOZZLES, nozzleOffsets } from '@/three/effects/boostFlameTrail'
 import { VEHICLE_FX, WheelLandingTracker } from '@/three/effects/vehicleFxState'
 import { TrajectoryTrail } from '@/three/TrajectoryTrail'
-import type { VehicleModelId } from '@/state/settingsStore'
+import { useSettingsStore, type VehicleModelId } from '@/state/settingsStore'
 import { createVehicleRuntime, type VehicleRuntime } from '@/vehicle/vehicleRuntime'
 import type { PhysicsWorldHandle } from './PhysicsWorld'
 import { PhysicsVehicleController, type RespawnSpec } from './PhysicsVehicleController'
@@ -111,6 +111,7 @@ export function PhysicsVehicle({
   controllerRef: externalControllerRef,
   spawnPose,
 }: PhysicsVehicleProps) {
+  const ultraLight = useSettingsStore((s) => s.videoSettings.ultraLight)
   const ownVehicleRef = useRef<Group | null>(null)
   const vehicleRef = externalVehicleRef ?? ownVehicleRef
   const ownRuntimeRef = useRef<VehicleRuntime>(createVehicleRuntime())
@@ -119,8 +120,14 @@ export function PhysicsVehicle({
   const ownControllerRef = useRef<PhysicsVehicleController | null>(null)
   if (!ownControllerRef.current) ownControllerRef.current = new PhysicsVehicleController()
   const controller = ownControllerRef.current
+  // Trackers must reset when the world generation or vehicle identity changes.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const landingTracker = useMemo(() => new WheelLandingTracker(), [world.generation, vehicleId])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const actionTracker = useMemo(() => new VehicleActionTracker(), [world.generation, vehicleId])
+  useEffect(() => {
+    landingTracker.reset(runtimeRef.current.respawnId)
+  }, [ultraLight, landingTracker, runtimeRef])
   if (externalControllerRef) externalControllerRef.current = controller
 
   useEffect(() => {
@@ -147,7 +154,7 @@ export function PhysicsVehicle({
     respawnSpec: respawn,
     settleTicks,
     onPhysicsTick: (telemetry, controls) => {
-      if (arenaVehicleEffects && VEHICLE_FX.landing)
+      if (!ultraLight && arenaVehicleEffects && VEHICLE_FX.landing)
         landingTracker.sample(telemetry, controller.respawnId)
       actionTracker.sample(telemetry, controller.respawnId)
       return onPhysicsTick?.(telemetry, controls)
@@ -200,7 +207,7 @@ export function PhysicsVehicle({
       />
       <VehicleShadow vehicleRef={vehicleRef} platforms={shadowPlatforms} />
       {showTrajectoryTrail && <TrajectoryTrail vehicleRef={vehicleRef} />}
-      {arenaVehicleEffects && (
+      {!ultraLight && arenaVehicleEffects && (
         <VehicleSpeedEffects
           vehicleRef={vehicleRef}
           runtimeRef={runtimeRef}
@@ -208,7 +215,7 @@ export function PhysicsVehicle({
           wind={audioFocused}
         />
       )}
-      {arenaVehicleEffects && VEHICLE_FX.landing && (
+      {!ultraLight && arenaVehicleEffects && VEHICLE_FX.landing && (
         <VehicleLandingEffects
           tracker={landingTracker}
           runtime={runtimeRef.current}

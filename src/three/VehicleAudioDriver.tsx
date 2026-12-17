@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { FRAME_PRIORITIES } from './framePriorities'
 import { useVehicleAudio } from '@/audio/useVehicleAudio'
+import { whenVehicleAudioAvailable } from '@/audio/AudioActivation'
 import { sedanProfile } from '@/audio/EngineAudioProfiles'
 import { UU_TO_SCENE } from '@/physics/coordinates'
 import type { VehicleRuntime } from '../vehicle/vehicleRuntime'
@@ -38,7 +39,9 @@ export function VehicleAudioDriver({
   }, [start])
 
   useEffect(() => {
-    void startRef.current().catch((error) => console.error('[VehicleAudio]', error))
+    return whenVehicleAudioAvailable(() => {
+      void startRef.current().catch((error) => console.error('[VehicleAudio]', error))
+    })
   }, [])
 
   useFrame((_, delta) => {

@@ -119,6 +119,38 @@ describe('ball lifecycle — disabled by default / ball-free parity', () => {
 })
 
 describe('ball lifecycle — shared tick integration', () => {
+  it('publishes live car and ball benchmark samples without CPU/GPU profiling', async () => {
+    const world = await readyWorld({ ballEnabled: true })
+    const vehicle = new PhysicsVehicleController()
+    try {
+      expect(vehicle.registerWithWorld(world, spawnAt([0, 50, 0]), 'benchmark')).toBe(true)
+      vehicle.setFrameOptions(
+        vehicleOptions({
+          controls: { current: controls({ throttle: 1, boost: true, steer: 0.5 }) },
+        }),
+      )
+      world.setBallFrameOptions(ballOptions())
+      world.tickFrame(0, true, 1, false)
+      const onCarTick = vi.fn()
+      const onBallTick = vi.fn()
+      // Set the browser probe only after WASM initialization; neither timing callback is installed.
+      vi.stubGlobal('window', { __AIRDOJO_BENCHMARK__: { onCarTick, onBallTick } })
+      const ticks = world.tickFrame(1000 / 60, true, 1, false)
+      expect(ticks).toBeGreaterThan(0)
+      expect(onCarTick).toHaveBeenCalledTimes(ticks)
+      expect(onBallTick).toHaveBeenCalledTimes(ticks)
+      expect(onCarTick).toHaveBeenLastCalledWith(
+        expect.objectContaining({ throttle: 1, boost: true, steer: 0.5 }),
+      )
+      expect(onBallTick).toHaveBeenLastCalledWith(
+        expect.objectContaining({ position: expect.any(Array), velocity: expect.any(Array) }),
+      )
+    } finally {
+      vi.unstubAllGlobals()
+      world.dispose()
+    }
+  })
+
   it('one fixed tick produces exactly one arena step, regardless of combined vehicle + ball count', async () => {
     const world = await readyWorld({ ballEnabled: true })
     const a = new PhysicsVehicleController()

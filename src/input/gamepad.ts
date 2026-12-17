@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react'
-import { DEFAULT_DEADZONE } from '@/engine/conventions'
+import { DEFAULT_DEADZONE } from '@/constants/inputDefaults'
 import { DEFAULT_BINDINGS, type Bindings, type LogicalButtonAction } from './bindings'
 import { applyStickResponse, unitButton, type StickValue } from './controlResponse'
 
@@ -17,6 +17,7 @@ export interface GamepadSnapshot {
   rawGamepad?: {
     index: number
     id: string
+    mapping?: GamepadMappingType
     timestamp: number
     sampledAt: number
     axes: number[]
@@ -92,6 +93,7 @@ function toSnapshot(pad: Gamepad, bindings: Bindings, deadzone: number): Gamepad
     rawGamepad: {
       index: pad.index,
       id: pad.id,
+      mapping: pad.mapping,
       timestamp: pad.timestamp,
       sampledAt: performance.now(),
       axes: Array.from(pad.axes),
@@ -104,6 +106,19 @@ function toSnapshot(pad: Gamepad, bindings: Bindings, deadzone: number): Gamepad
     buttons,
     rawButtonsPressed: pad.buttons.map((b) => b.pressed),
   }
+}
+
+/** Prefer the standard virtual pad exposed by tools such as Steam Input. */
+export function selectGamepad(pads: readonly (Gamepad | null)[]): Gamepad | null {
+  let firstConnected: Gamepad | null = null
+
+  for (const pad of pads) {
+    if (!pad?.connected) continue
+    if (pad.mapping === 'standard') return pad
+    firstConnected ??= pad
+  }
+
+  return firstConnected
 }
 
 /**
@@ -146,11 +161,16 @@ class GamepadManager {
   }
 
   private poll(): void {
-    const pads =
-      typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function'
-        ? navigator.getGamepads()
-        : []
-    const pad = Array.from(pads).find((p): p is Gamepad => p != null && p.connected) ?? null
+    let pads: readonly (Gamepad | null)[] = []
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function') {
+        pads = navigator.getGamepads()
+      }
+    } catch {
+      // The Gamepad API can be blocked by browser permissions policy.
+      // Keyboard and mouse input must remain available.
+    }
+    const pad = selectGamepad(pads)
     const next = pad ? toSnapshot(pad, this.bindings, this.deadzone) : DISCONNECTED_SNAPSHOT
     this.snapshot = next
     this.listeners.forEach((listener) => listener())

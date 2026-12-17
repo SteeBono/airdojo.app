@@ -1,3 +1,5 @@
+import { playMenuSound } from '@/ui/audio/menuSound'
+import { justUnlockedPointer } from './useGameplayFocus'
 import { requestGameplayRelease } from './gameplayInput'
 import { useCallback, useEffect, useRef } from 'react'
 import { gamepadManager } from './gamepad'
@@ -40,7 +42,12 @@ export function usePauseMenu(enabled = true) {
         !wasPressed &&
         !document.querySelector('dialog[open], [data-pad-capture=true]')
       ) {
-        toggle()
+        const back = document.querySelector<HTMLElement>('[data-pause-back]')
+        if (back) back.click()
+        else if (!document.querySelector('[data-pad-resume]:disabled, [data-gameplay-blocked]')) {
+          playMenuSound(useUIStore.getState().isPauseMenuOpen ? 'back' : 'confirm')
+          toggle()
+        }
       }
     })
   }, [enabled, toggle])
@@ -48,15 +55,21 @@ export function usePauseMenu(enabled = true) {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (
+        event.defaultPrevented ||
         !enabled ||
         event.repeat ||
         document.querySelector('dialog[open], [data-pad-capture=true]')
       )
         return
-      if (event.key !== 'Escape') return
+      if (event.key !== 'Escape' || justUnlockedPointer()) return
 
       event.preventDefault()
-      toggle()
+      const back = document.querySelector<HTMLElement>('[data-pause-back]')
+      if (back) back.click()
+      else if (!document.querySelector('[data-pad-resume]:disabled, [data-gameplay-blocked]')) {
+        playMenuSound(useUIStore.getState().isPauseMenuOpen ? 'back' : 'confirm')
+        toggle()
+      }
     }
 
     window.addEventListener('keydown', handleKeyDown)

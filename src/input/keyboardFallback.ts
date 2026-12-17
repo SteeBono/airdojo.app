@@ -1,21 +1,12 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import type { GamepadSnapshot } from './gamepad'
-import { DEFAULT_BINDINGS, type Bindings, type LogicalButtonAction } from './bindings'
-
-const DIRECTION_KEYS: Record<string, 'up' | 'down' | 'left' | 'right'> = {
-  ArrowUp: 'up',
-  w: 'up',
-  W: 'up',
-  ArrowDown: 'down',
-  s: 'down',
-  S: 'down',
-  ArrowLeft: 'left',
-  a: 'left',
-  A: 'left',
-  ArrowRight: 'right',
-  d: 'right',
-  D: 'right',
-}
+import {
+  DEFAULT_BINDINGS,
+  type Bindings,
+  type KeyboardAction,
+  type LogicalButtonAction,
+} from './bindings'
+import { bindingMatches, mouseBinding } from './keyboardBinding'
 
 const EMPTY_SNAPSHOT: GamepadSnapshot = {
   connected: false,
@@ -43,73 +34,106 @@ const EMPTY_SNAPSHOT: GamepadSnapshot = {
   rawButtonsPressed: [],
 }
 
-/**
- * Single-character keys match case-insensitively (so a rebinding captured as
- * 'q' still matches if caps lock/shift happens to produce 'Q'); special keys
- * ('Shift', ' ', 'ArrowUp', ...) match exactly.
- */
-function keyMatches(pressedKey: string, boundKey: string): boolean {
-  if (boundKey.length === 1 && pressedKey.length === 1) {
-    return pressedKey.toLowerCase() === boundKey.toLowerCase()
-  }
-  return pressedKey === boundKey
-}
-
+/** A single held-state tracker for physical keyboard keys and mouse buttons. */
 class KeyboardManager {
-  // Keyed by `event.code` (physical key, stable across modifier changes) so
-  // that a key held down while Shift toggles doesn't desync from its own
-  // release. `event.key` is only used for the *value* (what to match against
-  // bindings), not as the held-state identity — see onKeyUp.
-  private pressed = new Map<string, string>()
+  private pressed = new Map<string, { key: string; code: string }>()
   private snapshot: GamepadSnapshot = EMPTY_SNAPSHOT
   private listeners = new Set<() => void>()
   private activeCount = 0
-  private keyboardButtons: Record<LogicalButtonAction, string> = DEFAULT_BINDINGS.keyboardButtons
+  private keyboardButtons: Record<KeyboardAction, string> = DEFAULT_BINDINGS.keyboardButtons
 
   configure(bindings: Bindings): void {
-    // Defensive merge: settings persisted before `keyboardButtons` existed
-    // won't have it in localStorage — fall back to defaults per action.
     this.keyboardButtons = { ...DEFAULT_BINDINGS.keyboardButtons, ...bindings.keyboardButtons }
-  }
-
-  private onKeyDown = (e: KeyboardEvent): void => {
-    this.pressed.set(e.code, e.key)
     this.recompute()
   }
 
-  private onBlur = (): void => {
+  isBoundKey(event: KeyboardEvent): boolean {
+    return (
+      Object.values(this.keyboardButtons).some((binding) =>
+        bindingMatches(binding, event.key, event.code),
+      ) || event.key.startsWith('Arrow')
+    )
+  }
+
+  private onKeyDown = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape' || event.isComposing) return
+    if (
+      event.target instanceof Element &&
+      event.target.closest('input, textarea, select, [contenteditable=true]')
+    )
+      return
+    // Store the first event's key, not the repeat's possibly changed modifier state.
+    const identity = event.code || event.key
+    if (event.repeat && !this.pressed.has(identity)) return
+    if (!this.pressed.has(identity)) {
+      this.pressed.set(identity, { key: event.key, code: event.code })
+      this.recompute()
+    }
+  }
+
+  private onKeyUp = (event: KeyboardEvent): void => {
+    this.pressed.delete(event.code || event.key)
+    this.recompute()
+  }
+
+  private onMouseDown = (event: MouseEvent): void => {
+    if (!document.querySelector('[data-gameplay-input]')) return
+    if (
+      event.target instanceof Element &&
+      event.target.closest('button, a, input, select, textarea, [role=button]')
+    )
+      return
+    const key = mouseBinding(event.button)
+    this.pressed.set(key, { key, code: '' })
+    this.recompute()
+  }
+
+  private onMouseUp = (event: MouseEvent): void => {
+    this.pressed.delete(mouseBinding(event.button))
+    this.recompute()
+  }
+
+  clearMouse = (): void => {
+    for (const identity of this.pressed.keys()) {
+      if (/^Mouse\d+$/.test(identity)) this.pressed.delete(identity)
+    }
+    this.recompute()
+  }
+
+  clear = (): void => {
     this.pressed.clear()
     this.recompute()
   }
 
-  private onKeyUp = (e: KeyboardEvent): void => {
-    // Bug fix: a held letter key's `e.key` casing follows Shift's state *at
-    // the moment of each event*, not the state when the key went down (e.g.
-    // keydown while Shift is held reports 'V', but if Shift is released
-    // first, the matching keyup reports 'v'). Removing by `e.key` could miss
-    // the entry entirely, leaving the key stuck "held" until blur. `e.code`
-    // ('KeyV') is unaffected by modifiers, so it always matches its own
-    // keydown's map entry.
-    this.pressed.delete(e.code)
-    this.recompute()
+  private onVisibilityChange = (): void => {
+    if (document.hidden) this.clear()
   }
 
   private recompute(): void {
-    const pressedKeys = [...this.pressed.values()]
-    const up = pressedKeys.some((k) => DIRECTION_KEYS[k] === 'up')
-    const down = pressedKeys.some((k) => DIRECTION_KEYS[k] === 'down')
-    const left = pressedKeys.some((k) => DIRECTION_KEYS[k] === 'left')
-    const right = pressedKeys.some((k) => DIRECTION_KEYS[k] === 'right')
-
-    const rawX = (right ? 1 : 0) - (left ? 1 : 0)
-    const rawY = (up ? 1 : 0) - (down ? 1 : 0)
+    const held = [...this.pressed.values()]
+    const isPressed = (action: KeyboardAction) =>
+      held.some(({ key, code }) => bindingMatches(this.keyboardButtons[action], key, code))
+    // Preserve arrow keys as secondary controls only for the unchanged WASD direction bindings.
+    const direction = (action: KeyboardAction, defaultKey: string, arrow: string) =>
+      isPressed(action) ||
+      (this.keyboardButtons[action] === defaultKey &&
+        !Object.values(this.keyboardButtons).some((binding) =>
+          bindingMatches(binding, arrow, arrow),
+        ) &&
+        held.some(({ key }) => key === arrow))
+    const rawX =
+      Number(direction('steerRight', 'd', 'ArrowRight')) -
+      Number(direction('steerLeft', 'a', 'ArrowLeft'))
+    const rawY =
+      Number(direction('pitchUp', 'w', 'ArrowUp')) -
+      Number(direction('pitchDown', 's', 'ArrowDown'))
     const length = Math.hypot(rawX, rawY) || 1
-
     const buttons = Object.fromEntries(
-      (Object.entries(this.keyboardButtons) as [LogicalButtonAction, string][]).map(
-        ([action, boundKey]) => [action, pressedKeys.some((k) => keyMatches(k, boundKey))],
-      ),
-    ) as Record<LogicalButtonAction, boolean>
+      (Object.keys(EMPTY_SNAPSHOT.buttons) as LogicalButtonAction[]).map((action) => [
+        action,
+        isPressed(action),
+      ]),
+    ) as GamepadSnapshot['buttons']
 
     this.snapshot = {
       connected: this.pressed.size > 0 || this.snapshot.connected,
@@ -127,7 +151,11 @@ class KeyboardManager {
     if (this.activeCount === 1 && typeof window !== 'undefined') {
       window.addEventListener('keydown', this.onKeyDown)
       window.addEventListener('keyup', this.onKeyUp)
-      window.addEventListener('blur', this.onBlur)
+      // Mouse events (not pointerdown/up) fire for each button in a chord.
+      window.addEventListener('mousedown', this.onMouseDown)
+      window.addEventListener('mouseup', this.onMouseUp)
+      window.addEventListener('blur', this.clear)
+      document.addEventListener('visibilitychange', this.onVisibilityChange)
     }
   }
 
@@ -136,8 +164,12 @@ class KeyboardManager {
     if (this.activeCount === 0 && typeof window !== 'undefined') {
       window.removeEventListener('keydown', this.onKeyDown)
       window.removeEventListener('keyup', this.onKeyUp)
-      window.removeEventListener('blur', this.onBlur)
-      this.onBlur()
+      window.removeEventListener('mousedown', this.onMouseDown)
+      window.removeEventListener('mouseup', this.onMouseUp)
+      window.removeEventListener('blur', this.clear)
+      document.removeEventListener('visibilitychange', this.onVisibilityChange)
+      this.clear()
+      this.snapshot = EMPTY_SNAPSHOT
     }
   }
 

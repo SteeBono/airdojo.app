@@ -10,10 +10,13 @@ describe('FRAME_PRIORITIES', () => {
     expect(FRAME_PRIORITIES.AUDIO_LISTENER).toBeLessThan(FRAME_PRIORITIES.EFFECTS)
   })
 
-  it('never uses a priority >= 1, so React Three Fiber never disables its own automatic render step', () => {
-    for (const value of Object.values(FRAME_PRIORITIES)) {
-      expect(value).toBeLessThanOrEqual(0)
-    }
+  it('plans presentation before input, draws after effects and measures after drawing', () => {
+    expect(FRAME_PRIORITIES.FRAME_PLAN).toBeLessThan(FRAME_PRIORITIES.INPUT)
+    expect(FRAME_PRIORITIES.EFFECTS).toBeLessThan(FRAME_PRIORITIES.OFFSCREEN)
+    expect(FRAME_PRIORITIES.OFFSCREEN).toBeLessThan(FRAME_PRIORITIES.RENDER)
+    expect(FRAME_PRIORITIES.RENDER).toBeLessThan(FRAME_PRIORITIES.STATS)
+    expect(FRAME_PRIORITIES.STATS).toBeLessThan(FRAME_PRIORITIES.ADAPTIVE)
+    expect(FRAME_PRIORITIES.RENDER).toBeGreaterThan(0)
   })
 
   it('remains correctly ordered when a subscriber is registered last, simulating a remounted component', () => {

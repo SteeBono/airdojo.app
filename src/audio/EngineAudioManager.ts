@@ -1,6 +1,6 @@
 // Each vehicle owns its mixer state and output gain, while decoded audio buffers are shared.
 import { SpatialAudioEmitter, type AudioPosition } from './SpatialAudioEmitter'
-import { getVehicleAudioContext, resumeVehicleAudio } from './VehicleAudioContext'
+import { getVehicleAudioContext } from './VehicleAudioContext'
 import { MovementMixer } from './MovementMixer'
 import { WindMixer } from './WindMixer'
 import { BoostMixer } from './BoostMixer'
@@ -79,7 +79,6 @@ export class EngineAudioManager {
     if (this.disposed) throw new Error('EngineAudioManager disposed')
     validateProfile(profile)
     this.ctx = getVehicleAudioContext()
-    resumeVehicleAudio()
     this.controller?.abort()
     this.mixer?.dispose()
     this.revMixer?.dispose()

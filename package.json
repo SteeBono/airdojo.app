@@ -7,12 +7,19 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "check:ui": "node scripts/check-ui-architecture.mjs",
     "preview": "vite preview",
     "test": "vitest",
     "test:run": "vitest run",
+    "test:offline": "node --test scripts/offline/worker.test.mjs",
+    "check": "npm run check:ui && npm run lint && npm run test:run && npm run test:offline && npm run test:assets && npm run build",
     "test:e2e": "playwright test",
+    "test:e2e:production": "playwright test --config playwright.production.config.ts",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "assets:migrate": "node scripts/assets/migrate.mjs",
+    "test:assets": "node --experimental-strip-types --test scripts/assets/assetPack.test.mjs",
+    "assets:audit": "node --experimental-strip-types scripts/assets/audit.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

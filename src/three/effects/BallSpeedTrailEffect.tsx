@@ -68,7 +68,7 @@ export function BallSpeedTrailEffect({
   running: boolean
 }) {
   const trail = useMemo(() => new BallSpeedTrail(), []),
-    mesh = useMemo(makeMesh, [])
+    mesh = useMemo(() => makeMesh(), [])
   const s = useMemo(
     () => ({
       p: new Vector3(),

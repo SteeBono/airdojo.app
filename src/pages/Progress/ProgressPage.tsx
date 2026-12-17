@@ -1,4 +1,10 @@
-import { ConfirmActionDialog } from '@/components/ConfirmActionDialog'
+import { GameButton } from '@/ui/components/GameButton'
+import { GameScreen } from '@/ui/shell/GameScreen'
+import { CURATED_COURSES } from '@/maps/courses/registry'
+import { readCourseRecord } from '@/persistence/courseRecords'
+import { Link } from 'react-router-dom'
+import { coursePracticeUrl } from '@/ui/navigation/practiceLinks'
+import { ConfirmActionDialog } from '@/ui/components/ConfirmActionDialog'
 import { useEffect, useState } from 'react'
 import { getAllAttempts, clearAttempts } from '@/persistence/repository'
 import type { StoredAttempt } from '@/persistence/db'
@@ -40,17 +46,25 @@ export function ProgressPage() {
   const [attempts, setAttempts] = useState<StoredAttempt[]>([])
   const [loaded, setLoaded] = useState(false)
   const [confirmClear, setConfirmClear] = useState(false)
+  const [loadError, setLoadError] = useState(false)
 
   useEffect(() => {
-    void getAllAttempts().then((loadedAttempts) => {
-      setAttempts(loadedAttempts)
-      setLoaded(true)
-    })
+    void getAllAttempts()
+      .then((loadedAttempts) => {
+        setAttempts(loadedAttempts)
+        setLoaded(true)
+      })
+      .catch(() => {
+        setLoadError(true)
+        setLoaded(true)
+      })
   }, [])
 
   const handleClear = () => {
     setConfirmClear(false)
-    void clearAttempts().then(() => setAttempts([]))
+    void clearAttempts()
+      .then(() => setAttempts([]))
+      .catch(() => setLoadError(true))
   }
 
   const overall = computeOverallStats(attempts)
@@ -59,33 +73,31 @@ export function ProgressPage() {
   const sessions = computeSessionHistory(attempts)
 
   return (
-    <div className="pointer-events-auto absolute inset-0 flex items-center justify-center p-6 pt-24 pb-14">
-      <div
-        data-pad-scroll
-        className="w-full max-w-3xl max-h-full overflow-y-auto rounded-2xl border border-neutral-200 bg-white p-8 shadow-sm"
-      >
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Progress</h1>
-            <p className="mt-1 text-sm text-neutral-600">
-              Accuracy, reaction time, and weakness breakdowns from locally stored training history
-              (no server, no account: stored in this browser only).
-            </p>
-          </div>
+    <GameScreen
+      title="Progress"
+      eyebrow="Main menu / Training profile"
+      description="Your local training history and personal bests. No account required."
+    >
+      <div className="game-progress game-dark-controls" data-menu-spatial>
+        <div className="game-progress-heading">
+          <h2 className="game-result-title">Mechanics statistics</h2>
           {attempts.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setConfirmClear(true)}
-              className="shrink-0 rounded-md border border-neutral-300 px-3 py-1.5 text-sm text-neutral-700"
-            >
+            <GameButton variant="danger" onClick={() => setConfirmClear(true)}>
               Clear history
-            </button>
+            </GameButton>
           )}
         </div>
 
-        {loaded && attempts.length === 0 ? (
+        {loadError && (
+          <p role="alert" className="game-option-copy">
+            Training history could not be accessed or cleared. Try again later.
+          </p>
+        )}
+        {!loaded ? (
+          <p role="status">Loading training history…</p>
+        ) : attempts.length === 0 ? (
           <p className="mt-10 text-sm text-neutral-500">
-            No graded attempts recorded yet; complete some exercises in Training to see stats here.
+            No graded attempts recorded yet; complete some graded exercises to see stats here.
           </p>
         ) : (
           <>
@@ -97,7 +109,7 @@ export function ProgressPage() {
                   ['Assisted', overall.assisted],
                 ] as const
               ).map(([label, stats]) => (
-                <div key={label} className="rounded-lg border border-neutral-200 p-4">
+                <div key={label} className="game-progress-card">
                   <h2 className="text-sm font-medium text-neutral-700">{label}</h2>
                   {stats.count === 0 ? (
                     <p className="mt-2 text-sm text-neutral-500">no data</p>
@@ -130,7 +142,7 @@ export function ProgressPage() {
               ))}
             </section>
 
-            <section className="mt-10">
+            <section className="game-progress-section">
               <h2 className="text-sm font-medium text-neutral-700">Accuracy by roll angle</h2>
               <div className="mt-3">
                 {byRoll.map((stats) => (
@@ -144,7 +156,7 @@ export function ProgressPage() {
             </section>
 
             {byTarget.length > 0 && (
-              <section className="mt-10">
+              <section className="game-progress-section">
                 <h2 className="text-sm font-medium text-neutral-700">
                   Accuracy by target direction
                 </h2>
@@ -157,11 +169,11 @@ export function ProgressPage() {
             )}
 
             {sessions.length > 0 && (
-              <section className="mt-10">
+              <section className="game-progress-section">
                 <h2 className="text-sm font-medium text-neutral-700">Session history</h2>
-                <div className="mt-3 divide-y divide-neutral-200 text-sm">
+                <div className="game-history-list">
                   {sessions.map((session) => (
-                    <div key={session.sessionId} className="flex items-center justify-between py-2">
+                    <div key={session.sessionId} className="game-history-row">
                       <span className="text-neutral-600">
                         {formatTimestamp(session.startedAtMs)}
                       </span>
@@ -179,16 +191,44 @@ export function ProgressPage() {
             )}
           </>
         )}
+        <section className="game-progress-section">
+          <h2 className="game-result-title">Rings personal bests</h2>
+          <p className="game-option-copy">
+            Best local runs for the current version of each curated course. Practice settings may
+            differ between runs.
+          </p>
+          <div className="game-record-list">
+            {CURATED_COURSES.map(({ map, difficulty }) => {
+              const record = readCourseRecord(map)
+              return (
+                <div key={map.metadata.id} className="game-history-row game-record-row">
+                  <div>
+                    <strong>{map.metadata.name}</strong>
+                    <small>{difficulty}</small>
+                  </div>
+                  <span>{record ? `${record.elapsedSec.toFixed(2)} s` : 'Not set'}</span>
+                  <span>{record ? `${record.fallCount} falls` : '—'}</span>
+                  <Link
+                    className="game-button game-button--secondary"
+                    to={coursePracticeUrl(map.metadata.id)}
+                  >
+                    Play
+                  </Link>
+                </div>
+              )
+            })}
+          </div>
+        </section>
       </div>
       {confirmClear && (
         <ConfirmActionDialog
           title="Clear history?"
-          description="Delete all locally stored training history. This cannot be undone."
+          description="Delete graded attempt history. Rings personal bests are kept. This cannot be undone."
           confirmLabel="Clear history"
           onCancel={() => setConfirmClear(false)}
           onConfirm={handleClear}
         />
       )}
-    </div>
+    </GameScreen>
   )
 }

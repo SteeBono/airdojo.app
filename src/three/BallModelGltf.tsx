@@ -1,18 +1,20 @@
-import { useMemo } from 'react'
+import { resolveAssetUrl } from '@/assets/assetResolver'
+import { useEffect, useMemo } from 'react'
 import { useGLTF } from '@react-three/drei'
 import { Box3, Mesh, Vector3 } from 'three'
+import { createOwnedGltfScene } from './ownedGltfScene'
 
 interface BallModelGltfProps {
   radius: number
 }
 
-const BALL_MODEL_URL = '/models/ball/scene.glb'
+export const BALL_MODEL_URL = '/models/ball/scene.glb'
 
 export function BallModelGltf({ radius }: BallModelGltfProps) {
-  const { scene } = useGLTF(BALL_MODEL_URL)
+  const { scene } = useGLTF(resolveAssetUrl(BALL_MODEL_URL))
 
-  const { instance, center, diameter } = useMemo(() => {
-    const instance = scene.clone(true)
+  const { instance, resources, center, diameter } = useMemo(() => {
+    const { instance, resources } = createOwnedGltfScene(scene)
 
     instance.traverse((object) => {
       if (!(object instanceof Mesh)) return
@@ -27,10 +29,14 @@ export function BallModelGltf({ radius }: BallModelGltfProps) {
 
     return {
       instance,
+      resources,
       center,
       diameter: Math.max(size.x, size.y, size.z),
     }
   }, [scene])
+
+  // R3F does not dispose resources inside a primitive; this instance owns its copies.
+  useEffect(() => () => resources.dispose(), [resources])
 
   if (diameter <= 0) return null
 
@@ -39,10 +45,8 @@ export function BallModelGltf({ radius }: BallModelGltfProps) {
   return (
     <group scale={scale}>
       <group position={[-center.x, -center.y, -center.z]}>
-        <primitive object={instance} />
+        <primitive object={instance} dispose={null} />
       </group>
     </group>
   )
 }
-
-useGLTF.preload(BALL_MODEL_URL)

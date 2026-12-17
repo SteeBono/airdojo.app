@@ -56,7 +56,6 @@ export function ArenaProjectedBallMarker({
   runtimeRef,
   radius,
   layout,
-  fade,
 }: {
   shell: BufferGeometry
   floor: BufferGeometry | null
@@ -64,13 +63,6 @@ export function ArenaProjectedBallMarker({
   runtimeRef?: RefObject<BallRuntime>
   radius: number
   layout: ArenaSurfaceLayout
-  fade: {
-    airdojoFadeEye: { value: Vector3 }
-    airdojoFadeCar: { value: Vector3 }
-    airdojoFadeBall: { value: Vector3 }
-    airdojoFadeCarRadius: { value: number }
-    airdojoFadeBallRadius: { value: number }
-  }
 }) {
   const mesh = useRef<Mesh>(null)
   const geometry = useMemo(() => receiverGeometry(shell, floor), [shell, floor])
@@ -79,7 +71,6 @@ export function ArenaProjectedBallMarker({
     () =>
       new ShaderMaterial({
         uniforms: {
-          ...fade,
           center: { value: new Vector3() },
           radius: { value: 1 },
           inner: { value: 1 },
@@ -87,13 +78,10 @@ export function ArenaProjectedBallMarker({
         },
         vertexShader: `varying vec3 worldPoint; void main(){worldPoint=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
         fragmentShader: `varying vec3 worldPoint;uniform vec3 center;uniform float radius,inner,top;
-    uniform vec3 airdojoFadeEye,airdojoFadeCar,airdojoFadeBall;uniform float airdojoFadeCarRadius,airdojoFadeBallRadius;
-    float cutaway(vec3 target,float r){vec3 ray=target-airdojoFadeEye,p=worldPoint-airdojoFadeEye;float l=dot(ray,ray);if(l<=1e-8||r<=0.)return 0.;float t=dot(p,ray)/l;if(t<=0.||t>=1.)return 0.;return 1.-smoothstep(.55,1.,length(p-ray*t)/r);}
     float band(float d,float a,float b,float aa){return smoothstep(a-aa,a+aa,d)*(1.-smoothstep(b-aa,b+aa,d));}
     void main(){vec3 n=cross(dFdx(worldPoint),dFdy(worldPoint));float up=abs(n.y)/max(length(n),1e-12);
       float d=length(worldPoint.xz-center.xz)/max(radius,0.0001);float aa=clamp(fwidth(d)*0.7,0.001,0.045);
-      float alpha=max(band(d,1.08,1.18,aa),band(d,0.85*inner,0.95*inner,aa))*${M.opacity}*step(${M.minUpNormal},up)*step(worldPoint.y,top);
-      if(worldPoint.y>0.0001){float mask=max(cutaway(airdojoFadeCar,airdojoFadeCarRadius),cutaway(airdojoFadeBall,airdojoFadeBallRadius));float noise=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(mask>noise)discard;}
+      float alpha=max(band(d,${M.ringInnerRadius},${M.ringOuterRadius},aa),band(d,${M.ringInnerRadius}*inner,${M.ringOuterRadius}*inner,aa))*${M.opacity}*step(${M.minUpNormal},up)*step(worldPoint.y,top);
       if(alpha<0.003)discard;gl_FragColor=vec4(1.,1.,1.,alpha);}`,
         transparent: true,
         depthWrite: false,
@@ -104,7 +92,7 @@ export function ArenaProjectedBallMarker({
         polygonOffsetFactor: -2,
         polygonOffsetUnits: -4,
       }),
-    [fade],
+    [],
   )
   useEffect(
     () => () => {

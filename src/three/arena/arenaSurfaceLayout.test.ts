@@ -8,7 +8,6 @@ import {
   unwrapSurfaceUV,
 } from './arenaSurfaceLayout'
 import { injectArenaPattern } from './arenaShaders'
-import { injectArenaViewFade } from '../arenaViewFade'
 
 const layout = arenaSurfaceLayout(a)
 const area = (positions: number[], indices: number[]) => {
@@ -135,19 +134,18 @@ describe('arena continuous visual layout', () => {
         expect(Math.max(...u) - Math.min(...u)).toBeLessThan(layout.length / 2 + 1e-6)
       }
   })
-  it('uses the single mapped UV for the bank and wall, retaining cutaway and opaque metal', () => {
+  it('uses the single mapped UV for the bank and wall, retaining glass and opaque metal', () => {
     const v = '#include <common>\n#include <begin_vertex>',
       f = '#include <common>\n#include <clipping_planes_fragment>\n#include <color_fragment>'
     for (const kind of ['bank', 'wall'] as const) {
-      const shader = injectArenaPattern(v, f, kind),
-        combined = injectArenaViewFade(shader.vertexShader, shader.fragmentShader)
-      expect(combined.vertexShader.includes('attribute vec2 adSurfaceUV')).toBe(true)
+      const pattern = injectArenaPattern(v, f, kind)
+      expect(pattern.vertexShader.includes('attribute vec2 adSurfaceUV')).toBe(true)
       expect(
-        combined.fragmentShader.includes(
+        pattern.fragmentShader.includes(
           kind === 'bank' ? 'adPanelPattern(adSurface)' : 'adGrid(vec2(adSurface.x,adPattern.x))',
         ),
       ).toBe(true)
-      expect(combined.fragmentShader.includes('airdojoViewMask')).toBe(true)
+      expect(pattern.fragmentShader.includes('airdojoViewMask')).toBe(false)
     }
     const floor = injectArenaPattern(v, f, 'field')
     expect(floor.fragmentShader.includes('float sideline=')).toBe(false)
