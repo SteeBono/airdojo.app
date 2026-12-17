@@ -34,7 +34,10 @@ async function reusePack(file) {
 async function download(cache, file) {
   let response = await reusePack(file)
   if (!response) {
-    response = await fetch(file.url, { cache: 'reload', credentials: 'same-origin' })
+    // Cloudflare Pages redirects /index.html to /. Fetch the canonical shell URL,
+    // but keep the manifest hash and offline cache key under /index.html.
+    const downloadUrl = file.url === '/index.html' ? '/' : file.url
+    response = await fetch(downloadUrl, { cache: 'reload', credentials: 'same-origin' })
     if (!response.ok || response.redirected)
       throw new Error(`Download failed: ${file.url} (${response.status})`)
     if (!(await verified(response, file)))

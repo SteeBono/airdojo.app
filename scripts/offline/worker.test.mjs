@@ -22,6 +22,7 @@ function harness() {
   const stores = new Map()
   const handlers = new Map()
   let online = true
+  const redirects = new Set(['/index.html'])
   const downloads = []
   let claimed = false
   let skipped = false
@@ -45,7 +46,7 @@ function harness() {
       sha256: createHash('sha256').update(body).digest('hex'),
     })),
   }
-  const files = { ...assets }
+  const files = { ...assets, '/': assets['/index.html'] }
   const caches = {
     open: async (name) => cache(name),
     keys: async () => Array.from(stores.keys()),
@@ -65,7 +66,9 @@ function harness() {
       if (!online) throw new Error('offline')
       const path = new URL(absolute(request)).pathname
       downloads.push(path)
-      return new Response(files[path] ?? 'not found', { status: path in files ? 200 : 404 })
+      const response = new Response(files[path] ?? 'not found', { status: path in files ? 200 : 404 })
+      if (redirects.has(path)) Object.defineProperty(response, 'redirected', { value: true })
+      return response
     },
     self: {
       location: { origin },
@@ -129,6 +132,7 @@ function harness() {
     cache,
     files,
     downloads,
+    redirects,
     lifecycle,
     request,
     message,
@@ -295,4 +299,29 @@ test('fails an update when a new pack cannot be verified', async () => {
   h.files[packUrl] = 'incorrect new pack'
   await assert.rejects(h.lifecycle('install'), /version mismatch/)
   assert((await h.caches.keys()).includes('airdojo-game-old'))
+})
+
+test('downloads the canonical root shell without following the index.html redirect', async () => {
+  const h = harness()
+  await h.lifecycle('install')
+  assert(h.downloads.includes('/'))
+  assert(!h.downloads.includes('/index.html'))
+  h.offline()
+  assert.equal(
+    await (await h.request('/practice', { navigate: true })).text(),
+    assets['/index.html'],
+  )
+  assert.equal(await (await h.request('/index.html')).text(), assets['/index.html'])
+})
+
+test('rejects a root shell that does not match the index.html manifest hash', async () => {
+  const h = harness()
+  h.files['/'] = '<html>wrong build</html>'
+  await assert.rejects(h.lifecycle('install'), /version mismatch: \/index.html/)
+})
+
+test('still rejects redirected runtime assets', async () => {
+  const h = harness()
+  h.redirects.add('/assets/game.js')
+  await assert.rejects(h.lifecycle('install'), /Download failed: \/assets\/game.js/)
 })
