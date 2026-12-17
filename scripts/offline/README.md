@@ -1,6 +1,6 @@
 # Startup and offline game pack
 
-The production build creates `dist/airdojo-assets.json` and `dist/airdojo-sw.js` after copying RocketSim and generating `dist/airdojo.<hash>.data`. The manifest hashes that pack and the runtime shell, WASM and code chunks, excluding source artwork and source maps. See [asset pack](../../docs/assets/asset-pack.md). The worker verifies downloads and installs a complete cache before activation. Updates wait until all old controlled tabs close by default. From the main menu, Update & restart can activate a fully prepared worker explicitly when there is only one AirDojo window. Production music streams from local Blob URLs. Unchanged content-addressed packs are reused across cache versions after SHA-256 verification. Cache names start with `airdojo-` so Recovery can remove them. Offline storage is browser-managed and may be evicted.
+The production build creates `dist/airdojo-assets.json` and `dist/airdojo-sw.js` after copying RocketSim and generating one or more `dist/airdojo.<hash>.data` files (maximum 20 MiB each, including headers and indexes). The manifest hashes every pack and the runtime shell, WASM and code chunks, excluding source artwork and source maps. See [asset pack](../../docs/assets/asset-pack.md). The worker verifies downloads and installs a complete cache before activation. Updates wait until all old controlled tabs close by default. From the main menu, Update & restart can activate a fully prepared worker explicitly when there is only one AirDojo window. Production music streams from local Blob URLs. Unchanged content-addressed packs are reused across cache versions after SHA-256 verification. Cache names start with `airdojo-` so Recovery can remove them. Offline storage is browser-managed and may be evicted.
 
 ## Local HDR environment (required once)
 
@@ -20,7 +20,7 @@ npm run build
 npm run preview -- --port 4173
 ```
 
-1. Open http://localhost:4173, wait for the complete asset pack to download. Engine initialization is deferred until the first Practice or Dev entry. DevTools > Application > Service Workers should show the AirDojo worker; Cache Storage should contain `airdojo-game-<version>`.
+1. Open http://localhost:4173, wait for the complete set of asset packs to download. Engine initialization is deferred until the first Practice or Dev entry. DevTools > Application > Service Workers should show the AirDojo worker; Cache Storage should contain `airdojo-game-<version>`.
 2. Use the Network tab's Offline option, reload, and launch Practice (including Arena, Kickoff, Rings). Check settings, all vehicle models and skins, music, and recovery.
 3. Return online before using full reset (it deletes offline files as well). Reset settings only must leave the asset pack and progress intact.
 4. Deploy an updated build while the old tab is open. The new worker may wait; close all tabs, then reopen to activate it. Verify the new cache version and that old caches are removed.

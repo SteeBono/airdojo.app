@@ -12,6 +12,8 @@ import { join } from 'node:path'
 import {
   ASSET_PACK_HEADER_SIZE,
   ASSET_PACK_PATH,
+  MAX_ASSET_PACK_BYTES,
+  MAX_ASSET_INDEX_BYTES,
   assetMimeType,
   decodeAssetPackIndex,
   encodeAssetPackHeader,
@@ -90,7 +92,13 @@ export function assertSelfContainedGlb(bytes: Buffer, path: string): void {
     throw new Error(`GLB must embed all buffers and images: ${path}`)
 }
 
-export function writeAssetPack(source: string, output: string) {
+export function writeAssetPack(source: string, output: string, maxBytes = MAX_ASSET_PACK_BYTES) {
+  if (
+    !Number.isSafeInteger(maxBytes) ||
+    maxBytes <= ASSET_PACK_HEADER_SIZE ||
+    maxBytes > MAX_ASSET_PACK_BYTES
+  )
+    throw new Error('Invalid asset pack size limit.')
   const {
     included: paths,
     missingRequired,
@@ -102,30 +110,68 @@ export function writeAssetPack(source: string, output: string) {
   }
   for (const path of unconfigured) console.info(`[AirDojo] Excluded unconfigured asset: ${path}`)
   for (const path of missingOptional) console.warn(`[AirDojo] Optional audio unavailable: ${path}`)
+  const packs: { filename: string; sha256: string; bytes: number; entries: AssetPackEntry[] }[] = []
+  const payloads: { filename: string; pack: Buffer }[] = []
   let offset = 0
-  const entries: AssetPackEntry[] = []
-  const data = paths.map((path) => {
+  let indexBytes = 2 // JSON array brackets
+  let entries: AssetPackEntry[] = []
+  let data: Buffer[] = []
+  function flush() {
+    if (!entries.length) return
+    const index = Buffer.from(JSON.stringify(entries), 'utf8')
+    const header = encodeAssetPackHeader(index.length)
+    decodeAssetPackIndex(index, ASSET_PACK_HEADER_SIZE + index.length + offset)
+    const pack = Buffer.concat([header, index, ...data])
+    if (pack.length > maxBytes) throw new Error('Asset pack exceeds size limit.')
+    const sha256 = hash(pack)
+    const filename = `airdojo.${sha256.slice(0, 20)}.data`
+    packs.push({ filename, sha256, bytes: pack.length, entries })
+    payloads.push({ filename, pack })
+    entries = []
+    data = []
+    offset = 0
+    indexBytes = 2
+  }
+  for (const path of paths) {
     const bytes = readFileSync(join(source, path))
     const mimeType = assetMimeType(`/${path}`)
     if (!mimeType || !bytes.length) throw new Error(`Invalid or empty asset: ${path}`)
     if (/\.glb$/i.test(path)) assertSelfContainedGlb(bytes, path)
-    entries.push({ path: `/${path}`, offset, length: bytes.length, mimeType, sha256: hash(bytes) })
+    const entry = { path: `/${path}`, offset, length: bytes.length, mimeType, sha256: hash(bytes) }
+    let added = Buffer.byteLength(JSON.stringify(entry)) + (entries.length ? 1 : 0)
+    if (
+      entries.length &&
+      (ASSET_PACK_HEADER_SIZE + indexBytes + added + offset + bytes.length > maxBytes ||
+        indexBytes + added > MAX_ASSET_INDEX_BYTES)
+    ) {
+      flush()
+      entry.offset = 0
+      added = Buffer.byteLength(JSON.stringify(entry))
+    }
+    if (
+      ASSET_PACK_HEADER_SIZE + indexBytes + added + bytes.length + offset > maxBytes ||
+      indexBytes + added > MAX_ASSET_INDEX_BYTES
+    )
+      throw new Error(`Asset cannot fit in a single pack (${maxBytes} bytes): ${path}`)
+    entries.push(entry)
+    data.push(bytes)
     offset += bytes.length
-    return bytes
-  })
-  const index = Buffer.from(JSON.stringify(entries), 'utf8')
-  const header = encodeAssetPackHeader(index.length)
-  decodeAssetPackIndex(index, ASSET_PACK_HEADER_SIZE + index.length + offset)
-  const pack = Buffer.concat([header, index, ...data])
-  const sha256 = hash(pack)
-  const filename = `airdojo.${sha256.slice(0, 20)}.data`
-  mkdirSync(output, { recursive: true })
-  for (const old of readdirSync(output)) {
-    if (ASSET_PACK_PATH.test(`/${old}`) && old !== filename) rmSync(join(output, old))
+    indexBytes += added
   }
-  writeFileSync(join(output, filename), pack)
+  flush()
+  mkdirSync(output, { recursive: true })
+  const filenames = new Set(packs.map((pack) => pack.filename))
+  for (const { filename, pack } of payloads) writeFileSync(join(output, filename), pack)
+  for (const old of readdirSync(output)) {
+    if (ASSET_PACK_PATH.test(`/${old}`) && !filenames.has(old)) rmSync(join(output, old))
+  }
+  for (const pack of packs) {
+    console.log(
+      `[AirDojo] Asset pack ${pack.filename}: ${pack.entries.length} files, ${(pack.bytes / 1024 ** 2).toFixed(2)} MiB`,
+    )
+  }
   console.log(
-    `[AirDojo] Asset pack ${filename}: ${entries.length} files, ${(pack.length / 1e6).toFixed(2)} MB`,
+    `[AirDojo] ${packs.length} asset packs: ${paths.length} files, ${(packs.reduce((total, pack) => total + pack.bytes, 0) / 1024 ** 2).toFixed(2)} MiB total`,
   )
-  return { filename, sha256, bytes: pack.length, entries }
+  return packs
 }

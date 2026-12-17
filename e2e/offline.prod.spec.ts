@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('production downloads one asset pack and opens previously unused gameplay offline', async ({
+test('production downloads all asset packs and opens previously unused gameplay offline', async ({
   page,
   context,
 }) => {
@@ -30,22 +30,30 @@ test('production downloads one asset pack and opens previously unused gameplay o
     const storage = await caches.open(`airdojo-game-${manifest.version}`)
     const entries = new Set((await storage.keys()).map((key) => new URL(key.url).pathname))
     const packs = manifest.files.filter((file) => /^\/airdojo\.[a-f0-9]{20}\.data$/.test(file.url))
-    const pack = packs[0]
-    const packResponse = pack ? await storage.match(pack.url) : undefined
+    const stored = []
+    for (const pack of packs) {
+      const response = await storage.match(pack.url)
+      stored.push({
+        url: pack.url,
+        expected: pack.bytes,
+        actual: response ? (await response.blob()).size : 0,
+      })
+    }
     return {
       controlled: !!navigator.serviceWorker.controller,
-      packs: packs.length,
-      packBytes: pack?.bytes,
-      storedBytes: packResponse ? (await packResponse.blob()).size : 0,
+      packs: stored,
       missing: manifest.files.filter((file) => !entries.has(file.url)).map((file) => file.url),
       loose: manifest.files.filter((file) => /^\/(models|audio|environment)\//.test(file.url)),
       hasWasm: entries.has('/assets/wasm/rocketSim.wasm'),
     }
   })
   expect(cache.controlled).toBe(true)
-  expect(cache.packs).toBe(1)
-  expect(cache.packBytes).toBeGreaterThan(0)
-  expect(cache.storedBytes).toBe(cache.packBytes)
+  expect(cache.packs.length).toBeGreaterThan(0)
+  for (const pack of cache.packs) {
+    expect(pack.expected).toBeGreaterThan(0)
+    expect(pack.expected).toBeLessThanOrEqual(20 * 1024 * 1024)
+    expect(pack.actual, pack.url).toBe(pack.expected)
+  }
   expect(cache.missing).toEqual([])
   expect(cache.loose).toEqual([])
   expect(cache.hasWasm).toBe(true)

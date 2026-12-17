@@ -13,6 +13,7 @@ it('includes every split runtime chunk and versions changes to lazy modules', ()
     'assets/wasm/rocketSim.mjs',
     'assets/wasm/rocketSim.wasm',
     `airdojo.${createHash('sha256').update('packed resources').digest('hex').slice(0, 20)}.data`,
+    `airdojo.${createHash('sha256').update('second pack').digest('hex').slice(0, 20)}.data`,
     'assets/index-abc.js',
     'assets/PracticeRoute-def.js',
     'assets/RingsSession-ghi.js',
@@ -24,7 +25,10 @@ it('includes every split runtime chunk and versions changes to lazy modules', ()
     for (const path of paths) {
       const target = join(dir, path)
       mkdirSync(dirname(target), { recursive: true })
-      writeFileSync(target, path.endsWith('.data') ? 'packed resources' : path)
+      writeFileSync(
+        target,
+        path === paths[3] ? 'packed resources' : path === paths[4] ? 'second pack' : path,
+      )
     }
     const manifest = () =>
       JSON.parse(readFileSync(join(dir, 'airdojo-assets.json'), 'utf8')) as {

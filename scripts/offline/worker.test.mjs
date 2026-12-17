@@ -8,7 +8,10 @@ const template = readFileSync(new URL('./worker.js', import.meta.url), 'utf8')
 const origin = 'https://airdojo.test'
 const packBytes = 'sample content-addressed asset pack'
 const packUrl = `/airdojo.${createHash('sha256').update(packBytes).digest('hex').slice(0, 20)}.data`
+const secondPackBytes = 'second content-addressed asset pack'
+const secondPackUrl = `/airdojo.${createHash('sha256').update(secondPackBytes).digest('hex').slice(0, 20)}.data`
 const assets = {
+  [secondPackUrl]: secondPackBytes,
   [packUrl]: packBytes,
   '/index.html': '<html>game</html>',
   '/assets/game.js': 'game',
@@ -324,4 +327,27 @@ test('still rejects redirected runtime assets', async () => {
   const h = harness()
   h.redirects.add('/assets/game.js')
   await assert.rejects(h.lifecycle('install'), /Download failed: \/assets\/game.js/)
+})
+
+
+test('reuses each unchanged pack independently and downloads only missing packs', async () => {
+  const h = harness()
+  await h.cache('airdojo-game-old').put(packUrl, new Response(packBytes))
+  await h.lifecycle('install')
+  assert(!h.downloads.includes(packUrl))
+  assert(h.downloads.includes(secondPackUrl))
+  h.offline()
+  assert.equal(await (await h.request(packUrl)).text(), packBytes)
+  assert.equal(await (await h.request(secondPackUrl)).text(), secondPackBytes)
+})
+
+test('does not publish the new manifest when a later pack fails integrity', async () => {
+  const h = harness()
+  const previous = h.cache('airdojo-game-old')
+  await previous.put(packUrl, new Response(packBytes))
+  h.files[secondPackUrl] = 'invalid pack'
+  await assert.rejects(h.lifecycle('install'), /version mismatch/)
+  assert.equal(await h.cache('airdojo-game-test').match('/airdojo-assets.json'), undefined)
+  assert.equal(await (await previous.match(packUrl)).text(), packBytes)
+  assert.equal(h.claimed(), false)
 })

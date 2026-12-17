@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { ASSET_PACK_PATH } from '../../src/assets/assetPackFormat.ts'
+import { ASSET_PACK_PATH, MAX_ASSET_PACK_BYTES } from '../../src/assets/assetPackFormat.ts'
 
 const hash = (bytes: Buffer | string) => createHash('sha256').update(bytes).digest('hex')
 
@@ -35,8 +35,16 @@ export function writeOfflineBuild(directory: string): void {
       return { url: `/${path}`, bytes: bytes.length, sha256: hash(bytes) }
     })
   const packs = files.filter((file) => ASSET_PACK_PATH.test(file.url))
-  if (packs.length !== 1 || packs[0]?.url !== `/airdojo.${packs[0]?.sha256.slice(0, 20)}.data`)
-    throw new Error('AirDojo offline build: missing or invalid content-addressed asset pack.')
+  if (
+    !packs.length ||
+    packs.some(
+      (pack) =>
+        pack.url !== `/airdojo.${pack.sha256.slice(0, 20)}.data` ||
+        pack.bytes <= 0 ||
+        pack.bytes > MAX_ASSET_PACK_BYTES,
+    )
+  )
+    throw new Error('AirDojo offline build: missing or invalid content-addressed asset packs.')
   const template = readFileSync(new URL('./worker.js', import.meta.url), 'utf8')
   const version = hash(JSON.stringify({ files, worker: hash(template) })).slice(0, 20)
   const manifest = { version, files }

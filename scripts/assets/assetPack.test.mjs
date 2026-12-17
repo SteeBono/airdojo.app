@@ -67,7 +67,7 @@ function fixture(t) {
 }
 function makePack(t) {
   const f = fixture(t)
-  const build = writeAssetPack(f.src, f.dist)
+  const [build] = writeAssetPack(f.src, f.dist)
   return { ...f, build, bytes: readFileSync(join(f.dist, build.filename)) }
 }
 
@@ -94,7 +94,7 @@ test('pack is deterministic, excludes source artwork and round-trips every byte'
   const { src, dist, build, bytes } = makePack(t)
   assert.equal(digest(bytes), build.sha256)
   assert.equal(build.filename, `airdojo.${build.sha256.slice(0, 20)}.data`)
-  assert.equal(writeAssetPack(src, dist).sha256, build.sha256)
+  assert.equal(writeAssetPack(src, dist)[0].sha256, build.sha256)
   const reader = await AssetPackReader.open(new Blob([bytes]))
   t.after(() => reader.dispose())
   assert.equal(build.entries.length, REQUIRED_ASSETS.length + 1)
@@ -125,9 +125,9 @@ test('changing a runtime asset changes pack identity; changing source art does n
   const { src, dist, build } = makePack(t)
   put(src, 'models/brixen/masks/source.png', 'updated art')
   put(src, 'audio/music/unused.mp3', 'updated unconfigured audio')
-  assert.equal(writeAssetPack(src, dist).filename, build.filename)
+  assert.equal(writeAssetPack(src, dist)[0].filename, build.filename)
   put(src, 'audio/music/bodleasons-adrenaline-lover.mp3', 'changed audio')
-  const updated = writeAssetPack(src, dist)
+  const [updated] = writeAssetPack(src, dist)
   assert.notEqual(updated.filename, build.filename)
   assert(!existsSync(join(dist, build.filename)))
 })
@@ -362,10 +362,93 @@ test('all configured audio is included if installed, while absent audio remains 
   for (const path of before.missingOptional) put(src, path, path)
   const after = auditAssetSource(src)
   assert.deepEqual(after.missingOptional, [])
-  const build = writeAssetPack(src, dist)
+  const [build] = writeAssetPack(src, dist)
   assert.deepEqual(
     build.entries.map((entry) => entry.path.slice(1)),
     after.included,
   )
   assert.deepEqual(after.missingRequired, [])
+})
+
+test('multi-pack build is bounded, deterministic and removes stale packs', async (t) => {
+  const { src, dist } = fixture(t)
+  const limit = 4096
+  const packs = writeAssetPack(src, dist, limit)
+  assert(packs.length > 1)
+  assert.deepEqual(writeAssetPack(src, dist, limit), packs)
+  const blobs = packs.map((pack) => {
+    const bytes = readFileSync(join(dist, pack.filename))
+    assert(bytes.length <= limit)
+    assert.equal(bytes.length, pack.bytes)
+    assert.equal(digest(bytes), pack.sha256)
+    return new Blob([bytes])
+  })
+  const reader = await AssetPackReader.openMany(blobs)
+  t.after(() => reader.dispose())
+  for (const path of auditAssetSource(src).included) {
+    assert.deepEqual(Buffer.from(await reader.slice(`/${path}`).arrayBuffer()), readFileSync(join(src, path)))
+  }
+  await assert.rejects(AssetPackReader.openMany([...blobs, blobs[0]]), /Duplicate packed asset/)
+  await assert.rejects(AssetPackReader.openMany([]), /Missing asset packs/)
+  const original = packs.map((pack) => pack.filename)
+  const changedPath = packs[0].entries[0].path.slice(1)
+  const old = readFileSync(join(src, changedPath))
+  // The first entry in this fixture is audio; preserve byte count to preserve chunk boundaries.
+  assert(changedPath.startsWith('audio/'))
+  old[0] ^= 1
+  put(src, changedPath, old)
+  const changed = writeAssetPack(src, dist, limit)
+  assert.notEqual(changed[0].filename, original[0])
+  assert.deepEqual(changed.slice(1).map((pack) => pack.filename), original.slice(1))
+  assert(!existsSync(join(dist, original[0])))
+  const [single] = writeAssetPack(src, dist)
+  for (const pack of changed) assert(!existsSync(join(dist, pack.filename)))
+  assert(existsSync(join(dist, single.filename)))
+})
+
+test('rejects an asset exceeding the pack limit including header and index', (t) => {
+  const { src, dist } = fixture(t)
+  put(src, 'audio/music/bodleasons-adrenaline-lover.mp3', Buffer.alloc(4096))
+  assert.throws(() => writeAssetPack(src, dist, 4096), /Asset cannot fit in a single pack.*audio\/music/)
+  assert(!existsSync(dist))
+})
+
+test('loads every manifest pack from the exact cache or verified fallback and rejects incomplete sets', async (t) => {
+  const { src, dist } = fixture(t)
+  const packs = writeAssetPack(src, dist, 4096)
+  for (const path of ['index.html', 'assets/wasm/rocketSim.mjs', 'assets/wasm/rocketSim.wasm'])
+    put(dist, path, path)
+  writeOfflineBuild(dist)
+  const manifest = JSON.parse(readFileSync(join(dist, 'airdojo-assets.json'), 'utf8'))
+  const packFiles = manifest.files.filter((file) => file.url.endsWith('.data'))
+  assert.equal(packFiles.length, packs.length)
+  const bodies = new Map(packs.map((pack) => [`/${pack.filename}`, readFileSync(join(dist, pack.filename))]))
+  const requests = []
+  const request = async (path) => {
+    requests.push(path)
+    return path === '/airdojo-assets.json' ? Response.json(manifest) : new Response(bodies.get(path))
+  }
+  const cache = { match: async (path, options) => {
+    assert.equal(options.cacheName, `airdojo-game-${manifest.version}`)
+    return new Response(bodies.get(path))
+  } }
+  const cached = await loadAssetPack(false, request, cache)
+  assert.deepEqual(requests, ['/airdojo-assets.json'])
+  for (const path of auditAssetSource(src).included) assert(cached.has(`/${path}`))
+  cached.dispose()
+  requests.length = 0
+  const online = await loadAssetPack(true, request)
+  assert.deepEqual(requests, ['/airdojo-assets.json', ...packFiles.map((file) => file.url)])
+  online.dispose()
+  const last = packFiles.at(-1).url
+  const mixed = await loadAssetPack(false, request, { match: async (path) => path === last ? undefined : new Response(bodies.get(path)) })
+  mixed.dispose()
+  const corrupt = Buffer.from(bodies.get(last))
+  corrupt[corrupt.length - 1] ^= 1
+  bodies.set(last, corrupt)
+  await assert.rejects(loadAssetPack(true, request), /integrity check failed/)
+  bodies.delete(last)
+  await assert.rejects(loadAssetPack(true, request), /size mismatch/)
+  manifest.files.push(packFiles[0])
+  await assert.rejects(loadAssetPack(true, request), /Invalid or missing/)
 })

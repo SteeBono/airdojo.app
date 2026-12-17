@@ -3,6 +3,7 @@ export const ASSET_PACK_MAGIC = 'AIRDOJO\0'
 export const ASSET_PACK_VERSION = 1
 export const ASSET_PACK_HEADER_SIZE = 16
 export const MAX_ASSET_INDEX_BYTES = 4 * 1024 * 1024
+export const MAX_ASSET_PACK_BYTES = 20 * 1024 * 1024
 export const ASSET_PACK_PATH = /^\/airdojo\.[a-f0-9]{20}\.data$/
 export const ASSET_SHA256 = /^[a-f0-9]{64}$/
 
