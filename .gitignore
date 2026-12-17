@@ -34,10 +34,3 @@ playwright-report/
 .env
 .env.*
 !.env.example
-
-# Local-only media unless explicitly cleared for source distribution (see docs/assets/).
-/public/audio/engines/**/*.wav
-/public/audio/music/*.mp3
-
-/assets-src/audio/engines/**/*.wav
-/assets-src/audio/music/*.mp3
