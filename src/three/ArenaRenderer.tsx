@@ -44,7 +44,7 @@ export function ArenaRenderer({ ballRef, ballRadius = 0, ballRuntimeRef }: Arena
     },
     [],
   )
-  const { shell: geometry, floor: floorGeometry, markings } = useMemo(createArenaRenderGeometry, [])
+  const { shell: geometry, floor: floorGeometry, markings } = useMemo(() => createArenaRenderGeometry(), [])
   const glassCompiles = useMemo(
     () =>
       [1, 2, 3, 4].map(

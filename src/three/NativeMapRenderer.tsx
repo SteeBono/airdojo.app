@@ -291,6 +291,8 @@ export const NativeMapRenderer = memo(function NativeMapRenderer({
   map,
   checkpointsPassed,
 }: NativeMapRendererProps) {
+  // Recreate the geometry cache when the selected map changes.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const geometries = useMemo(() => new NativeMapGeometryCache(), [map])
   useEffect(() => () => geometries.dispose(), [geometries])
   const showTriggerVolumes = useSettingsStore((s) => s.showTriggerVolumes)

@@ -120,7 +120,10 @@ export function PhysicsVehicle({
   const ownControllerRef = useRef<PhysicsVehicleController | null>(null)
   if (!ownControllerRef.current) ownControllerRef.current = new PhysicsVehicleController()
   const controller = ownControllerRef.current
+  // Trackers must reset when the world generation or vehicle identity changes.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const landingTracker = useMemo(() => new WheelLandingTracker(), [world.generation, vehicleId])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const actionTracker = useMemo(() => new VehicleActionTracker(), [world.generation, vehicleId])
   useEffect(() => {
     landingTracker.reset(runtimeRef.current.respawnId)

@@ -68,6 +68,7 @@ const smoothstep = (a: number, b: number, x: number) => {
  * A nearby ball above an airborne car can need the same downward framing
  * as a ground dribble. High relative balls still use normal tracking. */
 export function empiricalRoofWeights(horizontalM: number, verticalM: number, _carHeightM: number) {
+  void _carHeightM // Retain the public signature; absolute altitude is intentionally irrelevant.
   const band = smoothstep(0.418, 0.919, verticalM) * (1 - smoothstep(1.597, 3.207, verticalM))
   return {
     near: band * (1 - smoothstep(1.38, 2.96, horizontalM)),

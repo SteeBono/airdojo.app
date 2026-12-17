@@ -42,6 +42,8 @@ export function PhysicsBall({
   const runtimeRef = externalRuntimeRef ?? ownRuntimeRef
   const tracker = useMemo(
     () => (arenaVisualEffects ? new ArenaBallImpactTracker() : null),
+    // Do not carry impact history into a new native world.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [arenaVisualEffects, world.generation],
   )
 

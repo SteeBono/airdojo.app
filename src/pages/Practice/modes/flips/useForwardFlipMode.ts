@@ -10,21 +10,21 @@ import {
 import type { CarControlsInput, CarTelemetry } from '@/physics/engine'
 
 export function useForwardFlipMode(kind: ForwardFlipKind) {
-  const tracker = useLazyRef(() => new ForwardFlipTracker(kind))
+  const trackerRef = useLazyRef(() => new ForwardFlipTracker(kind))
   const [phase, setPhase] = useState<ForwardFlipPhase>('ready')
   const [outcome, setOutcome] = useState<ForwardFlipOutcome | null>(null)
   const [resetKey, setResetKey] = useState(0)
   const [attempts, setAttempts] = useState(0)
   const [successes, setSuccesses] = useState(0)
   const handleReset = useCallback(() => {
-    tracker.current = new ForwardFlipTracker(kind)
+    trackerRef.current = new ForwardFlipTracker(kind)
     setPhase('ready')
     setOutcome(null)
     setResetKey((v) => v + 1)
-  }, [kind, tracker])
+  }, [kind, trackerRef])
   const handlePhysicsTick = useCallback(
     (t: CarTelemetry, c: CarControlsInput) => {
-      const current = tracker.current
+      const current = trackerRef.current
       if (current.outcome) return
       const previousPhase = current.phase
       const { forward, up } = getLocalAxes(t.orientation)
@@ -48,7 +48,7 @@ export function useForwardFlipMode(kind: ForwardFlipKind) {
         if (result.success) setSuccesses((v) => v + 1)
       }
     },
-    [tracker],
+    [trackerRef],
   )
   return {
     phase,

@@ -75,7 +75,7 @@ export function VehicleSpeedEffects({
   const streaks = useRef<Group>(null),
     windRefs = useRef<Array<Mesh | null>>([])
   const trail = useMemo(() => new SupersonicTrail(), []),
-    mesh = useMemo(createTrailMesh, [])
+    mesh = useMemo(() => createTrailMesh(), [])
   const state = useMemo(
     () => ({
       epoch: -1,

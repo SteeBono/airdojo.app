@@ -207,57 +207,57 @@ function VehicleModelInstance({
     return (size.y * config.scale * config.scaleCorrection[1]) / 2
   }, [wheelScene, config.scale, config.scaleCorrection])
 
-  const createWheelInstance = (resources: OwnedGraphicsResources) => {
-    const wheel = wheelScene.clone(true)
+  const { instance, resources } = useMemo(() => {
+    const createWheelInstance = (resources: OwnedGraphicsResources) => {
+      const wheel = wheelScene.clone(true)
 
-    wheel.traverse((object) => {
-      if (!(object instanceof Mesh)) return
+      wheel.traverse((object) => {
+        if (!(object instanceof Mesh)) return
 
-      const adjustMaterial = (originalMaterial: MeshStandardMaterial) => {
-        const material = resources.own(originalMaterial.clone())
+        const adjustMaterial = (originalMaterial: MeshStandardMaterial) => {
+          const material = resources.own(originalMaterial.clone())
 
-        const name = `${object.name} ${material.name}`.toLowerCase()
+          const name = `${object.name} ${material.name}`.toLowerCase()
 
-        material.envMapIntensity = 1.2
+          material.envMapIntensity = 1.2
 
-        if (name.includes('tire') || name.includes('tread') || name.includes('sidewall')) {
-          material.color.set('#ffffff')
+          if (name.includes('tire') || name.includes('tread') || name.includes('sidewall')) {
+            material.color.set('#ffffff')
 
-          material.map = wheelTextures.baseColor
-          material.normalMap = wheelTextures.normal
-          material.roughnessMap = wheelTextures.roughness
+            material.map = wheelTextures.baseColor
+            material.normalMap = wheelTextures.normal
+            material.roughnessMap = wheelTextures.roughness
 
-          material.metalness = 0
-          material.roughness = 1
-          material.normalScale.set(0.7, 0.7)
-        } else if (name.includes('rim')) {
-          material.color.set('#bfc5cf')
-          material.metalness = 0.85
-          material.roughness = 0.35
-        } else if (name.includes('hub')) {
-          material.color.set('#6f7783')
-          material.metalness = 0.7
-          material.roughness = 0.5
+            material.metalness = 0
+            material.roughness = 1
+            material.normalScale.set(0.7, 0.7)
+          } else if (name.includes('rim')) {
+            material.color.set('#bfc5cf')
+            material.metalness = 0.85
+            material.roughness = 0.35
+          } else if (name.includes('hub')) {
+            material.color.set('#6f7783')
+            material.metalness = 0.7
+            material.roughness = 0.5
+          }
+
+          material.needsUpdate = true
+
+          return material
         }
 
-        material.needsUpdate = true
+        object.material = Array.isArray(object.material)
+          ? object.material.map((material) =>
+              material instanceof MeshStandardMaterial ? adjustMaterial(material) : material,
+            )
+          : object.material instanceof MeshStandardMaterial
+            ? adjustMaterial(object.material)
+            : object.material
+      })
 
-        return material
-      }
+      return wheel
+    }
 
-      object.material = Array.isArray(object.material)
-        ? object.material.map((material) =>
-            material instanceof MeshStandardMaterial ? adjustMaterial(material) : material,
-          )
-        : object.material instanceof MeshStandardMaterial
-          ? adjustMaterial(object.material)
-          : object.material
-    })
-
-    return wheel
-  }
-
-  const { instance, resources } = useMemo(() => {
     const resources = new OwnedGraphicsResources()
     const cloned = scene.clone(true)
 

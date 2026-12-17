@@ -84,11 +84,10 @@ describe('adaptive resolution', () => {
       const renderer = {}
       const adaptive = new AdaptiveResolutionController(1, Math.min(60, limit))
       let captures = 0
-      let time = 0
       let lastPresentation = 0
       pacer.shouldRender(0, limit)
       for (let frame = 1; frame <= 240 * 10; frame++) {
-        time = frame / 240
+        const time = frame / 240
         beginPresentation(renderer, pacer.shouldRender(1 / 240, limit))
         if (!isPresentationScheduled(renderer)) continue
         captures++

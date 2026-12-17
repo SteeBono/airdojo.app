@@ -73,7 +73,7 @@ export function BoostFlameEffect({
   enabled?: boolean
   running?: boolean
 }) {
-  const mesh = useMemo(createMesh, [])
+  const mesh = useMemo(() => createMesh(), [])
   const trail = useMemo(() => new FlameTrail(), [])
   const frame = useMemo<BoostFrame>(
     () => ({

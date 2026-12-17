@@ -9,21 +9,21 @@ import {
 import type { CarControlsInput, CarTelemetry } from '@/physics/engine'
 
 export function useHalfFlipMode() {
-  const tracker = useLazyRef(() => new HalfFlipTracker())
+  const trackerRef = useLazyRef(() => new HalfFlipTracker())
   const [phase, setPhase] = useState<HalfFlipPhase>('ready')
   const [outcome, setOutcome] = useState<HalfFlipOutcome | null>(null)
   const [resetKey, setResetKey] = useState(0)
   const [attempts, setAttempts] = useState(0)
   const [successes, setSuccesses] = useState(0)
   const handleReset = useCallback(() => {
-    tracker.current = new HalfFlipTracker()
+    trackerRef.current = new HalfFlipTracker()
     setPhase('ready')
     setOutcome(null)
     setResetKey((v) => v + 1)
-  }, [tracker])
+  }, [trackerRef])
   const handlePhysicsTick = useCallback(
     (t: CarTelemetry, c: CarControlsInput) => {
-      const current = tracker.current
+      const current = trackerRef.current
       if (current.outcome) return
       const previousPhase = current.phase
       const { forward, up } = getLocalAxes(t.orientation)
@@ -44,7 +44,7 @@ export function useHalfFlipMode() {
         if (result.success) setSuccesses((v) => v + 1)
       }
     },
-    [tracker],
+    [trackerRef],
   )
   return {
     phase,

@@ -37,9 +37,14 @@ export function StickGuidance({
   const paused = useUIStore((s) => s.isPauseMenuOpen)
   const [delayElapsed, setDelayElapsed] = useState(false)
   const wasJumpPressedRef = useRef(false)
+  const [previousGuidance, setPreviousGuidance] = useState({ assistLevel, expected })
+
+  if (previousGuidance.assistLevel !== assistLevel || previousGuidance.expected !== expected) {
+    setPreviousGuidance({ assistLevel, expected })
+    setDelayElapsed(false)
+  }
 
   useEffect(() => {
-    setDelayElapsed(false)
     if (assistLevel !== 'delayed') return
     const timer = setTimeout(() => setDelayElapsed(true), DELAYED_GUIDANCE_MS)
     return () => clearTimeout(timer)

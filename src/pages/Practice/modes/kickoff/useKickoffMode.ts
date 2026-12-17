@@ -15,7 +15,7 @@ export type KickoffTechnique = 'speed-flip' | 'front-flip'
 type KickoffBests = Record<KickoffTechnique, number | null>
 const EMPTY_BESTS: KickoffBests = { 'speed-flip': null, 'front-flip': null }
 export function useKickoffMode() {
-  const tracker = useLazyRef(() => new KickoffTracker())
+  const trackerRef = useLazyRef(() => new KickoffTracker())
   const [boostPadStatus, setBoostPadStatus] = useState<'loading' | 'ready' | 'unsupported'>(
     'loading',
   )
@@ -30,11 +30,11 @@ export function useKickoffMode() {
   const bests = bestsBySpawn[spawnId] ?? EMPTY_BESTS
   const [attempts, setAttempts] = useState(0)
   const handleReset = useCallback(() => {
-    tracker.current = new KickoffTracker()
+    trackerRef.current = new KickoffTracker()
     setElapsedSec(0)
     setOutcome(null)
     setResetKey((v) => v + 1)
-  }, [tracker])
+  }, [trackerRef])
   const handleSpawnChange = useCallback(
     (next: KickoffSpawnId) => {
       if (next === spawnId) return
@@ -53,7 +53,7 @@ export function useKickoffMode() {
   )
   const handlePhysicsTick = useCallback(
     (car: CarTelemetry, controls: CarControlsInput, ball: BallTelemetry, radius: number) => {
-      const current = tracker.current
+      const current = trackerRef.current
       if (current.outcome) return
       const result = current.advance({
         carPosition: toUU(car.position),
@@ -87,7 +87,7 @@ export function useKickoffMode() {
           })
       }
     },
-    [technique, spawnId, tracker],
+    [technique, spawnId, trackerRef],
   )
   return {
     resetKey,
