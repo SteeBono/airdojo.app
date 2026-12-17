@@ -1,6 +1,8 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Vector2 } from 'three'
+import { FRAME_PRIORITIES } from './framePriorities'
+import { getPresentation } from './renderFramePacer'
 import { useSettingsStore } from '@/state/settingsStore'
 
 /**
@@ -59,25 +61,32 @@ export function PerformanceMonitor({
   paused = false,
   resetKey,
 }: PerformanceMonitorProps) {
-  const { gl } = useThree()
+  const gl = useThree((state) => state.gl)
+  const dpr = useThree((state) => state.viewport.dpr)
   const environmentQuality = useSettingsStore((s) => s.environmentQuality)
 
-  const frameTimesRef = useRef<Float32Array>(new Float32Array(WINDOW_CAPACITY))
-  const sortScratchRef = useRef<Float32Array>(new Float32Array(WINDOW_CAPACITY))
+  const ultraLight = useSettingsStore((s) => s.videoSettings.ultraLight)
+  const adaptive = useSettingsStore((s) => s.videoSettings.adaptiveResolution)
+  const fpsLimit = useSettingsStore((s) => s.videoSettings.fpsLimit)
+  const renderScale = useSettingsStore((s) => s.videoSettings.renderScale)
+  const lastPresentationRef = useRef<number | null>(null)
+  const lastSerialRef = useRef(0)
+
+  const [frameTimes] = useState(() => new Float32Array(WINDOW_CAPACITY))
+  const [sortScratch] = useState(() => new Float32Array(WINDOW_CAPACITY))
   const writeIndexRef = useRef(0)
   const filledCountRef = useRef(0)
   const publishElapsedRef = useRef(0)
-  const drawingBufferRef = useRef(new Vector2())
+  const [drawingBuffer] = useState(() => new Vector2())
 
   const lastFrameDrawCallsRef = useRef(0)
   const lastFrameTrianglesRef = useRef(0)
 
-  // Disables renderer.info's per-render() auto-reset so our own per-frame
-  // reset (below) can capture a complete frame total across main scene +
+  // Disables renderer.info's per-render() auto-reset so RenderFrameLimiter
+  // resets counters before each frame and this monitor can capture a complete frame total across main scene +
   // any offscreen passes, instead of only whichever render() call happened
   // to run last. Public, intended API for custom stats aggregation — does
-  // not change what gets rendered or hand render ownership to this
-  // component. Restored on unmount so no global side effect outlives it.
+  // not change what gets rendered. Restored on unmount so no global side effect outlives it.
   useEffect(() => {
     const previousAutoReset = gl.info.autoReset
     gl.info.autoReset = false
@@ -90,24 +99,44 @@ export function PerformanceMonitor({
     writeIndexRef.current = 0
     filledCountRef.current = 0
     publishElapsedRef.current = 0
-  }, [resetKey])
+    lastPresentationRef.current = null
+    lastSerialRef.current = getPresentation(gl)?.serial ?? 0
+  }, [gl, resetKey, paused, fpsLimit, renderScale, ultraLight, adaptive, dpr])
 
-  useFrame((_, delta) => {
-    const frameTimeMs = delta * 1000
-    const excluded = paused || document.hidden
+  useEffect(() => {
+    const clear = () => {
+      lastPresentationRef.current = null
+      writeIndexRef.current = 0
+      filledCountRef.current = 0
+      publishElapsedRef.current = 0
+    }
+    document.addEventListener('visibilitychange', clear)
+    return () => document.removeEventListener('visibilitychange', clear)
+  }, [])
 
-    if (!excluded) {
-      frameTimesRef.current[writeIndexRef.current] = frameTimeMs
-      writeIndexRef.current = (writeIndexRef.current + 1) % WINDOW_CAPACITY
-      filledCountRef.current = Math.min(filledCountRef.current + 1, WINDOW_CAPACITY)
-      publishElapsedRef.current += delta
+  useFrame(() => {
+    const frame = getPresentation(gl)
+    if (!frame || frame.presentedAt === null || frame.serial === lastSerialRef.current) return
+    lastSerialRef.current = frame.serial
+
+    if (paused || document.hidden) {
+      lastPresentationRef.current = null
+      return
     }
 
+    const previous = lastPresentationRef.current
+    lastPresentationRef.current = frame.presentedAt
+    if (previous === null) return
+    const frameTimeMs = frame.presentedAt - previous
+    if (frameTimeMs <= 0 || !Number.isFinite(frameTimeMs)) return
+
+    frameTimes[writeIndexRef.current] = frameTimeMs
+    writeIndexRef.current = (writeIndexRef.current + 1) % WINDOW_CAPACITY
+    filledCountRef.current = Math.min(filledCountRef.current + 1, WINDOW_CAPACITY)
+    publishElapsedRef.current += frameTimeMs / 1000
     lastFrameDrawCallsRef.current = gl.info.render.calls
     lastFrameTrianglesRef.current = gl.info.render.triangles
-    gl.info.reset()
 
-    if (excluded) return
     if (publishElapsedRef.current < PUBLISH_INTERVAL_SEC) return
 
     publishElapsedRef.current = 0
@@ -115,8 +144,8 @@ export function PerformanceMonitor({
     const count = filledCountRef.current
     if (count === 0) return
 
-    const scratch = sortScratchRef.current
-    const samples = frameTimesRef.current
+    const scratch = sortScratch
+    const samples = frameTimes
 
     for (let i = 0; i < count; i++) {
       const idx = (writeIndexRef.current - count + i + WINDOW_CAPACITY) % WINDOW_CAPACITY
@@ -138,7 +167,7 @@ export function PerformanceMonitor({
     const p95Index = Math.min(count - 1, Math.floor(count * 0.95))
     const p99Index = Math.min(count - 1, Math.floor(count * 0.99))
 
-    gl.getDrawingBufferSize(drawingBufferRef.current)
+    gl.getDrawingBufferSize(drawingBuffer)
 
     const drawCalls = lastFrameDrawCallsRef.current
     const triangles = lastFrameTrianglesRef.current
@@ -148,8 +177,8 @@ export function PerformanceMonitor({
     // runs VehicleShadow's silhouette capture — both merge into `drawCalls`/
     // `triangles` above, but can't be subtracted back out without
     // instrumenting each pass individually, so main-scene-only counts are
-    // only reported when Minimal guarantees no such pass exists this frame.
-    const mainSceneAvailable = environmentQuality === 'minimal'
+    // only reported in Minimal or Ultra-light, when neither capture exists.
+    const mainSceneAvailable = ultraLight || environmentQuality === 'minimal'
 
     onUpdate({
       fps: Math.round(1000 / avgFrameTime),
@@ -159,8 +188,8 @@ export function PerformanceMonitor({
       p99FrameTime: view[p99Index]!,
       maxFrameTime: view[count - 1]!,
       effectiveDpr: gl.getPixelRatio(),
-      drawingBufferWidth: drawingBufferRef.current.x,
-      drawingBufferHeight: drawingBufferRef.current.y,
+      drawingBufferWidth: drawingBuffer.x,
+      drawingBufferHeight: drawingBuffer.y,
       drawCalls,
       triangles,
       mainSceneDrawCalls: mainSceneAvailable ? drawCalls : null,
@@ -172,7 +201,7 @@ export function PerformanceMonitor({
       textures: gl.info.memory.textures,
       sampleCount: count,
     })
-  })
+  }, FRAME_PRIORITIES.STATS)
 
   return null
 }

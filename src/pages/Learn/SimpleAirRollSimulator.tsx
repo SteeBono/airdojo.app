@@ -1,3 +1,4 @@
+import { GameButton } from '@/ui/components/GameButton'
 import { useState } from 'react'
 import { Quaternion } from 'three'
 import { ROLL_AXIS } from '@/engine/conventions'
@@ -33,19 +34,15 @@ export function SimpleAirRollSimulator() {
           <legend className="text-sm text-neutral-700">Roll direction</legend>
           <div className="mt-2 flex gap-2">
             {(['left', 'right'] as const).map((d) => (
-              <button
+              <GameButton
                 key={d}
                 type="button"
                 aria-pressed={rollDirection === d}
                 onClick={() => setRollDirection(d)}
-                className={`rounded-md border px-3 py-1.5 text-sm ${
-                  rollDirection === d
-                    ? 'border-neutral-900 bg-neutral-900 text-white'
-                    : 'border-neutral-300 text-neutral-700'
-                }`}
+                className="game-option-button"
               >
                 Air Roll {d === 'left' ? 'Left' : 'Right'}
-              </button>
+              </GameButton>
             ))}
           </div>
         </fieldset>
@@ -54,19 +51,15 @@ export function SimpleAirRollSimulator() {
           <legend className="text-sm text-neutral-700">Desired direction</legend>
           <div className="mt-2 flex gap-2">
             {(['left', 'right'] as const).map((t) => (
-              <button
+              <GameButton
                 key={t}
                 type="button"
                 aria-pressed={target === t}
                 onClick={() => setTarget(t)}
-                className={`rounded-md border px-3 py-1.5 text-sm ${
-                  target === t
-                    ? 'border-neutral-900 bg-neutral-900 text-white'
-                    : 'border-neutral-300 text-neutral-700'
-                }`}
+                className="game-option-button"
               >
                 {t === 'left' ? '← Left' : 'Right →'}
-              </button>
+              </GameButton>
             ))}
           </div>
         </fieldset>
@@ -103,13 +96,13 @@ export function SimpleAirRollSimulator() {
           <span key={t}>{t}°</span>
         ))}
       </div>
-      <button
+      <GameButton
         type="button"
         onClick={() => setAngle((a) => (a + 45) % 360)}
-        className="mt-3 w-full rounded-md border border-neutral-300 px-3 py-1.5 text-sm text-neutral-700"
+        className="mt-3 w-full"
       >
         Advance by 45°
-      </button>
+      </GameButton>
     </div>
   )
 }

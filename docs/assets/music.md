@@ -4,7 +4,7 @@ The soundtrack is configured in `src/audio/MusicPlaylist.ts`. `MusicManager.ts` 
 
 ## Add a track
 
-Place a properly licensed recording in `public/audio/music/` locally, then add a unique playlist entry:
+Place a properly licensed recording in `assets-src/audio/music/` locally, then add a unique playlist entry:
 
 ```ts
 {

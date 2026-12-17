@@ -1,0 +1,185 @@
+/* Progress and results use real recorded values, never estimated scores. */
+.game-progress-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.game-progress-card {
+  background: #111e30;
+  padding: 1rem;
+  border: 1px solid #293d54;
+  border-top: 3px solid #38bdf8;
+}
+.game-progress-card h2,
+.game-progress-section > h2 {
+  font-size: 1.1rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.game-progress-card dd {
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.game-progress-section {
+  margin-top: 1.6rem;
+  padding: 1.15rem;
+  background: #111e30;
+  border: 1px solid #293d54;
+}
+.game-stat-track {
+  flex: 1;
+  margin: 0;
+}
+.game-history-list,
+.game-record-list {
+  display: grid;
+  gap: 0.3rem;
+  margin-top: 0.8rem;
+}
+.game-history-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+  align-items: center;
+  padding: 0.65rem;
+  font-size: 0.82rem;
+  background: #17273a;
+  font-variant-numeric: tabular-nums;
+}
+.game-record-row small {
+  display: block;
+  color: #a4b5cb;
+  margin-top: 0.2rem;
+}
+.game-record-row .game-button {
+  justify-self: end;
+}
+.game-result-backdrop {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #080e1999;
+  padding: 1rem;
+  pointer-events: auto;
+}
+.game-result-panel {
+  color: #edf5ff;
+  width: min(100%, 34rem);
+  max-height: 100%;
+  overflow: auto;
+  background: #101b2c;
+  border: 1px solid #38516c;
+  border-top: 3px solid #38bdf8;
+  padding: clamp(1.15rem, 3vw, 2rem);
+  box-shadow: 0 16px 70px #0007;
+}
+.game-result-title {
+  font-size: clamp(1.4rem, 2.6vw, 2rem);
+  line-height: 1.1;
+  font-weight: 900;
+  font-style: italic;
+  text-transform: uppercase;
+  margin: 0.45rem 0;
+}
+.game-result-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin: 1.2rem 0;
+}
+.game-result-metrics > div {
+  background: #192b3e;
+  padding: 0.65rem;
+  border-bottom: 2px solid #38516c;
+}
+.game-result-metrics dt {
+  color: #a4b5cb;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+}
+.game-result-metrics dd {
+  font-size: clamp(0.9rem, 2vw, 1.45rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  margin-top: 0.35rem;
+  overflow-wrap: anywhere;
+}
+.game-result-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 1.1rem;
+}
+.game-result-actions .game-button--primary {
+  grid-column: 1 / -1;
+}
+.game-result-status,
+.game-attempt-result {
+  padding: 0.7rem;
+  background: #17273a;
+  border: 1px solid #38516c;
+  border-left: 3px solid #fb923c;
+  color: #fed7aa;
+}
+.game-result-status[data-success='true'],
+.game-attempt-result[data-success='true'] {
+  border-left-color: #4ade80;
+  background: #123a32;
+  color: #bbf7d0;
+}
+.game-result-panel,
+.game-progress-card,
+.game-learn-demo {
+  animation: game-panel-enter 0.18s ease-out both;
+}
+@keyframes game-panel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 760px) {
+  .game-learn-layout {
+    bottom: 4rem;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .game-learn--scene .game-learn-layout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: minmax(9rem, 1fr) minmax(0, 1fr);
+  }
+  .game-learn--scene .game-learn-lesson {
+    grid-row: 2;
+    grid-column: 1;
+  }
+  .game-learn--scene .game-learn-demo {
+    grid-row: 2;
+    grid-column: 2;
+  }
+  .game-learn--scene .game-learn-navigation {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .game-learn-mouse-hint {
+    display: none;
+  }
+  .game-history-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-button {
+    transition: none;
+  }
+  .game-result-panel,
+  .game-progress-card,
+  .game-learn-demo {
+    animation: none;
+  }
+}

@@ -1,14 +1,9 @@
-import { memo, useLayoutEffect, useMemo, useRef } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { Color, DoubleSide, InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three'
 import { nativeTransformToThree } from '@/maps/componentTransform'
 import type { NativeMapComponent, NativeMapDefinitionV1 } from '@/maps/types'
 import { UU_TO_SCENE } from '@/physics/coordinates'
-import {
-  getBoxGeometry,
-  getCylinderGeometry,
-  getRingGeometry,
-  getSphereGeometry,
-} from './nativeMapGeometryCache'
+import { NativeMapGeometryCache } from './nativeMapGeometryCache'
 import { useSettingsStore } from '@/state/settingsStore'
 import { buildNativeRingBatches, type NativeRingBatch } from './nativeMapRingBatches'
 
@@ -102,9 +97,11 @@ function useComponentGroupTransform(component: NativeMapComponent) {
 const ComponentMesh = memo(function ComponentMesh({
   component,
   ringStatus,
+  geometries,
 }: {
   component: NativeMapComponent
   ringStatus: RingStatus
+  geometries: NativeMapGeometryCache
 }) {
   const { position, quaternion } = useComponentGroupTransform(component)
   const color = COMPONENT_COLOR[component.type]
@@ -120,7 +117,7 @@ const ComponentMesh = memo(function ComponentMesh({
       const style = RING_STYLE[ringStatus]
       return (
         <group position={position} quaternion={quaternion} scale={UU_TO_SCENE}>
-          <mesh geometry={getRingGeometry(component.majorRadius, component.minorRadius)}>
+          <mesh geometry={geometries.getRingGeometry(component.majorRadius, component.minorRadius)}>
             <meshStandardMaterial
               color={style.color}
               emissive={style.emissive}
@@ -152,7 +149,7 @@ const ComponentMesh = memo(function ComponentMesh({
       return (
         <group position={position} quaternion={quaternion} scale={UU_TO_SCENE}>
           <mesh
-            geometry={getBoxGeometry('box', component.halfExtents)}
+            geometry={geometries.getBoxGeometry('box', component.halfExtents)}
             receiveShadow={recoveryPlatform}
           >
             <meshStandardMaterial
@@ -175,7 +172,7 @@ const ComponentMesh = memo(function ComponentMesh({
     case 'ramp':
       return (
         <group position={position} quaternion={quaternion} scale={UU_TO_SCENE}>
-          <mesh geometry={getBoxGeometry('box', component.halfExtents)}>
+          <mesh geometry={geometries.getBoxGeometry('box', component.halfExtents)}>
             <meshStandardMaterial color={color} />
           </mesh>
         </group>
@@ -186,10 +183,10 @@ const ComponentMesh = memo(function ComponentMesh({
           <mesh
             geometry={
               component.shape === 'box'
-                ? getBoxGeometry('obstacle-box', component.dimensions)
+                ? geometries.getBoxGeometry('obstacle-box', component.dimensions)
                 : component.shape === 'sphere'
-                  ? getSphereGeometry(component.dimensions[0])
-                  : getCylinderGeometry(component.dimensions[0], component.dimensions[2])
+                  ? geometries.getSphereGeometry(component.dimensions[0])
+                  : geometries.getCylinderGeometry(component.dimensions[0], component.dimensions[2])
             }
           >
             <meshStandardMaterial color={color} />
@@ -199,7 +196,7 @@ const ComponentMesh = memo(function ComponentMesh({
     case 'trigger-volume':
       return (
         <group position={position} quaternion={quaternion} scale={UU_TO_SCENE}>
-          <mesh geometry={getBoxGeometry('trigger', component.halfExtents)}>
+          <mesh geometry={geometries.getBoxGeometry('trigger', component.halfExtents)}>
             <meshBasicMaterial color={color} wireframe transparent opacity={0.5} />
           </mesh>
         </group>
@@ -225,13 +222,15 @@ const RingBatchMesh = memo(
   function RingBatchMesh({
     batch,
     statuses,
+    geometries,
   }: {
     batch: NativeRingBatch
     statuses: ReadonlyMap<string, RingStatus>
+    geometries: NativeMapGeometryCache
   }) {
     const meshRef = useRef<InstancedMesh>(null)
     const first = batch.rings[0]!
-    const geometry = getRingGeometry(first.majorRadius, first.minorRadius)
+    const geometry = geometries.getRingGeometry(first.majorRadius, first.minorRadius)
     const matrices = useMemo(() => {
       const scale = new Vector3().setScalar(UU_TO_SCENE)
       return batch.rings.map((ring) => {
@@ -279,6 +278,7 @@ const RingBatchMesh = memo(
     )
   },
   (previous, next) =>
+    previous.geometries === next.geometries &&
     previous.batch === next.batch &&
     previous.batch.rings.every(
       (ring) => previous.statuses.get(ring.id) === next.statuses.get(ring.id),
@@ -291,6 +291,8 @@ export const NativeMapRenderer = memo(function NativeMapRenderer({
   map,
   checkpointsPassed,
 }: NativeMapRendererProps) {
+  const geometries = useMemo(() => new NativeMapGeometryCache(), [map])
+  useEffect(() => () => geometries.dispose(), [geometries])
   const showTriggerVolumes = useSettingsStore((s) => s.showTriggerVolumes)
   const { batches, individualComponents } = useMemo(() => buildNativeRingBatches(map), [map])
   const ringStatusByComponentId = useMemo(
@@ -327,6 +329,7 @@ export const NativeMapRenderer = memo(function NativeMapRenderer({
         <RingBatchMesh
           key={`batch:${batch.key}`}
           batch={batch}
+          geometries={geometries}
           statuses={ringStatusByComponentId}
         />
       ))}
@@ -334,6 +337,7 @@ export const NativeMapRenderer = memo(function NativeMapRenderer({
         <ComponentMesh
           key={ring.id}
           component={ring}
+          geometries={geometries}
           ringStatus={ringStatusByComponentId.get(ring.id)!}
         />
       ))}
@@ -343,6 +347,7 @@ export const NativeMapRenderer = memo(function NativeMapRenderer({
           <ComponentMesh
             key={component.id}
             component={component}
+            geometries={geometries}
             ringStatus={ringStatusByComponentId.get(component.id) ?? 'unknown'}
           />
         )

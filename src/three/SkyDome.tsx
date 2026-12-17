@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { BackSide, Color, Mesh, ShaderMaterial } from 'three'
 
@@ -100,6 +100,8 @@ export function SkyDome({ colors = DEFAULT_SKY_COLORS }: SkyDomeProps) {
       }),
     [colors.zenith, colors.sky, colors.horizon],
   )
+
+  useEffect(() => () => material.dispose(), [material])
 
   useFrame(() => {
     meshRef.current?.position.copy(camera.position)

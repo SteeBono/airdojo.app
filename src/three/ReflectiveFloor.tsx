@@ -1,6 +1,6 @@
-import { useEffect, useMemo } from 'react'
-import { MeshReflectorMaterial } from '@react-three/drei'
-import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from 'three'
+import { useEffect, useMemo, useRef } from 'react'
+import { ScheduledFloorMaterial } from './ScheduledFloorMaterial'
+import { CanvasTexture, RepeatWrapping, SRGBColorSpace, type Mesh } from 'three'
 import { useThree } from '@react-three/fiber'
 
 const FLOOR_SIZE_SCENE_UNITS = 6000
@@ -47,7 +47,6 @@ function createCheckerTexture(anisotropy: number) {
   texture.repeat.set(repeats, repeats)
 
   texture.colorSpace = SRGBColorSpace
-  texture.needsUpdate = true
   texture.anisotropy = anisotropy
   texture.needsUpdate = true
 
@@ -64,14 +63,15 @@ function createCheckerTexture(anisotropy: number) {
  * this component owns the floor's base material/color only, never the grid
  * lines themselves.
  *
- * `@react-three/drei`'s `MeshReflectorMaterial` (already a dependency, no
- * new package) renders a blurred, resolution-capped reflection — much
+ * `ScheduledFloorMaterial` reuses Drei's reflection shader and blur, but
+ * schedules the mirror pass only before a presentation. It renders a blurred, resolution-capped reflection — much
  * cheaper than true per-pixel ray-traced SSR, and deliberately blurred/mixed
  * with the base color (`blur`/`mixBlur`/`mixStrength`) rather than a sharp
  * mirror, matching the reference image's soft, moody reflections rather than
  * a literal mirror.
  */
 export function ReflectiveFloor({ reflective = true, highQuality = false }: ReflectiveFloorProps) {
+  const floor = useRef<Mesh>(null)
   const gl = useThree((s) => s.gl)
   const anisotropy = gl.capabilities.getMaxAnisotropy()
 
@@ -84,25 +84,18 @@ export function ReflectiveFloor({ reflective = true, highQuality = false }: Refl
   }, [checkerMap])
 
   return (
-    <mesh position={[0, -0.01, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow={highQuality}>
+    <mesh
+      ref={floor}
+      position={[0, -0.01, 0]}
+      rotation={[-Math.PI / 2, 0, 0]}
+      receiveShadow={highQuality}
+    >
       <planeGeometry
         args={[FLOOR_SIZE_SCENE_UNITS, FLOOR_SIZE_SCENE_UNITS, FLOOR_SEGMENTS, FLOOR_SEGMENTS]}
       />
 
       {reflective ? (
-        <MeshReflectorMaterial
-          map={checkerMap}
-          color="#ffffff"
-          resolution={highQuality ? 512 : 256}
-          mirror={0.08}
-          blur={highQuality ? [350, 140] : [0, 0]}
-          mixBlur={highQuality ? 10 : 0}
-          mixStrength={0.22}
-          roughness={0.92}
-          metalness={0.02}
-          envMapIntensity={0.04}
-          depthScale={highQuality ? 0.8 : 0}
-        />
+        <ScheduledFloorMaterial floor={floor} map={checkerMap} highQuality={highQuality} />
       ) : (
         <meshStandardMaterial
           map={checkerMap}

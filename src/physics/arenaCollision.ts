@@ -11,9 +11,17 @@ export const ARENA_WORLD_BOUNDS: PhysicsWorldBounds = {
   wallHeight: ARENA.height,
 }
 
+let collisionTemplate: ArenaMesh | undefined
+
+/** Immutable CPU data only. Each world still owns and registers its own native collision shape. */
+export function prewarmArenaCollisionGeometry(): void {
+  collisionTemplate ??= buildArenaCollisionGeometry()
+}
+
 /** The bridge already creates the infinite Z=0 floor; do not register a coincident floor mesh. */
 export function registerArenaCollision(module: EmbindModule, world: EmbindPhysicsWorld) {
-  return registerArenaCollisionMesh(module, world, buildArenaCollisionGeometry(), true)
+  prewarmArenaCollisionGeometry()
+  return registerArenaCollisionMesh(module, world, collisionTemplate!, true)
 }
 
 /** Used by the offline arena lab as well; caller must select matching world bounds. */

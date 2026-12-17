@@ -1,3 +1,4 @@
+import { registerBenchmarkWasm } from '@/diagnostics/benchmarkProbe'
 // Feature-detect optional bridge methods; keep the WASM and TypeScript interfaces in sync.
 
 /** The subset of the Embind-bound `PhysicsWorld` C++ class this app actually uses (see scripts/physics/bridge/bridge.cpp). */
@@ -233,9 +234,24 @@ function loadModule(): Promise<EmbindModule> {
     const glueModulePath = './wasm/rocketSim.mjs'
     modulePromise = (
       import(/* @vite-ignore */ glueModulePath) as Promise<{ default: () => Promise<EmbindModule> }>
-    ).then((mod) => mod.default())
+    )
+      .then((mod) => mod.default())
+      .then((module) => {
+        registerBenchmarkWasm(() => module.HEAPF32.buffer.byteLength)
+        return module
+      })
+      .catch((error: unknown) => {
+        // A rejected initialization must not poison all subsequent world requests in this page.
+        modulePromise = null
+        throw error
+      })
   }
   return modulePromise
+}
+
+/** Compile and initialize the shared module without allocating a physics world. */
+export async function preloadRocketSim(): Promise<void> {
+  await loadModule()
 }
 
 export interface RocketSimWorldHandle {
@@ -286,6 +302,16 @@ export async function createPhysicsWorld(
         worldBounds.wallHeight,
       )
     } catch (error: unknown) {
+      // A native failure (allocation, invalid bounds, etc.) is not an unsupported overload.
+      if (
+        !(error instanceof Error) ||
+        error.name !== 'BindingError' ||
+        !error.message.includes(
+          'Tried to invoke ctor of PhysicsWorld with invalid number of parameters',
+        )
+      ) {
+        throw error
+      }
       // The loaded WASM binary predates this constructor overload (not yet rebuilt via
       // scripts/physics/build-wasm.sh) — fall back to default bounds rather than crashing the
       // whole physics-driven page. The requested large-world bounds have no effect until rebuilt.

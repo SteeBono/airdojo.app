@@ -1,16 +1,24 @@
 import { useEffect, useRef } from 'react'
 import { ImpactAudio } from './ImpactAudio'
-import { getVehicleAudioContext } from './VehicleAudioContext'
-/** Preload through the shared context, without resuming it or bypassing autoplay. */
+import { peekVehicleAudioContext } from './VehicleAudioContext'
+import { whenVehicleAudioAvailable } from './AudioActivation'
+
+/** Create playback nodes only after the shared live context is available. */
 export function useImpactAudio() {
   const ref = useRef<ImpactAudio | null>(null)
   useEffect(() => {
-    try {
-      ref.current = new ImpactAudio(getVehicleAudioContext())
-    } catch (e) {
-      console.warn('[ImpactAudio] Audio unavailable:', e)
-    }
+    const unsubscribe = whenVehicleAudioAvailable(() => {
+      const context = peekVehicleAudioContext()
+      if (!context) return
+
+      try {
+        ref.current = new ImpactAudio(context)
+      } catch (e) {
+        console.warn('[ImpactAudio] Audio unavailable:', e)
+      }
+    })
     return () => {
+      unsubscribe()
       ref.current?.dispose()
       ref.current = null
     }

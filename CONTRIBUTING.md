@@ -16,6 +16,11 @@ Keep changes focused. Prefer TypeScript types, explicit units and clear names. K
 
 Test controller and keyboard input, pause/resume, respawn, switching modes and varying frame rates as appropriate. For physics changes, include deterministic fixtures or a small reproduction. Changes to the native bridge must keep the generated WASM, declarations and telemetry layout in sync. See [physics](docs/physics.md).
 
+For performance or renderer lifecycle changes, compare a production build on
+the same hardware and settings using the [dynamic benchmark](docs/performance-benchmark-phase2.md)
+and [memory isolation suite](docs/memory-leak-investigation.md). Report measured
+results and limitations rather than promising universal FPS or zero leaks.
+
 ## Asset contributions
 
 Submit assets only if you created them or have permission to distribute them with the project and its source repository. Include author, original URL and license or permission details. Do not upload proprietary engine samples, commercial sound packs, extracted game assets, or personal credentials. The [asset guides](docs/assets/README.md) explain the expected formats.

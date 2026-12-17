@@ -1,0 +1,119 @@
+/* The Garage is a dedicated visual-only 3D showroom, not a gameplay route. */
+.game-garage {
+  position: absolute;
+  inset: 3.5rem 0 3rem;
+  pointer-events: auto;
+  overflow: hidden;
+}
+.game-garage-stage {
+  position: absolute;
+  inset: 0;
+  background: #0b1422;
+}
+.game-garage-heading,
+.game-garage-loadout {
+  position: absolute;
+  left: clamp(1rem, 4vw, 3.5rem);
+  pointer-events: none;
+  text-shadow: 0 2px 12px #080e19;
+}
+.game-garage-heading {
+  top: clamp(1rem, 3vh, 2rem);
+}
+.game-garage-heading > p:last-child,
+.game-garage-loadout > p:not(.game-eyebrow) {
+  color: var(--game-muted);
+  font-size: 0.8rem;
+}
+.game-garage-loadout {
+  bottom: 1.4rem;
+}
+.game-garage-loadout h2 {
+  font-size: clamp(1.8rem, 4vw, 3.4rem);
+  line-height: 1.05;
+  font-weight: 900;
+  font-style: italic;
+  text-transform: uppercase;
+}
+.game-rotate-toggle {
+  width: auto;
+  pointer-events: auto;
+  margin-top: 0.65rem;
+  font-size: 0.75rem;
+}
+.game-rotate-toggle:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.game-garage > .game-garage-controls {
+  position: absolute;
+  top: 1rem;
+  bottom: 1rem;
+  right: 1rem;
+  width: clamp(288px, 29vw, 400px);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  overflow: auto;
+  padding: 1rem;
+  background: #0a1421eb;
+  border: 1px solid var(--game-border);
+}
+.game-garage-controls .game-control-panel {
+  flex-shrink: 0;
+}
+.game-garage-controls .game-launch-button {
+  flex-shrink: 0;
+  margin-top: 0;
+}
+.game-garage-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding-right: clamp(288px, 29vw, 400px);
+}
+.game-garage-fallback-message {
+  max-width: 23rem;
+  padding: 1rem;
+  text-align: center;
+  display: grid;
+  gap: 0.65rem;
+}
+@media (max-width: 900px) {
+  .game-garage {
+    overflow: auto;
+  }
+  .game-garage-stage {
+    position: relative;
+    height: max(300px, 48vh);
+  }
+  .game-garage-heading {
+    top: 0.65rem;
+  }
+  .game-garage-heading .game-screen-title {
+    font-size: 1.8rem;
+  }
+  .game-garage-loadout {
+    bottom: 0.65rem;
+  }
+  .game-garage-loadout h2 {
+    font-size: 1.6rem;
+  }
+  .game-garage > .game-garage-controls {
+    position: relative;
+    inset: auto;
+    width: auto;
+    margin: 0.75rem;
+    overflow: visible;
+  }
+  .game-garage-fallback {
+    padding-right: 0;
+  }
+}
+@media (max-width: 760px) {
+  .game-garage {
+    bottom: 4rem;
+  }
+}

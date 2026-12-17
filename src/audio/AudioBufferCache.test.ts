@@ -52,6 +52,18 @@ describe('AudioBufferCache', () => {
     expect(cache.entryCount).toBe(1)
   })
 
+  it('shares a buffer decoded offline with a live playback context', async () => {
+    const cache = new AudioBufferCache()
+    const offline = { decodeAudioData: vi.fn(async () => fakeAudioBuffer()) }
+    const live = fakeContext()
+
+    const decoded = await cache.get(offline, '/audio/prepared.wav')
+    expect(await cache.get(live, '/audio/prepared.wav')).toBe(decoded)
+    expect(offline.decodeAudioData).toHaveBeenCalledTimes(1)
+    expect(live.decodeAudioData).not.toHaveBeenCalled()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
   it('deduplicates concurrent requests for the same asset into a single fetch+decode', async () => {
     const cache = new AudioBufferCache()
     const ctx = fakeContext()

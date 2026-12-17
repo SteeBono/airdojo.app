@@ -9,8 +9,8 @@ export function AudioUnlock() {
       if (event.isTrusted) activateAudio()
     }
     for (const event of events) window.addEventListener(event, unlock, true)
-    // Best-effort autoplay if already permitted (e.g. returning users).
-    activateAudio()
+    // A gesture may already have happened on the initial loading screen.
+    if (navigator.userActivation?.hasBeenActive) activateAudio()
     return () => {
       for (const event of events) window.removeEventListener(event, unlock, true)
     }

@@ -1,3 +1,4 @@
+import { hasRuntimeAsset, resolveAssetUrl } from '@/assets/assetResolver'
 import type { MusicTrack } from './MusicPlaylist'
 
 export interface MusicOptions {
@@ -98,17 +99,24 @@ export class MusicManager {
   }
 
   private selectNext(): boolean {
-    if (!this.queue.length) this.refillQueue()
-    const index = this.queue.shift()
-    if (index === undefined) return false
-    const track = this.tracks[index]
-    if (!track) return false
-    this.generation++
-    this.playPending = false
-    this.index = index
-    this.announced = false
-    this.audio.src = track.src
-    return true
+    // Source distributions may omit licensed music. Skip missing tracks without network requests.
+    while (true) {
+      if (!this.queue.length) this.refillQueue()
+      const index = this.queue.shift()
+      if (index === undefined) return false
+      const track = this.tracks[index]
+      if (!track) return false
+      if (!hasRuntimeAsset(track.src)) {
+        this.failed.add(index)
+        continue
+      }
+      this.generation++
+      this.playPending = false
+      this.index = index
+      this.announced = false
+      this.audio.src = resolveAssetUrl(track.src)
+      return true
+    }
   }
 
   private resume(): void {

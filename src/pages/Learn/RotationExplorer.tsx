@@ -1,3 +1,4 @@
+import { GameButton } from '@/ui/components/GameButton'
 import { useState } from 'react'
 import { Quaternion } from 'three'
 import { ROLL_AXIS } from '@/engine/conventions'
@@ -7,7 +8,7 @@ import { VehicleSilhouette2D } from '@/svg/VehicleSilhouette2D'
 import { AxisDiagram2D } from '@/svg/AxisDiagram2D'
 import { RotationDial } from '@/svg/RotationDial'
 import { StickVisualizer } from '@/svg/StickVisualizer'
-import { TARGET_OPTIONS } from './targetOptions'
+import { TARGET_OPTIONS } from '@/engine/targetOptions'
 
 export function RotationExplorer() {
   const [rollDeg, setRollDeg] = useState(0)
@@ -47,19 +48,15 @@ export function RotationExplorer() {
           <legend className="text-sm text-neutral-700">Nose should point toward...</legend>
           <div className="mt-2 flex gap-2">
             {TARGET_OPTIONS.map((option, i) => (
-              <button
+              <GameButton
                 key={option.label}
                 type="button"
                 onClick={() => setTargetIndex(i)}
                 aria-pressed={targetIndex === i}
-                className={`rounded-md border px-3 py-1.5 text-sm ${
-                  targetIndex === i
-                    ? 'border-neutral-900 bg-neutral-900 text-white'
-                    : 'border-neutral-300 text-neutral-700'
-                }`}
+                className="game-option-button"
               >
                 {option.label}
-              </button>
+              </GameButton>
             ))}
           </div>
         </fieldset>

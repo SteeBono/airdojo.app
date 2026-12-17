@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie'
+import { DATABASE_NAME } from './storageKeys'
 import type { AssistLevel, DifficultyLevel, ExerciseCategory } from '@/engine/types'
 
 /** Which cardinal target the exercise asked for — 'other' covers future diagonal/arbitrary targets. */
@@ -25,7 +26,7 @@ class AirDojoDB extends Dexie {
   attempts!: Table<StoredAttempt, number>
 
   constructor() {
-    super('AirDojo')
+    super(DATABASE_NAME)
     this.version(1).stores({
       attempts:
         '++id, sessionId, difficulty, assistLevel, targetLabel, rollDeg, withinTolerance, timestampMs',

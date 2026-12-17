@@ -25,13 +25,7 @@ const DEFAULTS = {
   showLocalAxes: false,
 }
 
-/**
- * Drives the single ambient 3D scene mounted once in Layout.tsx (it sits
- * under every screen). Most pages never touch this — it just idles at the
- * defaults — but Learn's 3D orientation explorer writes into it directly
- * instead of mounting a second `<Canvas>`, and resets it back to the
- * defaults on unmount so every other screen goes back to the plain idle car.
- */
+/** State for the final Learn orientation scene. No ambient Canvas is mounted in the menu shell. */
 export const useAmbientSceneStore = create<AmbientSceneState>()((set) => ({
   ...DEFAULTS,
   setOrientation: (orientation) => set({ orientation }),

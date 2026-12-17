@@ -23,7 +23,7 @@ import { PlayerVehicle } from '@/vehicle/PlayerVehicle'
 import { PhysicsVehicleController, type RespawnSpec } from '@/vehicle/PhysicsVehicleController'
 import type { BallRuntime } from '@/vehicle/ballRuntime'
 import { createVehicleRuntime, type VehicleRuntime } from '@/vehicle/vehicleRuntime'
-import { PerformanceHUD } from '@/components/PerformanceHUD'
+import { PerformanceHUD } from '@/ui/hud/PerformanceHUD'
 import { PerformanceMonitor, type PerformanceStats } from '@/three/PerformanceMonitor'
 
 const TICK_RATE = 120
@@ -403,7 +403,7 @@ export function MultiVehiclePlaygroundPage() {
 
   // Pause state deliberately reuses the SAME `usePauseMenu()`/`useUIStore` mechanism every Practice
   // mode uses: NOT a local, independent boolean. A local flag would desync from the shared
-  // `gameplayInputGate` singleton: losing browser focus triggers `Layout.tsx`'s `initAutoPause()`
+  // `gameplayInputGate` singleton: losing browser focus triggers `GameLayout.tsx`'s `initAutoPause()`
   // (`openPauseMenu()`), which latches player input closed app-wide until something calls
   // `closePauseMenu()`. Only `usePauseMenu().close()`/`toggle()` do that (via `requestGameplayRelease()`
   // + the store action); a page that never touches the store can never release that latch again.
@@ -634,7 +634,7 @@ export function MultiVehiclePlaygroundPage() {
   return (
     <div className="absolute inset-0">
       <div className="absolute inset-0">
-        <Scene cameraPreset="rear">
+        <Scene cameraPreset="rear" adaptiveActive={running}>
           <PerformanceMonitor
             onUpdate={setPerformanceStats}
             paused={!running}
@@ -736,7 +736,7 @@ export function MultiVehiclePlaygroundPage() {
 
       <div className="pointer-events-none absolute bottom-3 left-3 top-16 flex flex-col gap-2">
         <div className="shrink-0">
-          <PerformanceHUD stats={performanceStats} className="static" />
+          {running && <PerformanceHUD stats={performanceStats} className="static" />}
         </div>
 
         <div className="shrink-0 rounded-lg bg-black/40 p-2 text-xs text-white">

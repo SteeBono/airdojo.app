@@ -23,7 +23,7 @@ export const ROLL_AXIS = LOCAL_FORWARD
  * Deadzone below which a stick axis reading is treated as neutral/no input.
  * Overridable per-user via Settings; this is the engine-level default.
  */
-export const DEFAULT_DEADZONE = 0.15
+export { DEFAULT_DEADZONE } from '@/constants/inputDefaults'
 
 /** Default angular tolerance (degrees) for the easiest difficulty tier. */
 export const DEFAULT_ANGULAR_TOLERANCE_DEG = 22.5

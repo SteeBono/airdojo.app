@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import type { RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
+import { isPresentationScheduled } from './renderFramePacer'
 import { FRAME_PRIORITIES } from './framePriorities'
 import {
   Color,
@@ -176,8 +177,9 @@ export function VehicleShadow({ vehicleRef, enabled = true, platforms }: Vehicle
   const meshRef = useRef<Mesh>(null)
   const materialRef = useRef<ShaderMaterial>(null)
 
-  const environmentQuality = useSettingsStore((s) => s.environmentQuality)
-  const isEnhanced = environmentQuality === 'enhanced'
+  const isEnhanced = useSettingsStore(
+    (s) => s.environmentQuality === 'enhanced' && !s.videoSettings.ultraLight,
+  )
 
   const silhouette = useMemo<SilhouetteResources | null>(() => {
     if (!isEnhanced) return null
@@ -267,6 +269,7 @@ export function VehicleShadow({ vehicleRef, enabled = true, platforms }: Vehicle
   )
 
   useFrame(({ gl }) => {
+    if (!isPresentationScheduled(gl)) return
     const mesh = meshRef.current
     const material = materialRef.current
     const vehicle = vehicleRef.current

@@ -1,3 +1,4 @@
+import { combineInput } from '@/input/combinedInput'
 import { filterGameplayInput } from '@/input/gameplayInput'
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
@@ -34,7 +35,7 @@ export function useFrameSync(
 
   useFrame((state) => {
     const gamepad = gamepadManager.getSnapshot()
-    const raw = gamepad.connected ? gamepad : keyboardManager.getSnapshot()
+    const raw = combineInput(gamepad, keyboardManager.getSnapshot())
     const { snapshot, ready } = filterGameplayInput(raw)
     snapshotRef.current = snapshot
     onFrameRef.current(snapshot, state.clock.elapsedTime * 1000, ready)

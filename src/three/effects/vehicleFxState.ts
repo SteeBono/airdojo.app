@@ -10,7 +10,7 @@ export const VEHICLE_FX = {
   trailStart: 1.04,
   trailHeight: 0.03,
   trailWidth: 0.105,
-  trailColor: '#e6e6e6ff',
+  trailColor: '#e6e6e6',
   trailCoreColor: '#d9f4ff',
   trailLifetime: 0.18,
   trailSampleInterval: 1 / 120,

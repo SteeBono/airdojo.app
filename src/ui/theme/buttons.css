@@ -1,0 +1,109 @@
+/* Shared buttons: usable in menus, native dialogs, and gameplay overlays. */
+.game-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 2.65rem;
+  min-width: 0;
+  padding: 0.6rem 1rem;
+  border: 1px solid #38516c;
+  border-left: 3px solid #526b86;
+  border-radius: 2px;
+  background: linear-gradient(110deg, #1a2c41, #111e30);
+  color: #edf5ff;
+  font-size: 0.82rem;
+  font-weight: 750;
+  text-decoration: none;
+  line-height: 1.25;
+  cursor: pointer;
+  transition:
+    background-color 0.12s,
+    border-color 0.12s,
+    color 0.12s;
+}
+.game-button--primary {
+  background: #38bdf8;
+  color: #071525;
+  border-color: #7dd3fc;
+}
+.game-button--danger {
+  background: #35212b;
+  border-color: #87515c;
+  color: #fecaca;
+}
+.game-button[aria-pressed='true'] {
+  background: #193b51;
+  border-color: #38bdf8;
+  color: #7dd3fc;
+}
+.game-button:not(:disabled):hover,
+.game-button:focus-visible,
+html[data-gamepad-navigation] .game-button:focus {
+  border-color: #a1e6ff;
+  outline: 2px solid #a1e6ff;
+  outline-offset: 2px;
+}
+.game-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.game-option-row {
+  margin-top: 0.8rem;
+  border: 1px solid #293d54;
+  padding: 0.65rem 0.8rem 0.8rem;
+  background: #142235;
+}
+.game-option-row legend {
+  padding-inline: 0.35rem;
+}
+.game-option-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.game-option-group .game-button {
+  flex: 1 1 5rem;
+}
+.game-option-button {
+  text-transform: capitalize;
+}
+.game-option-copy {
+  font-size: 0.8rem;
+  font-weight: 400;
+  line-height: 1.55;
+  color: #b6c8db;
+}
+.game-select {
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid #38516c;
+  border-radius: 2px;
+  background: #111e30;
+  color: #edf5ff;
+  padding: 0.55rem 0.65rem;
+  font-size: 0.82rem;
+}
+.game-select:focus-visible {
+  outline: 2px solid #a1e6ff;
+  outline-offset: 2px;
+}
+.game-confirm-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(28rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  overflow: auto;
+  pointer-events: auto;
+  padding: 1.5rem;
+  color: #edf5ff;
+  background: #101b2c;
+  border: 1px solid #38516c;
+  border-top: 3px solid #38bdf8;
+  color-scheme: dark;
+  box-shadow: 0 16px 70px #0009;
+}
+.game-confirm-dialog::backdrop {
+  background: #080e19b8;
+}

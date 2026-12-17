@@ -11,7 +11,7 @@ export function readCarTelemetry(
   const floatOffset = ptr / 4 + carIndex * TELEMETRY_FLOATS_PER_CAR
   const b = heapF32.subarray(floatOffset, floatOffset + TELEMETRY_FLOATS_PER_CAR)
   // Non-null assertions below are safe: `b` is always exactly
-  // TELEMETRY_FLOATS_PER_CAR (25) long by construction, so indices 0-17 are
+  // TELEMETRY_FLOATS_PER_CAR (30) long by construction, so indices 0-17 are
   // always in range — `noUncheckedIndexedAccess` doesn't know that for a
   // generic Float32Array (unlike a fixed-length tuple), hence the asserts.
   return {

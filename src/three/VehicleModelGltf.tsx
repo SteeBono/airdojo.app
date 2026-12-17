@@ -1,5 +1,6 @@
+import { resolveAssetUrl } from '@/assets/assetResolver'
 // Model scale and orientation offsets affect rendering only, not the physical hitbox. Align the nose with local -Z.
-import { useMemo, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useMemo, type RefObject } from 'react'
 import { Center, useGLTF, useTexture } from '@react-three/drei'
 import {
   Box3,
@@ -10,8 +11,8 @@ import {
   NoColorSpace,
   Quaternion,
   RepeatWrapping,
-  Source,
   SRGBColorSpace,
+  TextureSource,
   Vector3,
   type Texture,
 } from 'three'
@@ -25,6 +26,7 @@ import {
 import { useFrame } from '@react-three/fiber'
 import type { VehicleRuntime } from '../vehicle/vehicleRuntime'
 import { FRAME_PRIORITIES } from './framePriorities'
+import { OwnedGraphicsResources } from './ownedGraphicsResources'
 
 interface GltfVehicleConfig {
   url: string
@@ -94,7 +96,7 @@ function ColoredVehicleModel({
   textureUrl,
   ...props
 }: VehicleModelGltfProps & { textureUrl: string }) {
-  const texture = useTexture(textureUrl)
+  const texture = useTexture(resolveAssetUrl(textureUrl))
 
   return <VehicleModelInstance {...props} colorTexture={texture} />
 }
@@ -164,27 +166,39 @@ function VehicleModelInstance({
   telemetryRef,
 }: VehicleModelInstanceProps) {
   const config = GLTF_VEHICLE_CONFIG[modelId]
-  const { scene } = useGLTF(config.url)
-  const { scene: wheelScene } = useGLTF(config.wheelUrl)
+  const { scene } = useGLTF(resolveAssetUrl(config.url))
+  const { scene: wheelScene } = useGLTF(resolveAssetUrl(config.wheelUrl))
 
   const wheelTextures = useTexture({
-    baseColor: config.wheelTireBaseColorUrl,
-    normal: config.wheelTireNormalUrl,
-    roughness: config.wheelTireRoughnessUrl,
+    baseColor: resolveAssetUrl(config.wheelTireBaseColorUrl),
+    normal: resolveAssetUrl(config.wheelTireNormalUrl),
+    roughness: resolveAssetUrl(config.wheelTireRoughnessUrl),
   })
 
-  useMemo(() => {
-    wheelTextures.baseColor.colorSpace = SRGBColorSpace
-    wheelTextures.normal.colorSpace = NoColorSpace
-    wheelTextures.roughness.colorSpace = NoColorSpace
-
-    for (const texture of Object.values(wheelTextures)) {
+  const { baseColor, normal, roughness } = wheelTextures
+  useLayoutEffect(() => {
+    // Configure the shared loader textures once per actual texture identity, rather than
+    // uploading them again whenever the useTexture result object is recreated.
+    for (const [texture, colorSpace] of [
+      [baseColor, SRGBColorSpace],
+      [normal, NoColorSpace],
+      [roughness, NoColorSpace],
+    ] as const) {
+      if (
+        texture.colorSpace === colorSpace &&
+        texture.flipY === false &&
+        texture.wrapS === RepeatWrapping &&
+        texture.anisotropy === 8
+      ) {
+        continue
+      }
+      texture.colorSpace = colorSpace
       texture.flipY = false
       texture.wrapS = RepeatWrapping
       texture.anisotropy = 8
       texture.needsUpdate = true
     }
-  }, [wheelTextures])
+  }, [baseColor, normal, roughness])
 
   const wheelRadius = useMemo(() => {
     const box = new Box3().setFromObject(wheelScene)
@@ -193,14 +207,14 @@ function VehicleModelInstance({
     return (size.y * config.scale * config.scaleCorrection[1]) / 2
   }, [wheelScene, config.scale, config.scaleCorrection])
 
-  const createWheelInstance = () => {
+  const createWheelInstance = (resources: OwnedGraphicsResources) => {
     const wheel = wheelScene.clone(true)
 
     wheel.traverse((object) => {
       if (!(object instanceof Mesh)) return
 
       const adjustMaterial = (originalMaterial: MeshStandardMaterial) => {
-        const material = originalMaterial.clone()
+        const material = resources.own(originalMaterial.clone())
 
         const name = `${object.name} ${material.name}`.toLowerCase()
 
@@ -243,21 +257,22 @@ function VehicleModelInstance({
     return wheel
   }
 
-  const instance = useMemo(() => {
+  const { instance, resources } = useMemo(() => {
+    const resources = new OwnedGraphicsResources()
     const cloned = scene.clone(true)
 
     cloned.traverse((object) => {
       if (!(object instanceof Mesh)) return
 
       const adjustMaterial = (material: MeshStandardMaterial) => {
-        const copy = material.clone()
+        const copy = resources.own(material.clone())
 
         copy.envMapIntensity = 1.2
 
         if (colorTexture && material.map) {
-          const map = material.map.clone()
+          const map = resources.own(material.map.clone())
 
-          map.source = new Source(colorTexture.image)
+          map.source = new TextureSource(colorTexture.image)
           map.flipY = false
           map.colorSpace = SRGBColorSpace
           map.needsUpdate = true
@@ -291,11 +306,11 @@ function VehicleModelInstance({
       const spin = new Group()
       spin.name = `${name}_Spin`
 
-      spin.add(createWheelInstance())
+      spin.add(createWheelInstance(resources))
       anchor.add(spin)
     }
 
-    return cloned
+    return { instance: cloned, resources }
   }, [
     scene,
     wheelScene,
@@ -304,6 +319,9 @@ function VehicleModelInstance({
     wheelTextures.normal,
     wheelTextures.roughness,
   ])
+
+  // GLTF geometry and loader textures are borrowed; only cloned resources are owned.
+  useEffect(() => () => resources.dispose(), [resources])
 
   const verticalOffset = useMemo(() => {
     const box = new Box3().setFromObject(instance)
@@ -396,13 +414,3 @@ function VehicleModelInstance({
     </group>
   )
 }
-
-// Preload all vehicle models.
-Object.values(GLTF_VEHICLE_CONFIG).forEach((config: GltfVehicleConfig) => {
-  useGLTF.preload(config.url)
-  useGLTF.preload(config.wheelUrl)
-
-  useTexture.preload(config.wheelTireBaseColorUrl)
-  useTexture.preload(config.wheelTireNormalUrl)
-  useTexture.preload(config.wheelTireRoughnessUrl)
-})

@@ -1,4 +1,5 @@
 // Physical telemetry is authoritative; render interpolation is presentation-only.
+import { getBenchmarkProbe } from '@/diagnostics/benchmarkProbe'
 import type { RefObject } from 'react'
 import { Quaternion, Vector3, type Group } from 'three'
 import type { Orientation, Vector3Tuple } from '@/engine/types'
@@ -339,6 +340,21 @@ export class PhysicsVehicleController implements WorldVehicleParticipant {
     if (!this.isReadyNow()) return
     const telemetry = this.world!.getEngine()!.getCarTelemetry(this.carId!)
     this.tickTelemetry = telemetry
+    const sample = getBenchmarkProbe()?.onCarTick
+    if (sample && this.frameOptions) {
+      const controls = this.didTeleportThisFrame
+        ? ZERO_CAR_CONTROLS
+        : this.frameOptions.controls.current
+      sample({
+        position: telemetry.position,
+        velocity: telemetry.linearVelocity,
+        onGround: telemetry.isOnGround,
+        throttle: controls.throttle,
+        boost: controls.boost,
+        jump: controls.jump,
+        steer: controls.steer,
+      })
+    }
     if (inputTelemetry.running && this.frameOptions) {
       const requested = this.frameOptions.controls.current
       inputTelemetry.captureTick(

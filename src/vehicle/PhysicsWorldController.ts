@@ -1,3 +1,4 @@
+import { getBenchmarkProbe } from '@/diagnostics/benchmarkProbe'
 import type { NativeCarSurfaceImpact } from '@/physics/carSurfaceImpactTelemetry'
 import type { NativeBallImpact } from '@/physics/ballImpactTelemetry'
 // The world owns the fixed timestep and coordinates registered participants. Vehicles must not step the arena independently.
@@ -75,6 +76,7 @@ export class PhysicsWorldController {
   private timestep: FixedTimestep | null = null
   private generationCounter = 0
   private disposed = false
+  private failure: Error | null = null
   private appliedInfiniteBoost: boolean | null = null
   private readonly onReadyChange?: WorldReadyListener
   private readonly vehicles = new VehicleRegistry<WorldVehicleParticipant>()
@@ -117,8 +119,12 @@ export class PhysicsWorldController {
     return this.engine != null && this.timestep != null
   }
 
-  /** Null until `isReady`. Exposes the existing, unchanged `PhysicsEngine` surface directly — no
-   *  parallel engine abstraction is introduced. */
+  /** Only the active generation can report an initialization failure. */
+  get initializationError(): Error | null {
+    return this.failure
+  }
+
+  /** Null until `isReady`. Exposes the unchanged PhysicsEngine surface directly. */
   getEngine(): PhysicsEngine | null {
     return this.engine
   }
@@ -133,37 +139,38 @@ export class PhysicsWorldController {
    */
   recreate(config: WorldRecreateConfig): void {
     this.disposed = false
+    this.failure = null
     this.disposeCurrent()
     this.generationCounter += 1
     const myGeneration = this.generationCounter
     this.onReadyChange?.(false, myGeneration)
+    void this.initialize(config, myGeneration)
+  }
 
-    createPhysicsEngine(config.tickRate, config.bounds).then((engine) => {
-      // Stale-completion guard: this attempt has been superseded by a newer recreate() call, or the
-      // whole controller was disposed while the WASM module was still loading — discard rather than
-      // adopt, so no vehicle can ever observe an engine/carId belonging to a generation that is no
-      // longer current.
-      if (this.disposed || this.generationCounter !== myGeneration) {
-        engine.dispose()
+  private async initialize(config: WorldRecreateConfig, generation: number): Promise<void> {
+    const isCurrent = () => !this.disposed && this.generationCounter === generation
+    let pendingEngine: PhysicsEngine | null = null
+    try {
+      pendingEngine = await createPhysicsEngine(config.tickRate, config.bounds)
+      if (!isCurrent()) {
+        const obsolete = pendingEngine
+        pendingEngine = null
+        obsolete.dispose()
         return
       }
 
+      const engine = pendingEngine
       if (config.ballEnabled) engine.setBallEnabled(true)
       this.ballEnabledConfig = engine.isBallEnabled()
 
-      if (config.nativeMap) {
-        engine.loadNativeMapGeometry(config.nativeMap)
-      }
-
+      if (config.nativeMap) engine.loadNativeMapGeometry(config.nativeMap)
       if (config.arenaGeometry) {
-        if (!engine.loadArenaGeometry) {
-          engine.dispose()
-          throw new Error('Arena geometry unavailable')
-        }
+        if (!engine.loadArenaGeometry) throw new Error('Arena geometry unavailable')
         engine.loadArenaGeometry()
       }
 
       this.engine = engine
+      pendingEngine = null // ownership transferred to the controller
       engine.setBallImpactCapture?.(!!this.ballFrameOptions?.onBallImpacts)
       engine.setCarSurfaceImpactCapture?.(!!this.carSurfaceImpactObserver)
       this.timestep = new FixedTimestep({ tickRate: config.tickRate })
@@ -177,19 +184,36 @@ export class PhysicsWorldController {
           orientation: telemetry.orientation,
         })
       }
-      this.onReadyChange?.(true, myGeneration)
-    })
+      this.onReadyChange?.(true, generation)
+    } catch (error) {
+      // A failure from an obsolete generation must never unlock or break the current session.
+      try {
+        pendingEngine?.dispose()
+      } catch (cleanupError) {
+        console.error('[RocketSim] Could not dispose uninitialized world', cleanupError)
+      }
+      if (!isCurrent()) return
+      try {
+        this.disposeCurrent()
+      } catch (cleanupError) {
+        console.error('[RocketSim] Could not dispose failed world', cleanupError)
+      }
+      const detail = error instanceof Error ? error.message : String(error)
+      this.failure = new Error(`RocketSim world initialization failed: ${detail}`, { cause: error })
+      this.onReadyChange?.(false, generation)
+    }
   }
 
   /** Full, idempotent disposal — call on unmount. Any in-flight `recreate()` completion is discarded
    *  rather than adopted (see `recreate()`'s stale-completion guard). */
   dispose(): void {
     this.disposed = true
+    this.failure = null
     this.disposeCurrent()
   }
 
   private disposeCurrent(): void {
-    this.engine?.dispose()
+    const engine = this.engine
     this.engine = null
     this.timestep = null
     // A new generation (recreate()) and a full disposal both mean the arena's native car allocations
@@ -202,6 +226,7 @@ export class PhysicsWorldController {
     this.ballEnabledConfig = false
     this.previousBallPose = null
     this.currentBallPose = null
+    engine?.dispose()
   }
 
   registerVehicle(participant: WorldVehicleParticipant): boolean {
@@ -396,10 +421,17 @@ export class PhysicsWorldController {
     const telemetry = engine.getBallTelemetry()
     this.previousBallPose = this.currentBallPose
     this.currentBallPose = { position: telemetry.position, orientation: telemetry.orientation }
-    this.ballFrameOptions?.onBallImpacts?.(
-      engine.getBallImpacts?.() ?? [],
-      this.ballRespawnIdCounter,
-    )
+    const sample = getBenchmarkProbe()?.onBallTick
+    if (this.ballFrameOptions?.onBallImpacts || sample) {
+      const impacts = engine.getBallImpacts?.() ?? []
+      this.ballFrameOptions?.onBallImpacts?.(impacts, this.ballRespawnIdCounter)
+      sample?.({
+        position: telemetry.position,
+        velocity: telemetry.linearVelocity,
+        impacts: impacts.length,
+        carImpacts: impacts.filter((impact) => impact.nativeCarId !== undefined).length,
+      })
+    }
   }
 
   /** Once per render frame, after all of this frame's physics ticks (even zero) — mirrors

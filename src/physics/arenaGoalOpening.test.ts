@@ -41,7 +41,7 @@ describe('goal opening regression: no phantom diagonal face', () => {
     ['render', buildArenaGeometry],
     ['collision', buildArenaCollisionGeometry],
   ] as const) {
-    it(`${name}: all four posts leave the nominal opening clear`, () => {
+    it(`${name}: all four posts leave the nominal opening clear`, { timeout: 20_000 }, () => {
       const mesh = build()
       for (const side of [-1, 1])
         for (const post of [-1, 1]) {

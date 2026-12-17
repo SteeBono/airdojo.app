@@ -1,3 +1,4 @@
+import { GameButton } from '@/ui/components/GameButton'
 import { useEffect, useMemo, useState } from 'react'
 import { Quaternion } from 'three'
 import { PITCH_AXIS, YAW_AXIS, ROLL_AXIS } from '@/engine/conventions'
@@ -6,7 +7,7 @@ import { computeRecommendedInput } from '@/engine/targeting'
 import { useAmbientSceneStore } from '@/state/ambientSceneStore'
 import type { CameraPreset } from '@/three/CameraRig'
 import { StickVisualizer } from '@/svg/StickVisualizer'
-import { TARGET_OPTIONS } from './targetOptions'
+import { TARGET_OPTIONS } from '@/engine/targetOptions'
 
 /**
  * Composes three independent sliders into one orientation: yaw ∘ pitch ∘
@@ -141,19 +142,15 @@ export function Orientation3DExplorer() {
         <legend className="text-sm font-medium text-neutral-700">Camera</legend>
         <div className="mt-2 flex flex-wrap gap-2">
           {CAMERA_PRESETS.map((preset) => (
-            <button
+            <GameButton
               key={preset.value}
               type="button"
               onClick={() => setCameraPreset(preset.value)}
               aria-pressed={cameraPreset === preset.value}
-              className={`rounded-md border px-2.5 py-1 text-xs ${
-                cameraPreset === preset.value
-                  ? 'border-neutral-900 bg-neutral-900 text-white'
-                  : 'border-neutral-300 text-neutral-700'
-              }`}
+              className="game-option-button"
             >
               {preset.label}
-            </button>
+            </GameButton>
           ))}
         </div>
       </fieldset>
@@ -189,22 +186,18 @@ export function Orientation3DExplorer() {
 
       <div className="flex flex-wrap gap-2">
         {ROLL_PRESETS.map((preset) => (
-          <button
+          <GameButton
             key={preset.label}
             type="button"
             onClick={() => applyRollPreset(preset.roll)}
-            className="rounded-md border border-neutral-300 px-2.5 py-1 text-xs text-neutral-700"
+            className="game-option-button"
           >
             {preset.label}
-          </button>
+          </GameButton>
         ))}
-        <button
-          type="button"
-          onClick={handleReset}
-          className="rounded-md border border-neutral-300 px-2.5 py-1 text-xs text-neutral-700"
-        >
+        <GameButton type="button" onClick={handleReset} className="game-option-button">
           Reset
-        </button>
+        </GameButton>
       </div>
 
       <div className="flex flex-wrap gap-4 text-sm text-neutral-700">
@@ -238,19 +231,15 @@ export function Orientation3DExplorer() {
         <legend className="text-sm text-neutral-700">Target direction</legend>
         <div className="mt-2 flex gap-2">
           {TARGET_OPTIONS.map((option, i) => (
-            <button
+            <GameButton
               key={option.label}
               type="button"
               onClick={() => setTargetIndex(i)}
               aria-pressed={targetIndex === i}
-              className={`rounded-md border px-2.5 py-1 text-xs ${
-                targetIndex === i
-                  ? 'border-neutral-900 bg-neutral-900 text-white'
-                  : 'border-neutral-300 text-neutral-700'
-              }`}
+              className="game-option-button"
             >
               {option.label}
-            </button>
+            </GameButton>
           ))}
         </div>
       </fieldset>

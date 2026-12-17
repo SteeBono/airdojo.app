@@ -1,3 +1,4 @@
+import { combineInput } from '@/input/combinedInput'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import type { LogicalButtonAction } from './bindings'
 import { gamepadManager } from './gamepad'
@@ -22,8 +23,9 @@ export function useGameplayReset(
   useEffect(() => {
     const read = () => {
       const pad = gamepadManager.getSnapshot()
-      return filterGameplayInput(pad.connected ? pad : keyboardManager.getSnapshot()).snapshot
-        .buttons[button]
+      return filterGameplayInput(combineInput(pad, keyboardManager.getSnapshot())).snapshot.buttons[
+        button
+      ]
     }
     let previous = read()
     const update = () => {

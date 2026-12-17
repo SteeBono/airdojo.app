@@ -1,4 +1,4 @@
-import { DEFAULT_DEADZONE } from './conventions'
+import { DEFAULT_DEADZONE } from '@/constants/inputDefaults'
 import type { Exercise, ExerciseResult, TimedInput } from './types'
 
 function magnitude(input: { x: number; y: number }): number {
@@ -18,7 +18,7 @@ function angularDifferenceDeg(a: number, b: number): number {
 /**
  * Angular distance (degrees) between two stick vectors, in stick space (0°
  * = straight up, clockwise-positive). Shared by `validateAttempt` and the
- * live Stick Guidance overlay (`src/pages/Training/StickGuidance.tsx`) so
+ * live Stick Guidance overlay (`src/pages/Practice/modes/air-roll/StickGuidance.tsx`) so
  * both report the exact same number instead of two slightly different
  * implementations of the same formula.
  */

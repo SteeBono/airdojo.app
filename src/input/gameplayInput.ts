@@ -7,7 +7,10 @@ const gate = createGameplayInputGate()
 export function gameplayBlocked(): boolean {
   return (
     useUIStore.getState().isPauseMenuOpen ||
-    (typeof document !== 'undefined' && !!document.querySelector('dialog[open], [data-pad-result]'))
+    (typeof document !== 'undefined' &&
+      !!document.querySelector(
+        'dialog[open], [data-pad-result], [data-gameplay-blocked], [data-pad-capture=true]',
+      ))
   )
 }
 

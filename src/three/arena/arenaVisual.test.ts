@@ -8,7 +8,6 @@ import {
   stadiumBandColor,
 } from './arenaVisual'
 import { injectArenaPattern } from './arenaShaders'
-import { injectArenaViewFade } from '../arenaViewFade'
 
 const triangleKeys = (indices: number[]) =>
   Array.from({ length: indices.length / 3 }, (_, i) =>
@@ -46,16 +45,15 @@ describe('visual arena', () => {
   it('minimal mode reduces the bowl bands', () => {
     expect(stadiumBands(ARENA, 5).length).toBeLessThan(stadiumBands(ARENA).length)
   })
-  it('glass pattern composes with the camera cutaway without replacing either', () => {
+  it('glass pattern retains its intrinsic transparency without camera cutaway', () => {
     const pattern = injectArenaPattern(
       '#include <common>\n#include <begin_vertex>',
       '#include <common>\n#include <clipping_planes_fragment>\n#include <color_fragment>',
       'ceiling',
     )
-    const combined = injectArenaViewFade(pattern.vertexShader, pattern.fragmentShader)
-    expect(combined.vertexShader.includes('adArenaPoint=')).toBe(true)
-    expect(combined.fragmentShader.includes('diffuseColor.a=mix')).toBe(true)
-    expect(combined.fragmentShader.includes('airdojoViewMask')).toBe(true)
+    expect(pattern.vertexShader.includes('adArenaPoint=')).toBe(true)
+    expect(pattern.fragmentShader.includes('diffuseColor.a=mix')).toBe(true)
+    expect(pattern.fragmentShader.includes('airdojoViewMask')).toBe(false)
   })
   it('field shader draws midfield and center circle without transparency', () => {
     const shader = injectArenaPattern(
@@ -107,15 +105,14 @@ describe('uniform metallic bank and team stadium', () => {
     expect(team.blue === team.orange).toBe(false)
     expect(stadiumBandColor(bands[0]!, Math.PI / 2)).toBe(bands[0]!.color)
   })
-  it('metal shader preserves opaque alpha and composes with the camera cutaway', () => {
+  it('metal shader remains opaque without camera cutaway', () => {
     const pattern = injectArenaPattern(
       '#include <common>\n#include <begin_vertex>',
       '#include <common>\n#include <clipping_planes_fragment>\n#include <color_fragment>',
       'bank',
     )
-    const combined = injectArenaViewFade(pattern.vertexShader, pattern.fragmentShader)
-    expect(combined.fragmentShader.includes('adPanelPattern')).toBe(true)
-    expect(combined.fragmentShader.includes('airdojoViewMask')).toBe(true)
-    expect(combined.fragmentShader.includes('diffuseColor.a=')).toBe(false)
+    expect(pattern.fragmentShader.includes('adPanelPattern')).toBe(true)
+    expect(pattern.fragmentShader.includes('airdojoViewMask')).toBe(false)
+    expect(pattern.fragmentShader.includes('diffuseColor.a=')).toBe(false)
   })
 })

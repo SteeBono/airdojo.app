@@ -1,0 +1,13 @@
+/* Ordered game UI styles. Preserve cascade order when adding sections. */
+@import './shell.css';
+@import './play.css';
+@import './garage.css';
+@import './gameplay.css';
+@import './dark-controls.css';
+@import './settings.css';
+@import './buttons.css';
+@import './learn.css';
+@import './progress-results.css';
+@import './session-controls.css';
+@import './platform.css';
+@import './credits.css';

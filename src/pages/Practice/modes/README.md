@@ -1,3 +1,3 @@
 # Practice modes
 
-See the [practice mode guide](../../../../docs/practice.md) for adding a mode and integrating shared physics, input, HUD and evaluation. Mode components compose scenes; hooks maintain exercise state. Keep physics evaluation independent of rendering and reuse shared pause, reset and lifecycle handling.
+Each mode folder owns its session entry, scene, exercise state and local UI. Register new entries in `../session/sessionRegistry.ts` and use `SessionShell` for shared session lifecycle. Only the selected entry is mounted. See the [practice mode guide](../../../../docs/practice.md) for physics, input, HUD and evaluation conventions.
