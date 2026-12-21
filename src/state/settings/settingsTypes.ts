@@ -74,7 +74,20 @@ export interface AudioSettings {
   shuffleMusic: boolean
 }
 
+export interface TrainingAssists {
+  enabled: boolean
+  ball: boolean
+  vehicle: 'off' | 'passive' | 'current' | 'comparison'
+  interception: boolean
+  shot: boolean
+  ballSeconds: number
+  vehicleSeconds: number
+  opacity: number
+  size: number
+}
+
 export interface SettingsPreferences {
+  trainingAssists: TrainingAssists
   assistLevel: AssistLevel
   deadzone: number
   reducedMotion: boolean
@@ -96,6 +109,8 @@ export interface SettingsPreferences {
 }
 
 export interface SettingsState extends SettingsPreferences {
+  setTrainingAssists: (patch: Partial<TrainingAssists>) => void
+  toggleTrainingAssists: () => void
   setAssistLevel: (level: AssistLevel) => void
   setDeadzone: (value: number) => void
   setReducedMotion: (value: boolean) => void

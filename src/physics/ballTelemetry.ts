@@ -1,4 +1,5 @@
 import type { RocketSimRigidBodyState } from './coordinates'
+import type { RocketSimWorldHandle } from './rocketSimBridge'
 
 /**
  * Fixed ball telemetry layout written by the WASM bridge's `PhysicsWorld::Step()` and every
@@ -48,4 +49,24 @@ export function readBallTelemetry(heapF32: Float32Array, ptr: number): RocketSim
     vel: { x: b[12]!, y: b[13]!, z: b[14]! },
     angVel: { x: b[15]!, y: b[16]!, z: b[17]! },
   }
+}
+
+/** Copy the current native state into caller-owned memory without converting or stepping. */
+export function copyBallSnapshot(
+  { module, world }: RocketSimWorldHandle,
+  target: Float32Array,
+): boolean {
+  if (
+    target.length !== BALL_TELEMETRY_FLOATS ||
+    !world.isBallEnabled?.() ||
+    !world.getBallTelemetryPtr ||
+    world.getBallTelemetryFloatCount?.() !== BALL_TELEMETRY_FLOATS
+  )
+    return false
+  const offset = world.getBallTelemetryPtr() / 4
+  const heap = module.HEAPF32
+  if (!Number.isInteger(offset) || offset < 0 || offset + BALL_TELEMETRY_FLOATS > heap.length)
+    return false
+  target.set(heap.subarray(offset, offset + BALL_TELEMETRY_FLOATS))
+  return target.every(Number.isFinite)
 }

@@ -13,6 +13,7 @@ import {
   normalizeCameraSettings,
   normalizeControlSettings,
   normalizePracticeSettings,
+  normalizeTrainingAssists,
   validVehicleSkin,
 } from './settingsValidation'
 import type { SettingsPreferences, SettingsState } from './settingsTypes'
@@ -20,6 +21,7 @@ import type { SettingsPreferences, SettingsState } from './settingsTypes'
 /** Persist preferences only, never actions or future runtime state. */
 export function selectSettingsPreferences(state: SettingsPreferences): SettingsPreferences {
   return {
+    trainingAssists: state.trainingAssists,
     assistLevel: state.assistLevel,
     deadzone: state.deadzone,
     reducedMotion: state.reducedMotion,
@@ -50,6 +52,7 @@ export function normalizePreferences(
       ? current.vehicleModel
       : DEFAULT_VEHICLE_MODEL
   return {
+    trainingAssists: normalizeTrainingAssists(current.trainingAssists, saved.trainingAssists),
     assistLevel: choice(saved.assistLevel, ASSIST_LEVELS, current.assistLevel),
     deadzone: boundedNumber(saved.deadzone, current.deadzone, DEADZONE_LIMIT),
     reducedMotion: booleanValue(saved.reducedMotion, current.reducedMotion),

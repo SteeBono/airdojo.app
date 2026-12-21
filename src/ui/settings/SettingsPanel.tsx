@@ -10,6 +10,7 @@ import { BindingsSection } from './sections/BindingsSection'
 import { CameraSection } from './sections/CameraSection'
 import { PracticeSection } from './sections/PracticeSection'
 import { VideoSection } from './sections/VideoSection'
+import { TrainingAssistsSection } from './sections/TrainingAssistsSection'
 import { AudioSection } from './sections/AudioSection'
 
 const SECTIONS = [
@@ -17,6 +18,7 @@ const SECTIONS = [
   { id: 'bindings', label: 'Bindings' },
   { id: 'camera', label: 'Camera' },
   { id: 'practice', label: 'Practice' },
+  { id: 'assists', label: 'Training Assists' },
   { id: 'video', label: 'Video' },
   { id: 'audio', label: 'Audio' },
 ] as const
@@ -106,6 +108,7 @@ export function SettingsPanel({
               {sectionId === 'bindings' && <BindingsSection />}
               {sectionId === 'camera' && <CameraSection />}
               {sectionId === 'practice' && <PracticeSection />}
+              {sectionId === 'assists' && <TrainingAssistsSection />}
               {sectionId === 'video' && <VideoSection />}
               {sectionId === 'audio' && <AudioSection />}
             </div>

@@ -15,7 +15,7 @@ import { dirname, join } from 'node:path'
 import { createServer } from 'node:http'
 import { spawnSync } from 'node:child_process'
 import {
-  writeAssetPack,
+  writeAssetPack as buildPack,
   auditAssetSource,
   REQUIRED_ASSETS,
   assertMigratedAssets,
@@ -32,6 +32,11 @@ import {
   decodeAssetPackIndex,
   encodeAssetPackHeader,
 } from '../../src/assets/assetPackFormat.ts'
+
+// Fixtures deliberately omit audio. Keep their diagnostics separate from production builds.
+const quiet = { log() {}, info() {}, warn() {} }
+const writeAssetPack = (source, output, maxBytes, logger = quiet) =>
+  buildPack(source, output, maxBytes, logger)
 
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex')
 const put = (root, path, bytes) => {
@@ -350,7 +355,21 @@ test('catalog audit identifies unconfigured and authoring files without deleting
   assert.deepEqual(audit.missingRequired, [])
   assert(audit.missingOptional.includes('audio/movement/dodge.wav'))
   assert(audit.authoring.includes('models/brixen/masks/source.png'))
-  writeAssetPack(src, dist)
+  const warnings = []
+  const exclusions = []
+  buildPack(src, dist, undefined, {
+    ...quiet,
+    warn: (message) => warnings.push(message),
+    info: (message) => exclusions.push(message),
+  })
+  assert.deepEqual(
+    warnings,
+    audit.missingOptional.map((path) => `[AirDojo] Optional audio unavailable: ${path}`),
+  )
+  assert.deepEqual(
+    exclusions,
+    audit.unconfigured.map((path) => `[AirDojo] Excluded unconfigured asset: ${path}`),
+  )
   for (const path of [...audit.unconfigured, ...audit.authoring])
     assert(existsSync(join(src, path)))
 })
@@ -386,7 +405,10 @@ test('multi-pack build is bounded, deterministic and removes stale packs', async
   const reader = await AssetPackReader.openMany(blobs)
   t.after(() => reader.dispose())
   for (const path of auditAssetSource(src).included) {
-    assert.deepEqual(Buffer.from(await reader.slice(`/${path}`).arrayBuffer()), readFileSync(join(src, path)))
+    assert.deepEqual(
+      Buffer.from(await reader.slice(`/${path}`).arrayBuffer()),
+      readFileSync(join(src, path)),
+    )
   }
   await assert.rejects(AssetPackReader.openMany([...blobs, blobs[0]]), /Duplicate packed asset/)
   await assert.rejects(AssetPackReader.openMany([]), /Missing asset packs/)
@@ -399,7 +421,10 @@ test('multi-pack build is bounded, deterministic and removes stale packs', async
   put(src, changedPath, old)
   const changed = writeAssetPack(src, dist, limit)
   assert.notEqual(changed[0].filename, original[0])
-  assert.deepEqual(changed.slice(1).map((pack) => pack.filename), original.slice(1))
+  assert.deepEqual(
+    changed.slice(1).map((pack) => pack.filename),
+    original.slice(1),
+  )
   assert(!existsSync(join(dist, original[0])))
   const [single] = writeAssetPack(src, dist)
   for (const pack of changed) assert(!existsSync(join(dist, pack.filename)))
@@ -409,7 +434,10 @@ test('multi-pack build is bounded, deterministic and removes stale packs', async
 test('rejects an asset exceeding the pack limit including header and index', (t) => {
   const { src, dist } = fixture(t)
   put(src, 'audio/music/bodleasons-adrenaline-lover.mp3', Buffer.alloc(4096))
-  assert.throws(() => writeAssetPack(src, dist, 4096), /Asset cannot fit in a single pack.*audio\/music/)
+  assert.throws(
+    () => writeAssetPack(src, dist, 4096),
+    /Asset cannot fit in a single pack.*audio\/music/,
+  )
   assert(!existsSync(dist))
 })
 
@@ -422,16 +450,22 @@ test('loads every manifest pack from the exact cache or verified fallback and re
   const manifest = JSON.parse(readFileSync(join(dist, 'airdojo-assets.json'), 'utf8'))
   const packFiles = manifest.files.filter((file) => file.url.endsWith('.data'))
   assert.equal(packFiles.length, packs.length)
-  const bodies = new Map(packs.map((pack) => [`/${pack.filename}`, readFileSync(join(dist, pack.filename))]))
+  const bodies = new Map(
+    packs.map((pack) => [`/${pack.filename}`, readFileSync(join(dist, pack.filename))]),
+  )
   const requests = []
   const request = async (path) => {
     requests.push(path)
-    return path === '/airdojo-assets.json' ? Response.json(manifest) : new Response(bodies.get(path))
+    return path === '/airdojo-assets.json'
+      ? Response.json(manifest)
+      : new Response(bodies.get(path))
   }
-  const cache = { match: async (path, options) => {
-    assert.equal(options.cacheName, `airdojo-game-${manifest.version}`)
-    return new Response(bodies.get(path))
-  } }
+  const cache = {
+    match: async (path, options) => {
+      assert.equal(options.cacheName, `airdojo-game-${manifest.version}`)
+      return new Response(bodies.get(path))
+    },
+  }
   const cached = await loadAssetPack(false, request, cache)
   assert.deepEqual(requests, ['/airdojo-assets.json'])
   for (const path of auditAssetSource(src).included) assert(cached.has(`/${path}`))
@@ -441,7 +475,9 @@ test('loads every manifest pack from the exact cache or verified fallback and re
   assert.deepEqual(requests, ['/airdojo-assets.json', ...packFiles.map((file) => file.url)])
   online.dispose()
   const last = packFiles.at(-1).url
-  const mixed = await loadAssetPack(false, request, { match: async (path) => path === last ? undefined : new Response(bodies.get(path)) })
+  const mixed = await loadAssetPack(false, request, {
+    match: async (path) => (path === last ? undefined : new Response(bodies.get(path))),
+  })
   mixed.dispose()
   const corrupt = Buffer.from(bodies.get(last))
   corrupt[corrupt.length - 1] ^= 1

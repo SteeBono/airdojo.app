@@ -12,6 +12,7 @@ import {
   DEADZONE_MODES,
   FALL_RECOVERY_MODES,
   PRACTICE_LIMITS,
+  TRAINING_ASSIST_LIMITS,
   type NumericLimit,
 } from './settingsLimits'
 import type {
@@ -19,6 +20,7 @@ import type {
   CameraSettings,
   ControlSettings,
   PracticeSettings,
+  TrainingAssists,
   VehicleModelId,
 } from './settingsTypes'
 
@@ -71,6 +73,25 @@ function normalizeGroup<T extends object>(
     }
   }
   return result
+}
+
+export function normalizeTrainingAssists(
+  current: TrainingAssists,
+  input: unknown,
+): TrainingAssists {
+  const next = normalizeGroup(current, input, TRAINING_ASSIST_LIMITS, {
+    vehicle: ['off', 'passive', 'current', 'comparison'],
+  })
+  for (const key of ['ballSeconds', 'vehicleSeconds'] as const) {
+    next[key] = Math.round(next[key] * 2) / 2
+  }
+  if (!next.ball && !next.shot && !next.interception && next.vehicle === 'off') {
+    if (asRecord(input).enabled === true) {
+      next.ball = true
+      next.vehicle = 'current'
+    } else next.enabled = false
+  }
+  return next
 }
 
 export const normalizeControlSettings = (

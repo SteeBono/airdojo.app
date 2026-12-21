@@ -20,6 +20,7 @@ export type LogicalButtonAction =
   | 'ballInFront'
   | 'ballPass'
   | 'ballLaunch'
+  | 'trainingAssists'
 
 export type DirectionAction = 'pitchUp' | 'pitchDown' | 'steerLeft' | 'steerRight'
 export type KeyboardAction = LogicalButtonAction | DirectionAction
@@ -58,6 +59,7 @@ export const DEFAULT_BINDINGS: Bindings = {
     ballOnRoof: 12, // D-pad up
     ballInFront: 13, // D-pad down
     ballPass: 14, // D-pad left
+    trainingAssists: 10, // Left stick click
     ballLaunch: 15, // D-pad right
   },
   keyboardButtons: {
@@ -78,6 +80,7 @@ export const DEFAULT_BINDINGS: Bindings = {
     ballInFront: '2',
     ballPass: '3',
     ballLaunch: '4',
+    trainingAssists: 'p',
   },
 }
 

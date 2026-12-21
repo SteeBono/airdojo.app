@@ -12,6 +12,8 @@ export interface BenchmarkFrame {
 }
 
 export interface BenchmarkProbe {
+  onPredictionWorld?: (kind: 'ball' | 'vehicle' | 'coupled', change: 1 | -1) => void
+  onPredictionCpu?: (kind: 'ball' | 'vehicle' | 'coupled', ms: number) => void
   onFrame?: (frame: BenchmarkFrame) => void
   readWasmBytes?: () => number
   /** World tick samples are always available; CPU timing is explicitly opt-in. */

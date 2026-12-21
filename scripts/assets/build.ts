@@ -92,7 +92,12 @@ export function assertSelfContainedGlb(bytes: Buffer, path: string): void {
     throw new Error(`GLB must embed all buffers and images: ${path}`)
 }
 
-export function writeAssetPack(source: string, output: string, maxBytes = MAX_ASSET_PACK_BYTES) {
+export function writeAssetPack(
+  source: string,
+  output: string,
+  maxBytes = MAX_ASSET_PACK_BYTES,
+  logger: Pick<Console, 'info' | 'warn' | 'log'> = console,
+) {
   if (
     !Number.isSafeInteger(maxBytes) ||
     maxBytes <= ASSET_PACK_HEADER_SIZE ||
@@ -108,8 +113,8 @@ export function writeAssetPack(source: string, output: string, maxBytes = MAX_AS
   if (missingRequired.length) {
     throw new Error(`Asset pack: missing assets-src/${missingRequired.join(', assets-src/')}`)
   }
-  for (const path of unconfigured) console.info(`[AirDojo] Excluded unconfigured asset: ${path}`)
-  for (const path of missingOptional) console.warn(`[AirDojo] Optional audio unavailable: ${path}`)
+  for (const path of unconfigured) logger.info(`[AirDojo] Excluded unconfigured asset: ${path}`)
+  for (const path of missingOptional) logger.warn(`[AirDojo] Optional audio unavailable: ${path}`)
   const packs: { filename: string; sha256: string; bytes: number; entries: AssetPackEntry[] }[] = []
   const payloads: { filename: string; pack: Buffer }[] = []
   let offset = 0
@@ -166,11 +171,11 @@ export function writeAssetPack(source: string, output: string, maxBytes = MAX_AS
     if (ASSET_PACK_PATH.test(`/${old}`) && !filenames.has(old)) rmSync(join(output, old))
   }
   for (const pack of packs) {
-    console.log(
+    logger.log(
       `[AirDojo] Asset pack ${pack.filename}: ${pack.entries.length} files, ${(pack.bytes / 1024 ** 2).toFixed(2)} MiB`,
     )
   }
-  console.log(
+  logger.log(
     `[AirDojo] ${packs.length} asset packs: ${paths.length} files, ${(packs.reduce((total, pack) => total + pack.bytes, 0) / 1024 ** 2).toFixed(2)} MiB total`,
   )
   return packs

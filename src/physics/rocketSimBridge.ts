@@ -4,12 +4,17 @@ import { registerBenchmarkWasm } from '@/diagnostics/benchmarkProbe'
 /** The subset of the Embind-bound `PhysicsWorld` C++ class this app actually uses (see scripts/physics/bridge/bridge.cpp). */
 export interface EmbindPhysicsWorld {
   spawnCarOctane(): number
+  /** Optional dedicated single-car prediction slot; never use for live gameplay. */
+  spawnPredictionCar?(): number
 
   removeCar?(carId: number): boolean
 
   getCarSlotCount?(): number
 
   getActiveCarCount?(): number
+
+  /** Optional full-state seed from another world in the same WASM module. */
+  copyCarStateFrom?(source: EmbindPhysicsWorld, sourceId: number, destinationId: number): boolean
   setCarControls(
     carId: number,
     throttle: number,
@@ -159,6 +164,8 @@ export interface EmbindPhysicsWorld {
   getBallTelemetryPtr?(): number
   getBallTelemetryFloatCount?(): number
   setBallImpactCapture?(enabled: boolean): void
+  /** Opt-in prediction-only capture of gentle chassis contacts. */
+  setBallContactCapture?(enabled: boolean): void
   getBallImpactPtr?(): number
   getBallImpactCount?(): number
   getBallImpactStride?(): number
@@ -284,7 +291,15 @@ export async function createPhysicsWorld(
   tickRate: number,
   worldBounds?: PhysicsWorldBounds,
 ): Promise<RocketSimWorldHandle> {
-  const module = await loadModule()
+  return createPhysicsWorldInModule(await loadModule(), tickRate, worldBounds)
+}
+
+/** Synchronous allocation in an already-loaded module, also used to bound prediction car slots. */
+export function createPhysicsWorldInModule(
+  module: EmbindModule,
+  tickRate: number,
+  worldBounds?: PhysicsWorldBounds,
+): RocketSimWorldHandle {
   let world: EmbindPhysicsWorld
   if (worldBounds) {
     try {

@@ -1,5 +1,6 @@
 // Telemetry layout must match the native bridge exactly. Keep existing field offsets stable.
 import type { RocketSimRigidBodyState } from './coordinates'
+import type { RocketSimWorldHandle } from './rocketSimBridge'
 
 export const TELEMETRY_FLOATS_PER_CAR = 30
 
@@ -76,4 +77,25 @@ export function readCarJumpDodgeState(
     hasFlipped: heapF32[floatOffset + 3]! !== 0,
     hasDoubleJumped: heapF32[floatOffset + 4]! !== 0,
   }
+}
+
+/** Copy the current native car telemetry into caller-owned memory. The facade validates active IDs. */
+export function copyCarSnapshot(
+  { module, world }: RocketSimWorldHandle,
+  carId: number,
+  target: Float32Array,
+): boolean {
+  if (
+    target.length !== TELEMETRY_FLOATS_PER_CAR ||
+    !Number.isInteger(carId) ||
+    carId < 0 ||
+    world.getTelemetryFloatsPerCar() !== TELEMETRY_FLOATS_PER_CAR ||
+    (world.getCarSlotCount && carId >= world.getCarSlotCount())
+  )
+    return false
+  const offset = world.getTelemetryPtr() / 4 + carId * TELEMETRY_FLOATS_PER_CAR
+  const heap = module.HEAPF32
+  if (!Number.isInteger(offset) || offset < 0 || offset + target.length > heap.length) return false
+  target.set(heap.subarray(offset, offset + target.length))
+  return target.every(Number.isFinite)
 }

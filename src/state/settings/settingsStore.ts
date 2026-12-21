@@ -21,6 +21,7 @@ import {
   normalizeCameraSettings,
   normalizeControlSettings,
   normalizePracticeSettings,
+  normalizeTrainingAssists,
   validVehicleSkin,
 } from './settingsValidation'
 import type { SettingsState } from './settingsTypes'
@@ -29,6 +30,16 @@ export const useSettingsStore = create<SettingsState>()(
   persist(
     (set) => ({
       ...createDefaultSettings(),
+      setTrainingAssists: (patch) =>
+        set((state) => ({
+          trainingAssists: normalizeTrainingAssists(state.trainingAssists, patch),
+        })),
+      toggleTrainingAssists: () =>
+        set((state) => ({
+          trainingAssists: normalizeTrainingAssists(state.trainingAssists, {
+            enabled: !state.trainingAssists.enabled,
+          }),
+        })),
       setAssistLevel: (assistLevel) =>
         set((state) => ({ assistLevel: choice(assistLevel, ASSIST_LEVELS, state.assistLevel) })),
       setDeadzone: (deadzone) =>

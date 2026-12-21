@@ -57,6 +57,18 @@ export const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
   shuffleMusic: true,
 }
 
+export const DEFAULT_TRAINING_ASSISTS: SettingsPreferences['trainingAssists'] = {
+  enabled: false,
+  ball: false,
+  vehicle: 'off',
+  interception: false,
+  shot: false,
+  ballSeconds: 3,
+  vehicleSeconds: 2,
+  opacity: 1,
+  size: 1,
+}
+
 export const DEFAULT_GENERAL_SETTINGS = {
   assistLevel: 'full',
   deadzone: DEFAULT_DEADZONE,
@@ -72,6 +84,7 @@ export const DEFAULT_GENERAL_SETTINGS = {
 export function createDefaultSettings(): SettingsPreferences {
   return {
     ...DEFAULT_GENERAL_SETTINGS,
+    trainingAssists: { ...DEFAULT_TRAINING_ASSISTS },
     bindings: {
       ...DEFAULT_BINDINGS,
       buttons: { ...DEFAULT_BINDINGS.buttons },
