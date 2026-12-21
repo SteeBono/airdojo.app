@@ -1,5 +1,5 @@
 import { ScenePreparation } from '@/three/ScenePreparation'
-import { useCallback, useLayoutEffect, useRef, type RefObject } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import type { Group } from 'three'
 import type { Bindings } from '@/input/bindings'
 import type { CameraSettings, ControlSettings, VehicleModelId } from '@/state/settingsStore'
@@ -10,6 +10,11 @@ import { getLocalAxes } from '@/engine/orientation'
 import { buildFreePlayBallState, type FreePlayBallAction } from '@/physics/freePlayBall'
 import { ArenaRenderer } from '@/three/ArenaRenderer'
 
+import type { VehiclePredictionMode } from '@/physics/vehiclePrediction'
+import { PredictionSchedule } from '@/three/arena/predictionSchedule'
+import { VehicleTrajectoryPrediction } from '@/three/arena/VehicleTrajectoryPrediction'
+import { InterceptionTrajectoryPrediction } from '@/three/arena/InterceptionTrajectoryPrediction'
+import { BallTrajectoryPrediction } from '@/three/arena/BallTrajectoryPrediction'
 import { ArenaCarSurfaceEffects } from '@/three/arena/ArenaCarSurfaceEffects'
 import { BoostPadRenderer } from '@/three/BoostPadRenderer'
 import { usePhysicsWorld } from '@/vehicle/PhysicsWorld'
@@ -17,7 +22,7 @@ import { PhysicsWorldDriver } from '@/vehicle/PhysicsWorldDriver'
 import { PlayerVehicle } from '@/vehicle/PlayerVehicle'
 import { createBallRuntime } from '@/vehicle/ballRuntime'
 import { PhysicsBall } from '@/vehicle/PhysicsBall'
-import type { RespawnSpec } from '@/vehicle/PhysicsVehicleController'
+import type { PhysicsVehicleController, RespawnSpec } from '@/vehicle/PhysicsVehicleController'
 
 const SPAWN: RespawnSpec = {
   position: [0, OCTANE_REST_HEIGHT_SCENE, 4608 * UU_TO_SCENE],
@@ -41,6 +46,17 @@ interface ArenaSceneProps {
   ballCamera: boolean
   ballActionRef: RefObject<FreePlayBallAction | null>
   onBallActionResult: (message: string) => void
+  showBallTrajectory: boolean
+  onPredictionUnavailable: () => void
+  vehicleTrajectoryMode: VehiclePredictionMode
+  onVehiclePredictionUnavailable: () => void
+  onVehiclePredictionFidelity: (fullState: boolean) => void
+  showInterception: boolean
+  showShot: boolean
+  onShotStatus: (status: string) => void
+  onInterceptionUnavailable: () => void
+  onInterceptionStatus: (status: string) => void
+  onInterceptionFidelity: (accurate: boolean) => void
 }
 export function ArenaScene({
   vehicleRef,
@@ -58,8 +74,21 @@ export function ArenaScene({
   ballCamera,
   ballActionRef,
   onBallActionResult,
+  showBallTrajectory,
+  onPredictionUnavailable,
+  vehicleTrajectoryMode,
+  onVehiclePredictionUnavailable,
+  onVehiclePredictionFidelity,
+  showInterception,
+  showShot,
+  onShotStatus,
+  onInterceptionUnavailable,
+  onInterceptionStatus,
+  onInterceptionFidelity,
 }: ArenaSceneProps) {
+  const [predictionSchedule] = useState(() => new PredictionSchedule())
   const ballRef = useRef<Group | null>(null)
+  const playerControllerRef = useRef<PhysicsVehicleController | null>(null)
   const ballRuntimeRef = useRef(createBallRuntime())
   const world = usePhysicsWorld({
     tickRate: 120,
@@ -125,6 +154,7 @@ export function ArenaScene({
         arenaVehicleEffects
         world={world}
         vehicleId="player"
+        controllerRef={playerControllerRef}
         vehicleRef={vehicleRef}
         bindings={bindings}
         deadzone={deadzone}
@@ -147,6 +177,48 @@ export function ArenaScene({
         arenaVisualEffects
         running={running}
       />
+      {ready && showBallTrajectory && (
+        <BallTrajectoryPrediction
+          schedule={predictionSchedule}
+          key={world.generation}
+          world={world}
+          runtimeRef={ballRuntimeRef}
+          running={running}
+          onUnavailable={onPredictionUnavailable}
+        />
+      )}
+      {ready && vehicleTrajectoryMode !== 'off' && (
+        <VehicleTrajectoryPrediction
+          schedule={predictionSchedule}
+          key={`${world.generation}:${vehicleTrajectoryMode}`}
+          world={world}
+          controllerRef={playerControllerRef}
+          mode={vehicleTrajectoryMode}
+          running={running}
+          infiniteBoost={infiniteBoost}
+          dodgeDeadzone={controlSettings.dodgeDeadzone}
+          onUnavailable={onVehiclePredictionUnavailable}
+          onFidelityChange={onVehiclePredictionFidelity}
+        />
+      )}
+      {ready && (showInterception || showShot) && (
+        <InterceptionTrajectoryPrediction
+          schedule={predictionSchedule}
+          key={`interception:${world.generation}`}
+          world={world}
+          controllerRef={playerControllerRef}
+          ballRuntimeRef={ballRuntimeRef}
+          running={running}
+          infiniteBoost={infiniteBoost}
+          dodgeDeadzone={controlSettings.dodgeDeadzone}
+          showInterception={showInterception}
+          showShot={showShot}
+          onShotStatus={onShotStatus}
+          onUnavailable={onInterceptionUnavailable}
+          onStatus={onInterceptionStatus}
+          onFidelityChange={onInterceptionFidelity}
+        />
+      )}
       {pads && <BoostPadRenderer world={world} />}
       <ArenaCarSurfaceEffects
         key={`${world.generation}:${resetKey}`}

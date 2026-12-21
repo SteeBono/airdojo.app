@@ -21,3 +21,31 @@ The former Training page has been removed. Air Roll owns its exercise overlays a
 The flip modes share selection under Flip. Arena free play has ball and boost-pad actions. Rings use validated native maps, while the air roll trainer uses orientation and input exercises rather than the physical world.
 
 Arena Free Play uses the procedural stadium, native boost pads, configurable Ball Cam and Car Cam, ball repositioning actions, impact effects and spatial audio. See [rendering](../src/three/README.md) and [physics](physics.md).
+
+## Free Play training assists
+
+Open **Settings > Training Assists** or use the Free Play pause menu to
+select predictions. They start off. Your selection and visibility persist
+across sessions. During play, press **P** or click the **left stick (L3)**
+to hide or restore the selection. Both bindings can be changed. With no
+selection the first toggle enables ball and current-input vehicle paths.
+
+- **Ball trajectory** (orange) includes arena rebounds and assumes no future
+  vehicle touches. [Ball model](physics.md#free-play-ball-trajectory-prediction)
+- **Vehicle trajectory** shows neutral controls (Passive, white), held
+  controls (Current input, cyan) or both (Comparison). Each ignores future
+  ball contacts and boost pad pickups. [Vehicle model](physics.md#free-play-vehicle-trajectory-prediction)
+- **Interception prediction** marks the first expected contact in green and
+  traces the ball after the hit. The HUD shows time and normal approach
+  speed, or approximate clearance if the car misses. [Contact model](physics.md#free-play-interception-prediction)
+- **Shot prediction** marks a goal in the orange net in yellow or an own goal
+  in the blue net in red. It shows time to score and, for a predicted touch,
+  outgoing ball speed. A forecast only covers the selected time window.
+  [Shot model](physics.md#free-play-shot-prediction)
+
+Settings provides two duration sliders, one for the ball alone (default 3 s)
+and one shared by the vehicle, interception and shot forecasts (default 2 s).
+Both cover 1 to 3 simulated seconds in 0.5 s steps. Adjust indicator opacity
+(15–100%) and size (50–200%) or reset all assists. A change in the controls
+can change the next prediction. The Phase 3 native bridge supports full-state
+vehicle prediction and gentle contacts. Older builds may show approximations.

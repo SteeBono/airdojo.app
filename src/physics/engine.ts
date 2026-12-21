@@ -11,7 +11,7 @@ import {
 } from './coordinates'
 import { createBoostPadEngine, type BoostPadEngine } from './boostPads'
 export { STANDARD_BOOST_PADS, ensureStandardBoostPads, isBoostPadActiveInMask } from './boostPads'
-import { BALL_TELEMETRY_FLOATS, readBallTelemetry } from './ballTelemetry'
+import { BALL_TELEMETRY_FLOATS, copyBallSnapshot, readBallTelemetry } from './ballTelemetry'
 import { readBallImpacts, type NativeBallImpact } from './ballImpactTelemetry'
 import { readCarSurfaceImpacts, type NativeCarSurfaceImpact } from './carSurfaceImpactTelemetry'
 import { registerNativeMapGeometry, type NativeMapGeometryHandle } from './nativeMapGeometry'
@@ -21,6 +21,7 @@ import {
   type RocketSimWorldHandle,
 } from './rocketSimBridge'
 import {
+  copyCarSnapshot,
   readCarBoost,
   readCarIsOnGround,
   readCarIsSupersonic,
@@ -107,6 +108,10 @@ export interface PhysicsEngine {
   step(ticks?: number): void
 
   getCarTelemetry(carId: number): CarTelemetry
+  /** Read-only native telemetry seed; optional for legacy/test engines. */
+  copyCarSnapshot?(carId: number, target: Float32Array): boolean
+  /** Full CarState copy into an isolated native destination when the bridge supports it. */
+  copyCarStateTo?(carId: number, destination: RocketSimWorldHandle, destinationId: number): boolean
 
   loadNativeMapGeometry(map: NativeMapDefinitionV1): NativeMapGeometryHandle
   /** Optional for existing test doubles; implemented by every real engine. */
@@ -130,6 +135,8 @@ export interface PhysicsEngine {
    * feature-detection path. Gate on `isBallEnabled()` before calling.
    */
   getBallTelemetry(): BallTelemetry
+  /** Optional raw native snapshot for isolated prediction; never advances the live world. */
+  copyBallSnapshot?(target: Float32Array): boolean
   /** Optional, read-only native event channel. Values remain in RocketSim Z-up UU. */
   setBallImpactCapture?(enabled: boolean): void
   getBallImpacts?(): NativeBallImpact[]
@@ -303,6 +310,20 @@ export async function createPhysicsEngine(
     setInfiniteBoost(enabled) {
       world.setInfiniteBoost(enabled)
     },
+    copyCarSnapshot(carId, target) {
+      return !disposed && activeCarIds.has(carId) && copyCarSnapshot(handle, carId, target)
+    },
+    copyCarStateTo(carId, destination, destinationId) {
+      if (
+        disposed ||
+        !activeCarIds.has(carId) ||
+        destination.module !== module ||
+        destination.world === world ||
+        !destination.world.copyCarStateFrom
+      )
+        return false
+      return destination.world.copyCarStateFrom(world, carId, destinationId)
+    },
     getCarTelemetry(carId) {
       if (!activeCarIds.has(carId)) {
         throw new Error(
@@ -415,6 +436,9 @@ export async function createPhysicsEngine(
         count,
         world.getCarSurfaceImpactStride(),
       )
+    },
+    copyBallSnapshot(target) {
+      return !disposed && copyBallSnapshot(handle, target)
     },
     getBallTelemetry() {
       if (typeof world.getBallTelemetryPtr !== 'function' || !world.isBallEnabled?.()) {

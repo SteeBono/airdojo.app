@@ -23,12 +23,15 @@ export interface PhysicsWorld extends ClassHandle {
   setBallEnabled(_0: boolean): void;
   isBallEnabled(): boolean;
   setBallImpactCapture(_0: boolean): void;
+  setBallContactCapture(_0: boolean): void;
   setCarSurfaceImpactCapture(_0: boolean): void;
   setTriangleMeshInternalEdges(_0: boolean): void;
   spawnCarOctane(): number;
+  spawnPredictionCar(): number;
   removeCar(_0: number): boolean;
   getCarSlotCount(): number;
   getActiveCarCount(): number;
+  copyCarStateFrom(_0: PhysicsWorld, _1: number, _2: number): boolean;
   getBoostPadCount(): number;
   isBoostPadActive(_0: number): boolean;
   step(_0: number): void;

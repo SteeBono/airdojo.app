@@ -4,6 +4,7 @@ import { GameButton } from '@/ui/components/GameButton'
 import { ToggleRow } from '@/ui/components/fields/SettingRows'
 import { formatKeyboardBinding } from '@/input/keyboardBinding'
 import { STANDARD_BUTTON_LABELS } from '@/input/bindings'
+import { TrainingAssistControls } from '@/ui/settings/sections/TrainingAssistsSection'
 import type { FreePlayBallAction } from '@/physics/freePlayBall'
 import { useSettingsStore } from '@/state/settingsStore'
 import { ArenaScene } from './ArenaMode'
@@ -15,11 +16,38 @@ export function ArenaSession({ ballCamera, toggleBallCamera }: SessionEntryProps
   const setPracticeSetting = useSettingsStore((s) => s.setPracticeSetting)
   const [arenaResetKey, setArenaResetKey] = useState(0)
   const [arenaBoost, setArenaBoost] = useState(100)
-  const ballActionRef = useRef<FreePlayBallAction | null>(null)
+  const assists = useSettingsStore((s) => s.trainingAssists)
+  const toggleAssists = useSettingsStore((s) => s.toggleTrainingAssists)
+  const setAssists = useSettingsStore((s) => s.setTrainingAssists)
+  const showBallTrajectory = assists.enabled && assists.ball
+  const vehicleTrajectoryMode = assists.enabled ? assists.vehicle : 'off'
+  const showShot = assists.enabled && assists.shot
+  const showInterception = assists.enabled && assists.interception
+  const [vehiclePredictionFullState, setVehiclePredictionFullState] = useState<boolean | null>(null)
+  const [shotStatus, setShotStatus] = useState('')
+  const [interceptionStatus, setInterceptionStatus] = useState('')
+  const [interceptionFullState, setInterceptionFullState] = useState<boolean | null>(null)
   const [arenaBallMessage, setArenaBallMessage] = useState('')
+  const onInterceptionUnavailable = useCallback(() => {
+    setAssists({ interception: false, shot: false })
+    setShotStatus('')
+    setInterceptionStatus('')
+    setArenaBallMessage('Car and ball prediction is unavailable.')
+  }, [setAssists])
+  const ballActionRef = useRef<FreePlayBallAction | null>(null)
+  const onPredictionUnavailable = useCallback(() => {
+    setAssists({ ball: false })
+    setArenaBallMessage('Ball trajectory prediction is unavailable.')
+  }, [setAssists])
+  const onVehiclePredictionUnavailable = useCallback(() => {
+    setAssists({ vehicle: 'off' })
+    setArenaBallMessage('Vehicle trajectory prediction is unavailable.')
+  }, [setAssists])
   const resetArena = useCallback(() => {
     ballActionRef.current = null
     setArenaBallMessage('')
+    setInterceptionStatus('')
+    setShotStatus('')
     setArenaResetKey((v) => v + 1)
     setArenaBoost(100)
   }, [])
@@ -35,6 +63,14 @@ export function ArenaSession({ ballCamera, toggleBallCamera }: SessionEntryProps
       onGameplayBlocked={clearBallAction}
       actions={[
         { button: 'reset', onPress: resetArena },
+        {
+          button: 'trainingAssists',
+          onPress: () => {
+            setShotStatus('')
+            setInterceptionStatus('')
+            toggleAssists()
+          },
+        },
         { button: 'ballCam', onPress: toggleBallCamera },
         {
           button: 'ballOnRoof',
@@ -88,6 +124,17 @@ export function ArenaSession({ ballCamera, toggleBallCamera }: SessionEntryProps
           ballCamera={ballCamera}
           ballActionRef={ballActionRef}
           onBallActionResult={setArenaBallMessage}
+          showBallTrajectory={showBallTrajectory}
+          onPredictionUnavailable={onPredictionUnavailable}
+          vehicleTrajectoryMode={vehicleTrajectoryMode}
+          onVehiclePredictionUnavailable={onVehiclePredictionUnavailable}
+          onVehiclePredictionFidelity={setVehiclePredictionFullState}
+          showInterception={showInterception}
+          showShot={showShot}
+          onShotStatus={setShotStatus}
+          onInterceptionUnavailable={onInterceptionUnavailable}
+          onInterceptionStatus={setInterceptionStatus}
+          onInterceptionFidelity={setInterceptionFullState}
         />
       )}
       pauseControls={
@@ -102,6 +149,14 @@ export function ArenaSession({ ballCamera, toggleBallCamera }: SessionEntryProps
             onChange={(value) => setPracticeSetting('infiniteBoost', value)}
           />
           <ToggleRow label="Ball camera" checked={ballCamera} onChange={toggleBallCamera} />
+          <TrainingAssistControls />
+          {((vehicleTrajectoryMode !== 'off' && vehiclePredictionFullState === false) ||
+            ((showInterception || showShot) && interceptionFullState === false)) && (
+            <p className="text-xs text-amber-400" role="status">
+              Older WASM: jump and dodge estimates or gentle contacts may be imprecise. Rebuild
+              RocketSim for full support.
+            </p>
+          )}
           <p className="text-xs text-neutral-500">
             Free Play actions are available during gameplay. Change their bindings in Settings →
             Bindings.
@@ -174,6 +229,16 @@ export function ArenaSession({ ballCamera, toggleBallCamera }: SessionEntryProps
                 </button>
               ))}
             </div>
+            {showInterception && (
+              <p className="text-[11px] font-semibold" aria-label="Interception forecast">
+                {interceptionStatus || 'Interception prediction enabled'}
+              </p>
+            )}
+            {showShot && shotStatus && (
+              <p className="text-xs font-semibold tabular-nums" aria-label="Shot forecast">
+                {shotStatus}
+              </p>
+            )}
             {arenaBallMessage && (
               <p role="status" className="text-[11px] text-neutral-600">
                 {arenaBallMessage}

@@ -30,6 +30,7 @@ const EMPTY_SNAPSHOT: GamepadSnapshot = {
     ballInFront: false,
     ballPass: false,
     ballLaunch: false,
+    trainingAssists: false,
   },
   rawButtonsPressed: [],
 }

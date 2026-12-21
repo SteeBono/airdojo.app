@@ -40,6 +40,8 @@ export default defineConfig([
       'src/three/ScheduledFloorMaterial.tsx',
       'src/three/arena/ArenaBallImpactEffects.tsx',
       'src/three/arena/ArenaCarSurfaceEffects.tsx',
+      'src/three/arena/BallTrajectoryPrediction.tsx',
+      'src/three/arena/VehicleTrajectoryPrediction.tsx',
       'src/three/arena/ArenaProjectedBallMarker.tsx',
       'src/three/effects/BallSpeedTrailEffect.tsx',
       'src/three/effects/BoostFlameEffect.tsx',
@@ -71,25 +73,37 @@ export default defineConfig([
     // Explicit shared configuration/preload exports used by the runtime and tests.
     files: ['src/startup/ModelWarmup.tsx'],
     rules: {
-      'react-refresh/only-export-components': ['error', { allowConstantExport: true, allowExportNames: ['startModelWarmup'] }],
+      'react-refresh/only-export-components': [
+        'error',
+        { allowConstantExport: true, allowExportNames: ['startModelWarmup'] },
+      ],
     },
   },
   {
     files: ['src/three/BoostPadRenderer.tsx'],
     rules: {
-      'react-refresh/only-export-components': ['error', { allowConstantExport: true, allowExportNames: ['PAD_GLOW'] }],
+      'react-refresh/only-export-components': [
+        'error',
+        { allowConstantExport: true, allowExportNames: ['PAD_GLOW'] },
+      ],
     },
   },
   {
     files: ['src/three/SkyDome.tsx'],
     rules: {
-      'react-refresh/only-export-components': ['error', { allowConstantExport: true, allowExportNames: ['DEFAULT_SKY_COLORS'] }],
+      'react-refresh/only-export-components': [
+        'error',
+        { allowConstantExport: true, allowExportNames: ['DEFAULT_SKY_COLORS'] },
+      ],
     },
   },
   {
     files: ['src/three/VehicleModelGltf.tsx'],
     rules: {
-      'react-refresh/only-export-components': ['error', { allowConstantExport: true, allowExportNames: ['GLTF_VEHICLE_CONFIG'] }],
+      'react-refresh/only-export-components': [
+        'error',
+        { allowConstantExport: true, allowExportNames: ['GLTF_VEHICLE_CONFIG'] },
+      ],
     },
   },
 ])

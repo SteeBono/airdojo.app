@@ -25,6 +25,7 @@ function buildSnapshot(overrides: Partial<GamepadSnapshot> = {}): GamepadSnapsho
       ballInFront: false,
       ballPass: false,
       ballLaunch: false,
+      trainingAssists: false,
     },
     rawButtonsPressed: [],
     ...overrides,

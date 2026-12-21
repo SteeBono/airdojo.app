@@ -4,7 +4,7 @@ import { asRecord } from './settingsValidation'
 /** Zustand's previous implicit version was 0. Storage key and preference shape stay unchanged. */
 export const SETTINGS_VERSION = 1
 
-const LEGACY_KEYBOARD_DEFAULTS: Record<LogicalButtonAction, string> = {
+const LEGACY_KEYBOARD_DEFAULTS: Record<Exclude<LogicalButtonAction, 'trainingAssists'>, string> = {
   rollLeft: 'q',
   rollRight: 'e',
   powerslide: 'z',

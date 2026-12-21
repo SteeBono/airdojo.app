@@ -69,7 +69,9 @@ function harness() {
       if (!online) throw new Error('offline')
       const path = new URL(absolute(request)).pathname
       downloads.push(path)
-      const response = new Response(files[path] ?? 'not found', { status: path in files ? 200 : 404 })
+      const response = new Response(files[path] ?? 'not found', {
+        status: path in files ? 200 : 404,
+      })
       if (redirects.has(path)) Object.defineProperty(response, 'redirected', { value: true })
       return response
     },
@@ -328,7 +330,6 @@ test('still rejects redirected runtime assets', async () => {
   h.redirects.add('/assets/game.js')
   await assert.rejects(h.lifecycle('install'), /Download failed: \/assets\/game.js/)
 })
-
 
 test('reuses each unchanged pack independently and downloads only missing packs', async () => {
   const h = harness()

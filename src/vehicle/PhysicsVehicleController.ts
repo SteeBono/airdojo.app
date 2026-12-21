@@ -114,6 +114,13 @@ export class PhysicsVehicleController implements WorldVehicleParticipant {
     return this.carId
   }
 
+  /** Current mapped input, not a second poll of hardware. Respawn/settle frames use neutral input. */
+  getPredictionControls(): CarControlsInput {
+    return this.didTeleportThisFrame
+      ? ZERO_CAR_CONTROLS
+      : (this.frameOptions?.controls.current ?? ZERO_CAR_CONTROLS)
+  }
+
   /** Increments on every spawn/respawn — the same convention every current driver's
    *  `respawnIdRef`/`resetIdRef` already uses, now centralized. */
   get respawnId(): number {

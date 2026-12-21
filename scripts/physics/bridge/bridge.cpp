@@ -77,6 +77,18 @@ public:
 		return carId;
 	}
 
+	// Isolated single-car forecast worlds only. Reuse the removed slot without
+	// changing the stable monotonically allocated IDs used by live gameplay.
+	int SpawnPredictionCar() {
+		if (!liveCarIds.empty()) return -1;
+		if (cars.empty()) return SpawnCarOctane();
+		if (cars.size() != 1 || cars[0] != nullptr) return -1;
+		cars[0] = AirDojoPhysics::SpawnOctaneCar(arena);
+		liveCarIds.push_back(0);
+		WriteTelemetry();
+		return 0;
+	}
+
 	bool RemoveCar(int carId) {
 		if (carId < 0 || (size_t)carId >= cars.size()) return false;
 		Car* car = cars[(size_t)carId];
@@ -129,6 +141,25 @@ public:
 		carSurfaceImpactCount = 0;
 		carSurfaceImpactDropped = 0;
 		WriteTelemetry();
+	}
+
+	// Prediction only: seed a freshly spawned car in another world. CarState carries
+	// jump/flip timers and flags which are not exposed in the compact telemetry ABI.
+	// Like Arena::Clone, copy the controls and cached velocity impulse as well.
+	bool CopyCarStateFrom(PhysicsWorld& source, int sourceId, int destinationId) {
+		if (&source == this || sourceId < 0 || destinationId < 0 ||
+			(size_t)sourceId >= source.cars.size() || (size_t)destinationId >= cars.size())
+			return false;
+		Car* from = source.cars[(size_t)sourceId];
+		Car* to = cars[(size_t)destinationId];
+		if (!from || !to) return false;
+		// Both cars use the bridge's Octane spawn configuration. Dodge deadzone
+		// is applied from the current settings separately by the predictor.
+		to->SetState(from->GetState());
+		to->controls = from->controls;
+		to->_velocityImpulseCache = from->_velocityImpulseCache;
+		WriteTelemetry();
+		return true;
 	}
 
 	void SetCarControls(
@@ -212,6 +243,8 @@ public:
 		ballImpactCount = 0;
 		ballImpactDropped = 0;
 	}
+	// Prediction-only opt-in: include gentle chassis contacts rejected by the audio filter.
+	void SetBallContactCapture(bool enabled) { captureGentleBallContacts = enabled; }
 	uintptr_t GetBallImpactPtr() const { return (uintptr_t)ballImpacts.data(); }
 	int GetBallImpactCount() const { return ballImpactCount; }
 	int GetBallImpactStride() const { return BALL_IMPACT_FLOATS; }
@@ -445,6 +478,7 @@ public:
 
 private:
 	bool captureBallImpacts = false;
+	bool captureGentleBallContacts = false;
 	bool captureCarSurfaceImpacts = false;
 	int carSurfaceImpactCount = 0, carSurfaceImpactDropped = 0;
 	std::array<float, CAR_SURFACE_IMPACT_FLOATS * CAR_SURFACE_IMPACT_CAPACITY> carSurfaceImpacts{};
@@ -470,7 +504,7 @@ private:
 	// Normal points other -> ball. Point is on world for static hits, on ball for car hits.
 	void CaptureBallImpacts(const btVector3& before, int tickOffset) {
 		const auto* ball = &arena->ball->_rigidBody;
-		if (!ball->isActive()) return;
+		if (!ball->isActive() && !captureGentleBallContacts) return;
 		const btVector3 delta = ball->getLinearVelocity() - before;
 		auto* dispatcher = arena->_bulletWorld.getDispatcher();
 		for (int i = 0; i < dispatcher->getNumManifolds(); ++i) {
@@ -506,7 +540,9 @@ private:
 				// solver may apply impulses outside the ordinary manifold impulse field.
 				if (carMotion) {
 					// Keep soft hits, but not resting contacts or separating manifolds.
-					if (approach < 25.f || (change < 15.f && cp.getAppliedImpulse() <= 0.f)) continue;
+					if (captureGentleBallContacts) {
+					if (cp.getDistance() > 0.f && cp.getAppliedImpulse() <= 0.f) continue;
+				} else if (approach < 25.f || (change < 15.f && cp.getAppliedImpulse() <= 0.f)) continue;
 				} else if (approach < 30.f || change < 20.f) continue;
 				const btVector3 point = (carMotion ? ballPoint : worldPoint) * BT_TO_UU;
 				if (ballImpactCount == BALL_IMPACT_CAPACITY) { ++ballImpactDropped; continue; }
@@ -622,10 +658,12 @@ EMSCRIPTEN_BINDINGS(AirDojo_rocketsim_bridge) {
 		.constructor<float>()
 		.constructor<float, bool, float, float, float, float, float, float, bool, float, float>()
 		.function("spawnCarOctane", &PhysicsWorld::SpawnCarOctane)
+		.function("spawnPredictionCar", &PhysicsWorld::SpawnPredictionCar)
 		.function("removeCar", &PhysicsWorld::RemoveCar)
 		.function("getCarSlotCount", &PhysicsWorld::GetCarSlotCount)
 		.function("getActiveCarCount", &PhysicsWorld::GetActiveCarCount)
 		.function("setCarState", &PhysicsWorld::SetCarState)
+		.function("copyCarStateFrom", &PhysicsWorld::CopyCarStateFrom)
 		.function("setCarControls", &PhysicsWorld::SetCarControls)
 		.function("setCarDodgeDeadzone", &PhysicsWorld::SetCarDodgeDeadzone)
 		.function("setInfiniteBoost", &PhysicsWorld::SetInfiniteBoost)
@@ -647,6 +685,7 @@ EMSCRIPTEN_BINDINGS(AirDojo_rocketsim_bridge) {
 		.function("resetBall", &PhysicsWorld::ResetBall)
 		.function("getBallRadius", &PhysicsWorld::GetBallRadius)
 		.function("setBallImpactCapture", &PhysicsWorld::SetBallImpactCapture)
+		.function("setBallContactCapture", &PhysicsWorld::SetBallContactCapture)
 		.function("getBallImpactPtr", &PhysicsWorld::GetBallImpactPtr)
 		.function("getBallImpactCount", &PhysicsWorld::GetBallImpactCount)
 		.function("getBallImpactStride", &PhysicsWorld::GetBallImpactStride)

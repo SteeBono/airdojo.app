@@ -153,6 +153,13 @@ export const BINDING_ROWS: readonly BindingActionRow[] = [
     group: 'Free play',
   },
   {
+    action: 'trainingAssists',
+    button: 'trainingAssists',
+    label: 'Toggle training assists',
+    description: 'Show or hide your selected Free Play predictions.',
+    group: 'Free play',
+  },
+  {
     action: 'ballLaunch',
     button: 'ballLaunch',
     label: 'Launch ball',

@@ -3,6 +3,7 @@ import type {
   CameraSettings,
   ControlSettings,
   PracticeSettings,
+  TrainingAssists,
 } from './settingsTypes'
 
 export interface NumericLimit {
@@ -16,6 +17,13 @@ export type KeysOfType<T, V> = {
 }[keyof T]
 
 type NumericLimits<T> = Record<KeysOfType<T, number>, NumericLimit>
+
+export const TRAINING_ASSIST_LIMITS = {
+  ballSeconds: { min: 1, max: 3, step: 0.5 },
+  vehicleSeconds: { min: 1, max: 3, step: 0.5 },
+  opacity: { min: 0.15, max: 1, step: 0.05 },
+  size: { min: 0.5, max: 2, step: 0.1 },
+} as const satisfies NumericLimits<TrainingAssists>
 
 export const DEADZONE_LIMIT = { min: 0, max: 0.5, step: 0.01 } as const
 export const CONTROL_LIMITS = {
