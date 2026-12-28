@@ -31,6 +31,7 @@ interface BallPresentationPose {
 
 /** The optional ball is a world singleton, not a registered vehicle participant. */
 export interface BallFrameOptions {
+  onTick?: (ball: BallTelemetry, respawnId: number) => void
   groupRef: RefObject<Group | null> | undefined
   runtime: BallRuntime
   onFrame?: (runtime: BallRuntime, telemetry: BallTelemetry | null) => void
@@ -88,6 +89,7 @@ export class PhysicsWorldController {
 
   private carSurfaceImpactObserver: ((impacts: NativeCarSurfaceImpact[]) => void) | null = null
   private ballEnabledConfig = false
+  private ballSuspended = false
   private ballFrameOptions: BallFrameOptions | null = null
   private previousBallPose: BallPresentationPose | null = null
   private currentBallPose: BallPresentationPose | null = null
@@ -224,6 +226,7 @@ export class PhysicsWorldController {
     this.pendingRemovals = []
 
     this.ballEnabledConfig = false
+    this.ballSuspended = false
     this.previousBallPose = null
     this.currentBallPose = null
     engine?.dispose()
@@ -353,6 +356,14 @@ export class PhysicsWorldController {
     return this.ballEnabledConfig
   }
 
+  // Leave the arena and the presentation group alive, but remove the body entirely.
+  // isBallEnabled still describes the generation, so the car can continue stepping.
+  suspendBallUntilReset(): void {
+    if (!this.engine || !this.ballEnabledConfig || this.ballSuspended) return
+    this.engine.setBallEnabled(false)
+    this.ballSuspended = true
+  }
+
   /** Native physical radius, in scene units — 0 before the world is ready or if the loaded WASM
    *  binary predates ball support (see `engine.ts`'s `getBallRadius()` feature-detection). Valid
    *  regardless of whether the ball is currently enabled (a configured constant, not live state). */
@@ -397,6 +408,10 @@ export class PhysicsWorldController {
    */
   resetBall(): void {
     if (!this.engine || !this.ballEnabledConfig) return
+    if (this.ballSuspended) {
+      this.engine.setBallEnabled(true)
+      this.ballSuspended = false
+    }
     this.engine.resetBall()
     const telemetry = this.engine.getBallTelemetry()
     this.resetBallPresentationPoses({
@@ -409,6 +424,7 @@ export class PhysicsWorldController {
    *  no-op-while-disabled and atomic-pose-reset contract as `resetBall()` — see its own doc comment. */
   setBallState(state: AirDojoRigidBodyState): void {
     if (!this.engine || !this.ballEnabledConfig) return
+    if (this.ballSuspended) return
     this.engine.setBallState(state)
     this.resetBallPresentationPoses({ position: state.position, orientation: state.orientation })
   }
@@ -421,6 +437,7 @@ export class PhysicsWorldController {
     const telemetry = engine.getBallTelemetry()
     this.previousBallPose = this.currentBallPose
     this.currentBallPose = { position: telemetry.position, orientation: telemetry.orientation }
+    this.ballFrameOptions?.onTick?.(telemetry, this.ballRespawnIdCounter)
     const sample = getBenchmarkProbe()?.onBallTick
     if (this.ballFrameOptions?.onBallImpacts || sample) {
       const impacts = engine.getBallImpacts?.() ?? []
@@ -551,7 +568,7 @@ export class PhysicsWorldController {
           engine.step(1)
           for (const vehicle of vehicles) vehicle.captureTickTelemetry()
 
-          if (this.ballEnabledConfig) this.captureBallTick(engine)
+          if (this.ballEnabledConfig && !this.ballSuspended) this.captureBallTick(engine)
           this.carSurfaceImpactObserver?.(engine.getCarSurfaceImpacts?.() ?? [])
           // Deliberately two passes: every participant's gameplay callback runs against telemetry that
           // was captured for ALL participants this tick, and no respawn directive is applied until every
@@ -568,7 +585,8 @@ export class PhysicsWorldController {
       const interpolationAlpha =
         interpolate && running ? this.timestep.getInterpolationAlpha() : null
       for (const vehicle of vehicles) vehicle.synchronizeFrame(clockElapsedMs, interpolationAlpha)
-      if (this.ballEnabledConfig) this.synchronizeBallFrame(clockElapsedMs, interpolationAlpha)
+      if (this.ballEnabledConfig && !this.ballSuspended)
+        this.synchronizeBallFrame(clockElapsedMs, interpolationAlpha)
 
       return ticksSimulated
     } finally {

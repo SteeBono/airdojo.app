@@ -1,5 +1,14 @@
+import { DrillAttempt, type DrillResult } from '@/physics/drillAttempt'
+import { arenaSetup } from '@/physics/arenaSetup'
+import type { ArenaSetup } from '@/physics/arenaDrills'
+import { usePlayerCameraRecording } from '@/three/arena/replayCamera'
+import { GoalExplosion } from '@/three/arena/GoalExplosion'
+import { goalBlast } from '@/physics/goalBlast'
+import { GoalHistory, REPLAY_HZ, type GoalClip } from '@/physics/goalReplay'
+import type { BallTelemetry } from '@/physics/engine'
+import { GoalReplayPlayer } from '@/three/arena/GoalReplayPlayer'
 import { ScenePreparation } from '@/three/ScenePreparation'
-import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import type { Group } from 'three'
 import type { Bindings } from '@/input/bindings'
 import type { CameraSettings, ControlSettings, VehicleModelId } from '@/state/settingsStore'
@@ -31,6 +40,21 @@ const SPAWN: RespawnSpec = {
 }
 
 interface ArenaSceneProps {
+  defence: boolean
+  timeLimit: number
+  onResult: (result: DrillResult) => void
+  onTime: (seconds: number) => void
+  setup?: ArenaSetup
+  waiting: boolean
+  onStart: () => void
+  celebration: GoalClip | null
+  onCelebration: (goal: GoalClip) => void
+  replay: GoalClip | null
+  replaySeconds: number
+  replayDelay: number
+  onReplayProgress: (progress: number) => void
+  onGoal: (clip: GoalClip) => void
+  onReplayEnd: () => void
   vehicleRef: RefObject<Group | null>
   bindings: Bindings
   deadzone: number
@@ -59,6 +83,21 @@ interface ArenaSceneProps {
   onInterceptionFidelity: (accurate: boolean) => void
 }
 export function ArenaScene({
+  defence,
+  timeLimit,
+  onResult,
+  onTime,
+  setup,
+  waiting,
+  onStart,
+  celebration,
+  onCelebration,
+  replay,
+  replaySeconds,
+  replayDelay,
+  onReplayProgress,
+  onGoal,
+  onReplayEnd,
   vehicleRef,
   bindings,
   deadzone,
@@ -86,17 +125,28 @@ export function ArenaScene({
   onInterceptionStatus,
   onInterceptionFidelity,
 }: ArenaSceneProps) {
+  const attempt = useMemo(() => setup && arenaSetup(setup), [setup])
+  const [history] = useState(() => new GoalHistory())
+  const drillAttempt = useRef<DrillAttempt | null>(null)
+  const onContact = useCallback(() => drillAttempt.current?.contact(), [])
+  const tickBall = useRef<BallTelemetry | null>(null)
+  const ballSerial = useRef(-1)
+  const captureBall = useCallback((ball: BallTelemetry, serial: number) => {
+    tickBall.current = ball
+    ballSerial.current = serial
+  }, [])
   const [predictionSchedule] = useState(() => new PredictionSchedule())
   const ballRef = useRef<Group | null>(null)
   const playerControllerRef = useRef<PhysicsVehicleController | null>(null)
   const ballRuntimeRef = useRef(createBallRuntime())
   const world = usePhysicsWorld({
-    tickRate: 120,
+    tickRate: REPLAY_HZ,
     bounds: ARENA_WORLD_BOUNDS,
     arenaGeometry: true,
     ballEnabled: true,
   })
   const ready = world.isReady && world.isBallEnabled
+  const radius = ready ? world.getBallRadius() : 0
   const pads = ready ? world.getEngine()?.boostPads : undefined
   useLayoutEffect(() => {
     if (!ready) return
@@ -104,8 +154,19 @@ export function ArenaScene({
       ensureStandardBoostPads(pads)
       pads.reset()
     }
+    history.clear()
+    tickBall.current = null
     world.resetBall()
-  }, [world, ready, pads, world.generation, resetKey])
+    drillAttempt.current = attempt
+      ? new DrillAttempt(defence, attempt.feed.position, REPLAY_HZ)
+      : null
+    if (attempt) world.setBallState(attempt.feed)
+  }, [world, ready, pads, world.generation, resetKey, history, attempt, defence])
+  useLayoutEffect(() => {
+    if (replaySeconds !== 0) return
+    if (celebration || replay) onReplayEnd()
+    else history.clear()
+  }, [history, replaySeconds, replay, celebration, onReplayEnd])
   const onFrame = useCallback(
     (_runtime: unknown, telemetry: CarTelemetry | null) => {
       if (telemetry) onBoost(Math.round(telemetry.boost))
@@ -114,6 +175,49 @@ export function ArenaScene({
   )
   const onTick = useCallback(
     (car: CarTelemetry) => {
+      const ball = tickBall.current
+      // While suspended, keep the last ball pose as the replay camera's goal target.
+      if (replay) return
+      const round = drillAttempt.current
+      if (round && ball) {
+        if (round.result && !history.celebration) return
+        if (!round.result) {
+          const before = round.remaining(timeLimit)
+          const result = round.tick(ball, radius, timeLimit)
+          if (result) onResult(result)
+          else if (before !== round.remaining(timeLimit)) onTime(round.remaining(timeLimit))
+        }
+      }
+      if (ball && replaySeconds > 0) {
+        const alreadyScored = history.celebration
+        const clip = history.record(
+          car,
+          ball,
+          playerControllerRef.current?.respawnId ?? -1,
+          ballSerial.current,
+          radius,
+          replaySeconds,
+          replayDelay,
+        )
+        const goal = history.celebration
+        if (goal) {
+          ballActionRef.current = null
+          if (!alreadyScored) {
+            const id = playerControllerRef.current?.getCarId()
+            world.suspendBallUntilReset()
+            if (id != null) world.getEngine()?.setCarState(id, goalBlast(car, goal), car.boost)
+            if (ballRef.current) ballRef.current.visible = false
+            onCelebration(goal)
+          }
+          return
+        }
+        if (clip) {
+          ballActionRef.current = null
+          onGoal(clip)
+          return
+        }
+      }
+      if (celebration || round) return
       const action = ballActionRef.current
       if (!action) return
       ballActionRef.current = null
@@ -133,24 +237,47 @@ export function ArenaScene({
         onBallActionResult('')
       } else onBallActionResult('Not enough clearance. Move onto the central field and try again.')
     },
-    [world, ballActionRef, isPaused, onBallActionResult],
+    [
+      world,
+      ballActionRef,
+      isPaused,
+      onBallActionResult,
+      history,
+      onGoal,
+      onCelebration,
+      celebration,
+      replaySeconds,
+      replayDelay,
+      replay,
+      radius,
+      timeLimit,
+      onResult,
+      onTime,
+    ],
   )
-  const running = ready && !isPaused
+  const running = ready && !isPaused && !replay
+  // The driver still prepares respawns and presents the ball while its clock is stopped.
+  // Read the mapped controls after preparation, so a held reset cannot start the new feed.
+  const checkStart = () => {
+    const input = playerControllerRef.current?.getPredictionControls()
+    if (input && (Math.abs(input.throttle) > 0.1 || input.boost) && !gameplayBlocked()) onStart()
+  }
+  const livePlay = running && !celebration
+  usePlayerCameraRecording(history, vehicleRef, running && replaySeconds > 0)
   return (
     <>
-      <ArenaRenderer
-        ballRef={ballRef}
-        ballRuntimeRef={ballRuntimeRef}
-        ballRadius={ready ? world.getBallRadius() : 0}
-      />
+      <ArenaRenderer ballRef={ballRef} ballRuntimeRef={ballRuntimeRef} ballRadius={radius} />
       <PhysicsWorldDriver
         world={world}
-        running={running}
+        running={running && !waiting}
+        onTick={running && waiting ? checkStart : undefined}
         simulationSpeed={simulationSpeed}
         infiniteBoost={infiniteBoost}
         interpolate={interpolate}
       />
       <PlayerVehicle
+        showCamera={!replay}
+        muted={!!replay}
         arenaVehicleEffects
         world={world}
         vehicleId="player"
@@ -162,28 +289,41 @@ export function ArenaScene({
         cameraSettings={cameraSettings}
         vehicleModel={vehicleModel}
         settleTicks={60}
-        respawn={SPAWN}
+        respawn={attempt?.spawn ?? SPAWN}
         respawnRequest={resetKey}
         running={running}
         onFrame={onFrame}
         onPhysicsTick={onTick}
-        ballCamera={ballCamera}
+        ballCamera={ballCamera && !celebration}
         ballRef={ballRef}
       />
       <PhysicsBall
+        onCarContact={setup ? onContact : undefined}
+        onTick={setup || replaySeconds > 0 ? captureBall : undefined}
         world={world}
         ballRef={ballRef}
         runtimeRef={ballRuntimeRef}
         arenaVisualEffects
-        running={running}
+        running={livePlay}
       />
+      {celebration && !replay && <GoalExplosion clip={celebration} ballRef={ballRef} />}
+      {replay && (
+        <GoalReplayPlayer
+          clip={replay}
+          vehicleRef={vehicleRef}
+          ballRef={ballRef}
+          paused={isPaused || !ready}
+          onProgress={onReplayProgress}
+          onFinish={onReplayEnd}
+        />
+      )}
       {ready && showBallTrajectory && (
         <BallTrajectoryPrediction
           schedule={predictionSchedule}
           key={world.generation}
           world={world}
           runtimeRef={ballRuntimeRef}
-          running={running}
+          running={livePlay}
           onUnavailable={onPredictionUnavailable}
         />
       )}
@@ -194,7 +334,7 @@ export function ArenaScene({
           world={world}
           controllerRef={playerControllerRef}
           mode={vehicleTrajectoryMode}
-          running={running}
+          running={livePlay}
           infiniteBoost={infiniteBoost}
           dodgeDeadzone={controlSettings.dodgeDeadzone}
           onUnavailable={onVehiclePredictionUnavailable}
@@ -208,7 +348,7 @@ export function ArenaScene({
           world={world}
           controllerRef={playerControllerRef}
           ballRuntimeRef={ballRuntimeRef}
-          running={running}
+          running={livePlay}
           infiniteBoost={infiniteBoost}
           dodgeDeadzone={controlSettings.dodgeDeadzone}
           showInterception={showInterception}

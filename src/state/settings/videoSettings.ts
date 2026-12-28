@@ -15,7 +15,7 @@ export interface VideoSettings {
 export const DEFAULT_VIDEO_SETTINGS: VideoSettings = {
   fpsLimit: 0,
   renderScale: 'auto',
-  showFps: true,
+  showFps: false,
   ultraLight: false,
   adaptiveResolution: false,
 }

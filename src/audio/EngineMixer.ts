@@ -188,7 +188,16 @@ export class EngineMixer {
   async load(signal?: AbortSignal): Promise<void> {
     if (this.disposed) return
 
-    const buffers = await this.loadLoops(signal)
+    // Engine recordings are optional in public checkouts. A failed loop set
+    // must not tear down the other vehicle mixers in EngineAudioManager.
+    let buffers: AudioBuffer[]
+    try {
+      buffers = await this.loadLoops(signal)
+    } catch (error) {
+      if (this.disposed || signal?.aborted) return
+      console.warn('[EngineMixer] Optional engine loops unavailable:', error)
+      return
+    }
 
     await this.loadOneShots(signal)
 
@@ -249,7 +258,7 @@ export class EngineMixer {
   // ---------------------------------------------------------------------------
 
   update(state: EngineState): void {
-    if (this.disposed) return
+    if (this.disposed || this.voices.length === 0) return
 
     const now = this.ctx.currentTime
 

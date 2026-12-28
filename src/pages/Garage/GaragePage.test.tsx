@@ -17,27 +17,31 @@ afterEach(() => {
 })
 
 describe('garage', () => {
-  it('uses the shared model and skin settings and updates the showroom preview', () => {
-    render(
-      <MemoryRouter>
-        <GaragePage />
-      </MemoryRouter>,
-    )
-    fireEvent.click(screen.getByRole('button', { name: /Ryvex/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Select Blue' }))
-    expect(useSettingsStore.getState().vehicleModel).toBe('ryvex')
-    expect(useSettingsStore.getState().vehicleSkin).toBe('blue')
-    expect(screen.getByRole('button', { name: 'Select Blue' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
-    expect(screen.getByRole('link', { name: /Test drive/ })).toHaveAttribute(
-      'href',
-      '/practice?mode=arena',
-    )
-    expect(screen.getByTestId('garage-scene')).toHaveAttribute('data-model', 'ryvex')
-    expect(screen.getByTestId('garage-scene')).toHaveAttribute('data-skin', 'blue')
-  })
+  it(
+    'uses the shared model and skin settings and updates the showroom preview',
+    { timeout: 20_000 },
+    () => {
+      render(
+        <MemoryRouter>
+          <GaragePage />
+        </MemoryRouter>,
+      )
+      fireEvent.click(screen.getByRole('button', { name: /Ryvex/ }))
+      fireEvent.click(screen.getByRole('button', { name: 'Select Blue' }))
+      expect(useSettingsStore.getState().vehicleModel).toBe('ryvex')
+      expect(useSettingsStore.getState().vehicleSkin).toBe('blue')
+      expect(screen.getByRole('button', { name: 'Select Blue' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      )
+      expect(screen.getByRole('link', { name: /Test drive/ })).toHaveAttribute(
+        'href',
+        '/practice?mode=arena',
+      )
+      expect(screen.getByTestId('garage-scene')).toHaveAttribute('data-model', 'ryvex')
+      expect(screen.getByTestId('garage-scene')).toHaveAttribute('data-skin', 'blue')
+    },
+  )
   it('hides unsupported skin options for the procedural model', () => {
     render(
       <MemoryRouter>

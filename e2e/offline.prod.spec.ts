@@ -73,6 +73,7 @@ test('production downloads all asset packs and opens previously unused gameplay 
     await expect(page.getByText('3D preview unavailable.', { exact: false })).toHaveCount(0)
     await page.getByRole('link', { name: 'Main menu', exact: true }).click()
     await page.getByRole('link', { name: 'Play', exact: true }).click()
+    await page.getByRole('link', { name: 'Arena', exact: true }).click()
     await page.getByRole('link', { name: 'Free Play', exact: true }).click()
     await expect(page.getByRole('button', { name: /· Pause$/ })).toBeVisible({ timeout: 120_000 })
     await expect(page.locator('[data-gameplay-input]')).toBeAttached()

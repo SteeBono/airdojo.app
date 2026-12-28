@@ -42,6 +42,7 @@ interface SessionAction {
 }
 
 interface SessionShellProps {
+  modeLabel?: string
   mode: PracticeMode
   indoor?: boolean
   preparationIdentity?: unknown
@@ -49,7 +50,7 @@ interface SessionShellProps {
   recoveryActive?: boolean
   resultVisible?: boolean
   renderScene: (context: SessionSceneContext) => ReactNode
-  hud?: Omit<ComponentProps<typeof PracticeHUD>, 'modeLabel' | 'simulationSpeed' | 'onOptions'>
+  hud?: Omit<ComponentProps<typeof PracticeHUD>, 'modeLabel' | 'onOptions'>
   onRestart: () => void
   restartLabel?: string
   pauseControls: ReactNode
@@ -69,6 +70,7 @@ function SessionInputAction({ action, paused }: { action: SessionAction; paused:
  * The scene callback is pure JSX composition, not a component or a place to call hooks. */
 export function SessionShell({
   mode,
+  modeLabel = PRACTICE_MODE_LABELS[mode],
   indoor = false,
   preparationIdentity = null,
   courseStillLoading = false,
@@ -211,8 +213,8 @@ export function SessionShell({
       {!contextLost && !showOptions && !recoveryActive && !sessionPreparing && (
         <PracticeHUD
           {...hud}
-          modeLabel={PRACTICE_MODE_LABELS[mode]}
-          simulationSpeed={practiceSettings.simulationSpeed}
+          modeLabel={modeLabel}
+          simulationSpeed={hud?.simulationSpeed ?? practiceSettings.simulationSpeed}
           onOptions={pauseMenu.open}
         />
       )}
@@ -224,7 +226,7 @@ export function SessionShell({
           </div>
         ) : (
           <SessionPauseMenu
-            modeLabel={PRACTICE_MODE_LABELS[mode]}
+            modeLabel={modeLabel}
             resumeBlocked={resumeBlocked}
             restartLabel={restartLabel}
             onResume={resume}

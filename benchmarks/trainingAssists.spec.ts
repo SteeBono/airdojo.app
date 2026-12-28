@@ -56,6 +56,7 @@ test('training assists CPU GPU and repeated toggles', async ({ page, context }, 
       JSON.stringify({
         version: 1,
         state: {
+          practiceSettings: { goalReplaySeconds: 0 },
           trainingAssists: {
             enabled: false,
             ball: true,

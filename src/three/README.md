@@ -11,9 +11,12 @@ The shell uses the shared physics geometry sampling, with render-only material s
 `BallModelGltf` uses `createOwnedGltfScene` to isolate the rendered ball from the
 loader cache. Preserve aliases within one clone, share decoded image sources, and
 track scene-owned GPU-facing objects with `OwnedGraphicsResources`. The cleanup
-can replay under React StrictMode; never dispose borrowed cache resources. The
-current geometry registration caveat and heap evidence are documented in the
+can replay under React StrictMode; never dispose borrowed cache resources. See the ownership checks and heap evidence in the
 [memory investigation](../../docs/memory-leak-investigation.md#ownership-review-note).
+
+## Arena replays
+
+`GoalReplayPlayer` samples the recorded car, ball and player camera while live simulation is paused. `GoalExplosion` renders the goal effect during the celebration and replay. The recorded camera includes the field of view, swivel and rear view. See the [replay controls](../../docs/practice.md#free-play-goals-and-replays).
 
 ## Camera
 

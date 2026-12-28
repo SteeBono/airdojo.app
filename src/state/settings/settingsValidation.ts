@@ -104,8 +104,17 @@ export const normalizeCameraSettings = (current: CameraSettings, input: unknown)
 export const normalizePracticeSettings = (
   current: PracticeSettings,
   input: unknown,
-): PracticeSettings =>
-  normalizeGroup(current, input, PRACTICE_LIMITS, { fallRecoveryMode: FALL_RECOVERY_MODES })
+): PracticeSettings => {
+  const next = normalizeGroup(current, input, PRACTICE_LIMITS, {
+    fallRecoveryMode: FALL_RECOVERY_MODES,
+  })
+  // Earlier profiles (and the training benchmark) used zero as the Off value.
+  if (asRecord(input).goalReplaySeconds === 0) {
+    next.goalReplayEnabled = false
+    next.goalReplaySeconds = current.goalReplaySeconds
+  }
+  return next
+}
 export const normalizeAudioSettings = (current: AudioSettings, input: unknown): AudioSettings =>
   normalizeGroup(current, input, AUDIO_LIMITS)
 

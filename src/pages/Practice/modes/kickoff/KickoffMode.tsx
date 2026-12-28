@@ -4,7 +4,15 @@ import type { Group } from 'three'
 import type { Bindings } from '@/input/bindings'
 import type { CameraSettings, ControlSettings, VehicleModelId } from '@/state/settingsStore'
 import { OCTANE_REST_HEIGHT_SCENE, UU_TO_SCENE } from '@/physics/coordinates'
-import { ensureStandardBoostPads, type CarControlsInput, type CarTelemetry } from '@/physics/engine'
+import { ArenaRenderer } from '@/three/ArenaRenderer'
+import { ArenaCarSurfaceEffects } from '@/three/arena/ArenaCarSurfaceEffects'
+import { createBallRuntime } from '@/vehicle/ballRuntime'
+import {
+  ARENA_WORLD_BOUNDS,
+  ensureStandardBoostPads,
+  type CarControlsInput,
+  type CarTelemetry,
+} from '@/physics/engine'
 import { BoostPadRenderer } from '@/three/BoostPadRenderer'
 import { KICKOFF_START_BOOST, KICKOFF_TICK_RATE } from '@/physics/kickoffExercise'
 import { getKickoffSpawn } from '@/physics/kickoffSpawns'
@@ -42,7 +50,13 @@ export function KickoffScene({
   ballCamera,
 }: KickoffSceneProps) {
   const ballRef = useRef<Group | null>(null)
-  const world = usePhysicsWorld({ tickRate: KICKOFF_TICK_RATE, ballEnabled: true })
+  const ballRuntimeRef = useRef(createBallRuntime())
+  const world = usePhysicsWorld({
+    bounds: ARENA_WORLD_BOUNDS,
+    arenaGeometry: true,
+    tickRate: KICKOFF_TICK_RATE,
+    ballEnabled: true,
+  })
   const ready = world.isReady && world.isBallEnabled
   const pads = ready ? world.getEngine()?.boostPads : undefined
   const generation = world.generation
@@ -82,6 +96,11 @@ export function KickoffScene({
   const running = ready && !!pads && !isPaused && !state.outcome
   return (
     <>
+      <ArenaRenderer
+        ballRef={ballRef}
+        ballRuntimeRef={ballRuntimeRef}
+        ballRadius={ready ? world.getBallRadius() : 0}
+      />
       <PhysicsWorldDriver
         world={world}
         running={running}
@@ -90,6 +109,7 @@ export function KickoffScene({
         interpolate={interpolate}
       />
       <PlayerVehicle
+        arenaVehicleEffects
         world={world}
         vehicleId="player"
         bindings={bindings}
@@ -106,7 +126,14 @@ export function KickoffScene({
         onPhysicsTick={onTick}
         vehicleRef={vehicleRef}
       />
-      <PhysicsBall world={world} ballRef={ballRef} />
+      <PhysicsBall
+        world={world}
+        ballRef={ballRef}
+        runtimeRef={ballRuntimeRef}
+        arenaVisualEffects
+        running={running}
+      />
+      <ArenaCarSurfaceEffects key={generation + ':' + resetKey} world={world} running={running} />
       {pads && <BoostPadRenderer world={world} />}
       <ScenePreparation ready={ready} />
     </>

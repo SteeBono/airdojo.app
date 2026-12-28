@@ -42,6 +42,9 @@ export const DEFAULT_PRACTICE_SETTINGS: PracticeSettings = {
   showTimer: true,
   showCheckpoints: true,
   showTrajectory: false,
+  goalReplayEnabled: true,
+  goalReplayDelay: 2,
+  goalReplaySeconds: 5,
   simulationSpeed: 1,
 }
 

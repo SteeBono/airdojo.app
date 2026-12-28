@@ -12,7 +12,7 @@ AirDojo uses a hybrid interface: React DOM for menus and overlays, React Three F
 | `src/ui/components/`                         | Reusable native buttons, links, stepper, controller glyph and dialog                           |
 | `src/ui/components/fields/`                  | Slider/toggle rows, slider arithmetic and optional contextual setting descriptions             |
 | `src/ui/navigation/`                         | Input-family tracking, keyboard/controller menu navigation, focus mechanics and practice links |
-| `src/ui/settings/`                           | Shared `SettingsPanel` and its six domain sections                                             |
+| `src/ui/settings/`                           | Shared `SettingsPanel` and its seven domain sections                                           |
 | `src/ui/session/`                            | Pause-menu presentation and shared simulation speed control                                    |
 | `src/ui/hud/`                                | Shared rendering performance readout                                                           |
 | `src/ui/audio/`                              | Delegated menu sound handling                                                                  |
@@ -26,7 +26,7 @@ Keep route-specific presentation in its page. Shared DOM UI must not import page
 
 ## Lifecycle and Canvas
 
-Home, Play, Rings selection, Progress, Settings and Credits are DOM-only screens. Garage owns a visual-only `GameCanvas`, capped at 30 FPS (or a lower user limit), with no physics world. The final Learn lesson owns its interactive orientation scene. Practice and Dev own their game scenes; entering Practice normally starts after scene preparation, without forcing a pause. Losing browser focus still pauses gameplay. Opening in-game Settings does not replace the game route or unmount its scene.
+Home, Play, Arena selection, Rings selection, Progress, Settings and Credits are DOM-only screens. Garage owns a visual-only `GameCanvas`, capped at 30 FPS (or a lower user limit), with no physics world. The final Learn lesson owns its interactive orientation scene. Practice and Dev own their game scenes; entering Practice normally starts after scene preparation, without forcing a pause. Losing browser focus still pauses gameplay. Opening in-game Settings does not replace the game route or unmount its scene.
 
 Home and Recovery are eager; other pages load through route-local Suspense boundaries. Practice additionally imports only the selected mode. Production startup still downloads the full offline package. Gameplay warmup is deferred to Practice/Dev, while Garage loads its own visual resources and Learn lazily imports its final 3D demonstration.
 

@@ -7,7 +7,7 @@ Thank you for helping improve AirDojo. Small, focused changes are welcome, inclu
 1. Open an issue for a substantial change or describe the problem you want to solve.
 2. Fork the repository, create a branch and install dependencies with `npm ci`.
 3. Follow the relevant guide in the [documentation index](docs/README.md).
-4. Add or update tests, and run `npm run lint`, `npm run test:run` and `npm run build`.
+4. Add or update tests. Run `npm run check` and `npm run format:check`. Follow the [regression checklist](docs/regression.md) for browser and deployment checks.
 5. Open a pull request with a concise explanation, verification steps and any limitations. For visual or audio changes, include a screenshot or a short recording when useful.
 
 Keep changes focused. Prefer TypeScript types, explicit units and clear names. Keep comments about current behaviour and non-obvious invariants rather than development history. Do not mix unrelated refactors with physics changes. Use Prettier for formatting, but avoid formatting unrelated files in a pull request.
@@ -20,6 +20,10 @@ For performance or renderer lifecycle changes, compare a production build on
 the same hardware and settings using the [dynamic benchmark](docs/performance-benchmark-phase2.md)
 and [memory isolation suite](docs/memory-leak-investigation.md). Report measured
 results and limitations rather than promising universal FPS or zero leaks.
+
+## Contributing Arena drills
+
+Use the [drill catalogue](docs/practice.md#shot-lists-and-progression) to find the relevant drill ID. Preserve shot numbers when adding setups. Saved checkmarks refer to the drill ID and number, so inserting a pair in the middle can transfer progress to the wrong shot. Test both sides against native geometry and update the catalogue and filter counts. See [Arena simulation](src/physics/README.md#arena-training) for the code paths.
 
 ## Asset contributions
 

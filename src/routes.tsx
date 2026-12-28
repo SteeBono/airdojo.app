@@ -9,6 +9,9 @@ import { LoadingScreen } from '@/startup/LoadingScreen'
 const PlayPage = lazy(() =>
   import('@/pages/Play/PlayPage').then((module) => ({ default: module.PlayPage })),
 )
+const ArenaPage = lazy(() =>
+  import('@/pages/Play/ArenaPage').then((module) => ({ default: module.ArenaPage })),
+)
 const RingsPage = lazy(() =>
   import('@/pages/Play/RingsPage').then((module) => ({ default: module.RingsPage })),
 )
@@ -52,6 +55,7 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <HomePage /> },
       { path: 'play', element: screen('Opening Play', <PlayPage />) },
+      { path: 'play/arena', element: screen('Loading arena', <ArenaPage />) },
       { path: 'play/rings', element: screen('Loading maps', <RingsPage />) },
       { path: 'garage', element: screen('Opening Garage', <GaragePage />) },
       { path: 'credits', element: screen('Opening Credits', <CreditsPage />) },

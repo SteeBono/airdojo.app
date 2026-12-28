@@ -55,6 +55,7 @@ test('free play starts automatically, preserves its canvas while paused and paus
     }
   })
   await page.goto('/play')
+  await page.getByRole('link', { name: 'Arena', exact: true }).click()
   await page.getByRole('link', { name: 'Free Play' }).click()
   await ready(page)
   const canvas = await page.locator('canvas').elementHandle()
@@ -172,6 +173,8 @@ test('all nine training modes mount and release their gameplay canvas', async ({
     ['Rings Maps', 'Rings maps'],
   ] as const) {
     await test.step(label, async () => {
+      if (label === 'Free Play' || label === 'Kickoff')
+        await page.getByRole('link', { name: 'Arena', exact: true }).click()
       await page.getByRole('link', { name: label, exact: true }).click()
       if (label === 'Rings Maps') {
         await page.getByRole('link', { name: /Start training/ }).click()

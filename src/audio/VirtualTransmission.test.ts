@@ -62,6 +62,27 @@ describe('VirtualTransmission', () => {
     expect(finalState.gear).toBeGreaterThan(1)
   })
 
+  it('drops RPM on the first timed upshift and stays in second at steady speed', () => {
+    const t = new VirtualTransmission(sedanProfile)
+    const drive = input({ speedKmh: TRANSMISSION_SETTINGS.gearTopSpeedsKmh[0]! + 1, throttle: 1 })
+    const dt = 1 / 120
+    let state = t.update(drive, dt)
+    const maxTicks = Math.ceil((TRANSMISSION_SETTINGS.gearShiftIntervalsSeconds[0]! + 0.5) / dt)
+    let before = state
+    for (let i = 1; i < maxTicks && !state.shifted; i++) {
+      before = state
+      state = t.update(drive, dt)
+    }
+    expect(before.gear).toBe(1)
+    expect(state.shifted).toBe(true)
+    expect(state.gear).toBe(2)
+    const shift = TRANSMISSION_SETTINGS.gearShift
+    const ticks = Math.ceil((shift.throttleCutMs + shift.rpmDropMs) / (1000 * dt))
+    for (let i = 0; i < ticks; i++) state = t.update(drive, dt)
+    expect(state.rpm).toBeLessThan(before.rpm)
+    expect(state.gear).toBe(2)
+  })
+
   it('climbs RPM toward maxRPM while airborne and clamps at maxRPM', () => {
     const t = new VirtualTransmission(sedanProfile)
     // Never grounded in this instance's history, so the jump-protection branch never engages —

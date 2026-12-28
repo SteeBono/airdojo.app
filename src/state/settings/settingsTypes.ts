@@ -46,6 +46,9 @@ export interface CameraSettings {
 }
 
 export interface PracticeSettings {
+  goalReplayEnabled: boolean
+  goalReplayDelay: number
+  goalReplaySeconds: number
   /** Disables native boost consumption without changing acceleration/duration behavior — never applied outside Practice. */
   infiniteBoost: boolean
   restoreBoostOnRespawn: boolean

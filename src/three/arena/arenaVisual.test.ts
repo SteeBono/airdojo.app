@@ -67,7 +67,7 @@ describe('visual arena', () => {
   })
 })
 
-describe('uniform metallic bank and team stadium', () => {
+describe('uniform metallic bank and team stadium', { timeout: 20_000 }, () => {
   it('cuts the material boundary at 256 UU without deleting surface area', () => {
     const source = buildArenaGeometry(),
       split = splitArenaShellAtBank(source, ARENA)

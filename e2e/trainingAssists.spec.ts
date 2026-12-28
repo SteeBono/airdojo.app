@@ -49,6 +49,7 @@ test('training assists persist and toggle on keyboard and left stick edges', asy
     '110%',
   )
   await page.goto('/play')
+  await page.getByRole('link', { name: 'Arena', exact: true }).click()
   await page.getByRole('link', { name: 'Free Play' }).click()
   const result = page.getByLabel('Shot forecast')
   await expect(result).toHaveText('No Goal within 2.5 s', { timeout: 120000 })

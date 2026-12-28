@@ -41,6 +41,8 @@ export const CAMERA_LIMITS = {
   transitionSpeed: { min: 0.1, max: 3, step: 0.1 },
 } as const satisfies NumericLimits<CameraSettings>
 export const PRACTICE_LIMITS = {
+  goalReplayDelay: { min: 0, max: 4, step: 0.5 },
+  goalReplaySeconds: { min: 1, max: 10, step: 1 },
   fallRecoveryDelaySec: { min: 0, max: 10, step: 0.5 },
   simulationSpeed: { min: 0.25, max: 2, step: 0.05 },
 } as const satisfies NumericLimits<PracticeSettings>

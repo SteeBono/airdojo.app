@@ -3,6 +3,9 @@ import { EngineMixer } from './EngineMixer'
 import { EngineAudioManager } from './EngineAudioManager'
 import { sedanProfile } from './EngineAudioProfiles'
 import { TRANSMISSION_SETTINGS } from './TransmissionSettings'
+import { sharedAudioBufferCache } from './AudioBufferCache'
+import { BoostMixer } from './BoostMixer'
+import { MovementMixer } from './MovementMixer'
 import { WindMixer } from './WindMixer'
 import { getVehicleAudioContext } from './VehicleAudioContext'
 
@@ -323,4 +326,43 @@ describe('EngineAudioManager — spatial routing', () => {
       wind.mockRestore()
     }
   })
+})
+
+it('keeps boost, wind and movement active when an optional engine loop is missing', async () => {
+  const ctx = createFakeAudioContext()
+  vi.mocked(getVehicleAudioContext).mockReturnValueOnce(ctx as unknown as AudioContext)
+  const get = vi.mocked(sharedAudioBufferCache.get)
+  const original = get.getMockImplementation()!
+  const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  const boost = vi.spyOn(BoostMixer.prototype, 'update')
+  const wind = vi.spyOn(WindMixer.prototype, 'update')
+  const movement = vi.spyOn(MovementMixer.prototype, 'update')
+  const manager = new EngineAudioManager()
+  try {
+    get.mockImplementation((ctx, url, signal) =>
+      url.endsWith('/loops/idle.wav')
+        ? Promise.reject(new Error('Missing local recording'))
+        : original(ctx, url, signal),
+    )
+    await manager.start(sedanProfile)
+    const input = { ...baseInput, isBoosting: true }
+    expect(manager.update(input, 1 / 120)).toBeDefined()
+    expect(warning).toHaveBeenCalledWith(
+      '[EngineMixer] Optional engine loops unavailable:',
+      expect.any(Error),
+    )
+    expect(boost).toHaveBeenCalledWith(true)
+    expect(wind).toHaveBeenCalledWith(input)
+    expect(movement).toHaveBeenCalledWith(input)
+    manager.setPaused(true)
+    expect(manager.update(input, 1 / 120)).toBeUndefined()
+    expect(boost).toHaveBeenCalledTimes(1)
+  } finally {
+    get.mockImplementation(original)
+    warning.mockRestore()
+    boost.mockRestore()
+    movement.mockRestore()
+    wind.mockRestore()
+    await manager.dispose()
+  }
 })

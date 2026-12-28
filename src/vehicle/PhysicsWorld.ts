@@ -74,6 +74,7 @@ export interface PhysicsWorldHandle {
   /** Whether the ball is enabled for the CURRENT world generation (set once at creation time —
    *  see `WorldConfig.ballEnabled`). */
   readonly isBallEnabled: boolean
+  suspendBallUntilReset(): void
   /** Native physical radius, in scene units. 0 before ready / if unsupported. */
   getBallRadius(): number
   /** Registers (or clears, with `null`) the Group ref + `BallRuntime` this controller writes into

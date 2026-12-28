@@ -9,9 +9,8 @@ shared GLTF, HDR or texture loaders. The native WASM world is destroyed by its c
 - Vehicle models explicitly own cloned materials and replacement texture wrappers. The original
   loader geometry, texture sources and wheel textures remain shared.
 - The ball GLTF instance clones geometry, materials and texture wrappers to keep
-  renderer-facing objects separate from the document-scoped loader cache. Materials
-  and texture wrappers have explicit disposal; see the [ownership review note](memory-leak-investigation.md#ownership-review-note)
-  for the remaining geometry registration inconsistency.
+  renderer-facing objects separate from the document-scoped loader cache. The scene owner
+  disposes all three. See the [ownership checks](memory-leak-investigation.md#ownership-review-note).
 - Native map render geometries are shared within a map renderer, not across the entire app.
   Replacing the map or leaving the scene disposes the old owner's GPU resources. The cache keeps
   object identities during React StrictMode effect replay, so Three can upload them again.
