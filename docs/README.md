@@ -1,6 +1,8 @@
 # Documentation
 
-Start with the [architecture overview](architecture.md) to understand the runtime, then choose the guide relevant to your contribution.
+To practise, start with [Arena training](practice.md#arena-training). The [shot list](practice.md#shot-lists-and-progression) explains selection, difficulty, Wide, retries and local progress. See [replays](practice.md#free-play-goals-and-replays) for the goal camera and skip controls.
+
+For development, start with the [architecture overview](architecture.md). Before publishing, work through the [release checklist](regression.md).
 
 | Topic                                           | Guide                                                |
 | ----------------------------------------------- | ---------------------------------------------------- |

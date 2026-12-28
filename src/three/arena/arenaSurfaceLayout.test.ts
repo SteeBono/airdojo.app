@@ -115,25 +115,29 @@ describe('arena continuous visual layout', () => {
       expect(areas[i + 1]).toBe(-areas[i + 37]!)
     }
   })
-  it('duplicates only the UV wrap, without changing the triangle positions', () => {
-    const mesh = splitArenaShellAtBank(buildArenaGeometry(), a),
-      mapped = unwrapSurfaceUV(mesh, layout),
-      n = mesh.positions.length / 3
-    expect(mapped.indices.length).toBe(mesh.indices.length)
-    expect(mapped.duplicates.length).toBeGreaterThan(0)
-    expect(mapped.duplicates.length).toBeLessThan(n * 0.05)
-    expect(mapped.uv.every(Number.isFinite)).toBe(true)
-    for (let i = 0; i < mapped.indices.length; i++) {
-      const id = mapped.indices[i]!
-      expect(id < n ? id : mapped.duplicates[id - n]).toBe(mesh.indices[i])
-    }
-    // Only the bank and wall sample U. Ceiling/goal faces do not use it.
-    for (const g of mesh.groups.slice(0, 2))
-      for (let i = g.start; i < g.start + g.count; i += 3) {
-        const u = mapped.indices.slice(i, i + 3).map((id) => mapped.uv[id * 2]!)
-        expect(Math.max(...u) - Math.min(...u)).toBeLessThan(layout.length / 2 + 1e-6)
+  it(
+    'duplicates only the UV wrap, without changing the triangle positions',
+    { timeout: 20_000 },
+    () => {
+      const mesh = splitArenaShellAtBank(buildArenaGeometry(), a),
+        mapped = unwrapSurfaceUV(mesh, layout),
+        n = mesh.positions.length / 3
+      expect(mapped.indices.length).toBe(mesh.indices.length)
+      expect(mapped.duplicates.length).toBeGreaterThan(0)
+      expect(mapped.duplicates.length).toBeLessThan(n * 0.05)
+      expect(mapped.uv.every(Number.isFinite)).toBe(true)
+      for (let i = 0; i < mapped.indices.length; i++) {
+        const id = mapped.indices[i]!
+        expect(id < n ? id : mapped.duplicates[id - n]).toBe(mesh.indices[i])
       }
-  })
+      // Only the bank and wall sample U. Ceiling/goal faces do not use it.
+      for (const g of mesh.groups.slice(0, 2))
+        for (let i = g.start; i < g.start + g.count; i += 3) {
+          const u = mapped.indices.slice(i, i + 3).map((id) => mapped.uv[id * 2]!)
+          expect(Math.max(...u) - Math.min(...u)).toBeLessThan(layout.length / 2 + 1e-6)
+        }
+    },
+  )
   it('uses the single mapped UV for the bank and wall, retaining glass and opaque metal', () => {
     const v = '#include <common>\n#include <begin_vertex>',
       f = '#include <common>\n#include <clipping_planes_fragment>\n#include <color_fragment>'

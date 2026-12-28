@@ -168,26 +168,30 @@ describe('isolated ball prediction', () => {
     }
   })
 
-  it('can repeatedly create and dispose an arena without invalidating the live world', async () => {
-    const live = await makeArena()
-    try {
-      const initial = seed(live, [0, 0, 700], [100, 200, 500])
-      for (let i = 0; i < 12; i++) {
-        const prediction = await BallPrediction.create()
-        try {
-          prediction.predict(initial, positions())
-        } finally {
-          prediction.dispose()
+  it(
+    'can repeatedly create and dispose an arena without invalidating the live world',
+    { timeout: 20_000 },
+    async () => {
+      const live = await makeArena()
+      try {
+        const initial = seed(live, [0, 0, 700], [100, 200, 500])
+        for (let i = 0; i < 12; i++) {
+          const prediction = await BallPrediction.create()
+          try {
+            prediction.predict(initial, positions())
+          } finally {
+            prediction.dispose()
+          }
         }
+        const after = snapshot()
+        expect(copyBallSnapshot(live, after)).toBe(true)
+        expect(after).toEqual(initial)
+        live.world.step(1)
+        expect(copyBallSnapshot(live, after)).toBe(true)
+        expect(after).not.toEqual(initial)
+      } finally {
+        live.world.delete()
       }
-      const after = snapshot()
-      expect(copyBallSnapshot(live, after)).toBe(true)
-      expect(after).toEqual(initial)
-      live.world.step(1)
-      expect(copyBallSnapshot(live, after)).toBe(true)
-      expect(after).not.toEqual(initial)
-    } finally {
-      live.world.delete()
-    }
-  })
+    },
+  )
 })

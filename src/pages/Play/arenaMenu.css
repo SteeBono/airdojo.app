@@ -1,0 +1,26 @@
+.arena-menu {
+  display: grid;
+  gap: 1.25rem 0.75rem;
+}
+.arena-menu h2 {
+  margin-bottom: 0.55rem;
+}
+.arena-menu .game-menu-link {
+  gap: 0.5rem;
+  padding-inline: 0.85rem;
+}
+.arena-menu .game-menu-title {
+  font-size: 1.12rem;
+  letter-spacing: 0;
+}
+@media (min-width: 1120px) {
+  .arena-menu {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .arena-menu section:not(.arena-pair) {
+    grid-column: 1 / -1;
+  }
+  .arena-menu section:not(.arena-pair) .game-mode-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

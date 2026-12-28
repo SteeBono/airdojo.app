@@ -9,6 +9,10 @@ import {
 } from './videoSettings'
 
 describe('video settings', () => {
+  it('starts without an FPS counter and respects an explicit opt-in', () => {
+    expect(normalizeVideoSettings({}).showFps).toBe(false)
+    expect(normalizeVideoSettings({ showFps: true }).showFps).toBe(true)
+  })
   it('preserves valid values and backfills missing values', () => {
     expect(normalizeVideoSettings({ fpsLimit: 120, showFps: false })).toEqual({
       ...DEFAULT_VIDEO_SETTINGS,

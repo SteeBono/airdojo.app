@@ -120,13 +120,9 @@ not direct measurements of GPU memory.
 
 ### Ownership review note
 
-In the documentation-review source snapshot, `createOwnedGltfScene` clones
-geometry but does not register that clone with `OwnedGraphicsResources.own`,
-although `ownedGltfScene.test.ts` expects its explicit disposal. This is a
-small outstanding code/test inconsistency, separate from the observed
-post-fix benchmark result. Before claiming that all cloned resources are
-explicitly disposed, register the clone with the owner and run the focused
-unit tests and build. No source change is included in this documentation update.
+The current `createOwnedGltfScene` registers cloned geometries, materials and texture wrappers with `OwnedGraphicsResources`. Meshes sharing a source geometry reuse a single clone within a scene. Cleanup disposes that clone and leaves cached resources and other instances alone.
+
+The tests in `src/three/ownedGltfScene.test.ts` and `src/three/ownedGraphicsResources.test.ts` check this ownership boundary. The measurements above describe the recorded benchmark run. Repeat the lifecycle benchmark to assess a new build on the target device.
 
 ## Sharing
 

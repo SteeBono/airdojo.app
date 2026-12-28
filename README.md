@@ -8,28 +8,41 @@
 
 ![AirDojo gameplay preview](docs/images/airdojo-dev-multi-vehicle.png)
 
-AirDojo is an independent, browser-based training playground for Rocket League players. Practise aerial control, air roll, dodges, flips, kickoffs and custom rings courses without installing or launching the game.
+AirDojo is an independent, browser-based training playground for Rocket League players. Practise aerial control, air roll, dodges, flips and rings courses. In the Arena you can play freely, train kickoffs or work through 1,030 numbered shots and saves. No game installation is required.
 
 ## Why I built AirDojo
 
 I wanted to make rings maps and custom mechanics training accessible to every Rocket League player, including those who play on console and cannot easily access PC workshop maps.
 
-The graphics are intentionally simple. I'm a software developer, not a 3D artist, and my priority is making training accessible, responsive and lightweight rather than recreating the visual fidelity of Rocket League.
+I built the visuals around a clear view of the car, the ball and the next target. My priority is responsive training on a wide range of devices.
 
 AirDojo is designed to work across modern browsers and target 60 FPS even on ordinary office PCs with integrated graphics. Actual performance depends on the device, browser, map and graphics settings. No game installation or dedicated graphics card is required to try it.
 
 ## Features
 
-| Area     | Description                                                                                                                       |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Learn    | Orientation, control concepts and visual explanations.                                                                            |
-| Practice | Air roll, spatial movement, dodge direction, half flips, speed flips, diagonal flips, kickoff, arena free play and rings courses. |
-| Progress | Training results and local progress.                                                                                              |
-| Settings | Controller bindings, camera, video, audio and simulation options.                                                                 |
-| Garage   | Vehicle models, skins, visual preview and test drive.                                                                             |
-| Dev      | Multi-vehicle playground and runtime diagnostics.                                                                                 |
+| Area     | Description                                                                                             |
+| -------- | ------------------------------------------------------------------------------------------------------- |
+| Learn    | Orientation, control concepts and visual explanations.                                                  |
+| Practice | Air roll, spatial movement, dodge direction, half flips, speed flips, diagonal flips and rings courses. |
+| Arena    | Free Play, Kickoff, ten training drills, shot selection, predictions and goal replays.                  |
+| Progress | Training results and local progress.                                                                    |
+| Settings | Controller bindings, camera, video, audio and simulation options.                                       |
+| Garage   | Vehicle models, skins, visual preview and test drive.                                                   |
+| Dev      | Multi-vehicle playground and runtime diagnostics.                                                       |
 
 A controller is recommended. Compatible mobile and tablet browsers can run the WebAssembly simulation, but mobile controls and layout are not fully optimized.
+
+## Train in the Arena
+
+Open **Play → Arena** and pick a session.
+
+- **Free Play** lets you place the ball, practise recoveries and review goals from the player camera. Turn off **Goals and replays** under **Settings → Practice** to keep playing after a goal.
+- **Kickoff** offers six starting positions and tracks the time to first contact.
+- **Drills** cover finishing, wall play, passing, saves and shadow defence. Open **Shot list** with **1** or **D-pad up**. Choose a shot and drive or boost to begin. A goal or save marks it complete and moves you to the next unfinished shot. A missed attempt repeats the same setup.
+
+Try **Saves → Wide → #110** for a high diagonal with the car facing partly towards its own goal. The **Wide** filter collects 200 additional setups across seven drills. The total includes mirrored shots. Completion marks stay in this browser.
+
+See [shot numbers and controls](docs/practice.md#shot-lists-and-progression), [training assists](docs/practice.md#free-play-training-assists) and [goal replays](docs/practice.md#free-play-goals-and-replays).
 
 ## Current status
 
@@ -39,13 +52,13 @@ AirDojo is an active work in progress. Some mechanics and camera behaviour may d
 
 Arena Free Play includes a procedural stadium with curved banks, goals, boost pads and independent render materials. Ball Cam and Car Cam use empirical camera models informed by local reference telemetry and playtesting. Ball impacts, vehicle-surface contacts and movement feedback have dedicated visual and audio effects. The simulation remains powered by RocketSim.
 
-New installations use radial stick response, analogue throttle/brake, antialiasing, physics interpolation and Enhanced environment quality. The FPS limit defaults to Unlimited, render resolution to Auto, and the performance HUD is enabled. Ultra-light and adaptive resolution are opt-in. Existing valid saved preferences remain intact; axial stick response is also available.
+New installations use radial stick response, analogue throttle/brake, antialiasing, physics interpolation and Enhanced environment quality. The FPS limit defaults to Unlimited, render resolution to Auto, and the FPS counter is off. Ultra-light and adaptive resolution are opt-in. Existing valid saved preferences remain intact. Axial stick response is also available.
 
 ### Performance and offline play
 
 The December 2026 stabilization benchmark completed all five dynamic Free Play profiles on an Intel Core i7-1355U with integrated Iris Xe graphics (Edge, 1280 × 720). Enhanced and Ultra-light averaged 59.95 and 59.99 FPS respectively at 100% render resolution, while the simulation sustained approximately 120 ticks/s. Ultra-light reduced measured GPU rendering time by 38.4% in the instrumented profiles. These are local benchmark observations, not minimum hardware requirements or guaranteed FPS.
 
-The production build downloads a versioned asset pack and caches the application for offline use after successful preparation. Browser storage may be evicted; initial preparation requires connectivity. See [asset pack](docs/assets/asset-pack.md), [benchmark results](docs/performance-benchmark-phase2.md#validation-results) and [resource lifecycle investigation](docs/memory-leak-investigation.md#validation-results).
+The production build downloads one or more versioned asset packs and caches the application for offline use after successful preparation. Initial preparation requires connectivity. The browser may evict cached data. See [asset pack](docs/assets/asset-pack.md), [benchmark results](docs/performance-benchmark-phase2.md#validation-results) and [resource lifecycle investigation](docs/memory-leak-investigation.md#validation-results).
 
 See [telemetry and empirical development](docs/telemetry.md) for capture scripts, comparison methodology and known limitations.
 
@@ -74,32 +87,31 @@ Install Git and a current Node.js LTS release (Node 24 recommended) with npm. Cl
 git clone https://github.com/SteeBono/airdojo.app.git
 cd airdojo.app
 npm ci
-npm run assets:migrate # Only needed for workspaces with the old public asset layout
 npm run dev
 ```
 
 Open the URL printed by Vite. The repository includes the compiled WASM module, so normal frontend development does not require Docker or a C++ compiler. Runtime media is served from `assets-src/` in development and packed by the production build. See [asset setup](docs/assets/README.md) for required assets and optional licensed audio files that are not distributed with the source.
 
+A fresh public checkout runs without the optional engine recordings and music. For local audio and deployments, read [asset setup](docs/assets/README.md#local-audio-setup) before building. Only older workspaces with media under `public/` need `npm run assets:migrate`.
+
 ## Build and test
 
 ```bash
-npm run build       # TypeScript and production bundle in dist/
-npm run preview     # Preview the production bundle locally
-npm run lint
-npm run check:ui
-npm run test:run
-npm run test:offline # Service Worker regression tests (Node)
-npm run test:assets  # Asset pack format, migration, dev server and loading tests (Node)
-npm run check        # UI architecture, lint, Vitest, offline/asset tests and build
+npm run assets:audit
+npm run check          # UI imports, lint, Vitest, offline tests, asset tests and production build
 npm run format:check
+npm run preview        # Serve the resulting dist/ locally
 ```
 
-For browser tests:
+For browser tests, stop the preview server first. Playwright starts its own servers.
 
 ```bash
-npx playwright install
+npx playwright install chromium
 npm run test:e2e
+npm run test:e2e:production  # Uses the dist/ built by npm run check
 ```
+
+See the [release checklist](docs/regression.md) for staging checks, audio verification and an offline smoke test.
 
 To rebuild the physics engine itself, use a Bash environment (Linux or WSL with Docker integration) and a running Docker daemon:
 

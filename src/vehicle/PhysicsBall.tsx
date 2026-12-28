@@ -11,6 +11,8 @@ import { ArenaBallImpactEffects } from '@/three/arena/ArenaBallImpactEffects'
 import { ArenaBallImpactTracker } from '@/three/arena/arenaBallImpacts'
 
 export interface PhysicsBallProps {
+  onCarContact?: () => void
+  onTick?: (ball: import('@/physics/engine').BallTelemetry, respawnId: number) => void
   world: PhysicsWorldHandle
   ballRef?: RefObject<Group | null>
   runtimeRef?: RefObject<BallRuntime>
@@ -29,6 +31,8 @@ export interface PhysicsBallProps {
 export function PhysicsBall({
   world,
   ballRef,
+  onCarContact,
+  onTick,
   onFrame,
   hudUpdateIntervalMs,
   arenaVisualEffects = false,
@@ -53,16 +57,21 @@ export function PhysicsBall({
   // to date with the latest props, the same "always read the latest" pattern `PhysicsVehicle` uses.
   useEffect(() => {
     world.setBallFrameOptions({
+      onTick,
       groupRef,
       runtime: runtimeRef.current,
       onFrame,
       hudUpdateIntervalMs,
-      ...(tracker
+      ...(tracker || onCarContact
         ? {
             onBallImpacts: (
               impacts: import('@/physics/ballImpactTelemetry').NativeBallImpact[],
               respawnId: number,
-            ) => tracker.sample(impacts, respawnId),
+            ) => {
+              tracker?.sample(impacts, respawnId)
+              if (onCarContact && impacts.some((hit) => hit.nativeCarId !== undefined))
+                onCarContact()
+            },
           }
         : {}),
     })

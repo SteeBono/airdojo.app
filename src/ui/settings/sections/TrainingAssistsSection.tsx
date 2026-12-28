@@ -83,7 +83,7 @@ export function TrainingAssistsSection() {
     <section>
       <SectionHeading
         title="Training Assists"
-        description="Free Play predictions use simulated time and update as you drive."
+        description="Arena predictions use simulated time and update as you drive."
       />
       <div className="mt-4 space-y-1">
         <TrainingAssistControls />

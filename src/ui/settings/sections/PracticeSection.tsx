@@ -1,3 +1,4 @@
+import { GoalReplayControl } from './GoalReplayControl'
 import { PRACTICE_LIMITS, FALL_RECOVERY_MODES } from '@/state/settings/settingsLimits'
 import { SliderRow, ToggleRow } from '@/ui/components/fields/SettingRows'
 import { useSettingInfo } from '@/ui/components/fields/settingInfo'
@@ -95,6 +96,10 @@ export function PracticeSection() {
         />
         <SimulationSpeedControl />
       </div>
+      <section className="mt-6 space-y-1" aria-label="Arena Free Play">
+        <SectionHeading title="Arena Free Play" />
+        <GoalReplayControl />
+      </section>
     </section>
   )
 }

@@ -63,3 +63,11 @@ version 1 migrates existing preferences without changing the property names. Old
 legacy keyboard profiles are migrated, while customized bindings survive. A downgrade to a version-0 build
 may not read a version-1 snapshot; back up the localStorage entry before testing such a rollback.
 Training records in IndexedDB and runtime fullscreen/graphics diagnostics are not part of this snapshot.
+
+## Arena attempts and replays
+
+A drill uses the same arena simulation as Free Play. The catalogue supplies the initial car pose, ball position and launch velocity. RocketSim handles the flight and contacts after launch. `DrillAttempt` tracks contact, goal crossings and the attempt deadline in simulation ticks. The shot picker pauses the attempt. The [practice guide](practice.md#shot-lists-and-progression) lists the controls and grading rules.
+
+`ArenaSession` writes completed shot numbers to `AirDojo-shots-v1-<drill-id>` in local storage. Difficulty, Wide and shuffle change the order for the session. They leave the numbers stable. The settings snapshot and IndexedDB records have separate lifecycles.
+
+`GoalHistory` keeps a bounded in-memory history of transforms and the player camera. During the celebration the live car can still move. Playback pauses the world and interpolates the saved samples. Finishing or skipping returns Free Play to kickoff or resolves the current drill attempt. Disabling goals and replays keeps Free Play continuous and retains scoring in drills.

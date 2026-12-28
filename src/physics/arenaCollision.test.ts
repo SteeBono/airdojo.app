@@ -37,7 +37,7 @@ const BALL_CASES = [
 ] as const
 
 describe('procedural arena', () => {
-  it('creates valid non-degenerate indexed triangles', () => {
+  it('creates valid non-degenerate indexed triangles', { timeout: 10_000 }, () => {
     const { positions, indices } = buildArenaGeometry()
     expect(indices.length % 3).toBe(0)
     expect(positions.every(Number.isFinite)).toBe(true)

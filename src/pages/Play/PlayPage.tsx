@@ -4,9 +4,9 @@ import { GameMenuLink } from '@/ui/components/GameMenuLink'
 // Preserve Practice's existing deep-link contract. No simulation mounts here.
 const MODES = [
   {
-    to: '/practice?mode=arena',
-    title: 'Free Play',
-    description: 'Ball control, aerials and wall play in the arena',
+    to: '/play/arena',
+    title: 'Arena',
+    description: 'Free Play, kickoff, shooting, passing and saves',
   },
   {
     to: '/play/rings',
@@ -42,11 +42,6 @@ const MODES = [
     to: '/practice?mode=flip&exercise=diagonal-flip',
     title: 'Diagonal Flip',
     description: 'Refine diagonal flip mechanics',
-  },
-  {
-    to: '/practice?mode=kickoff',
-    title: 'Kickoff',
-    description: 'Practise starts and ball contact',
   },
 ] as const
 

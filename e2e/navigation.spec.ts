@@ -10,10 +10,22 @@ test('main menu and Play are accessible without a 3D canvas', async ({ page }) =
   await page.getByRole('link', { name: 'Play', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Select training' })).toBeVisible()
   await expect(page.locator('canvas')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Kickoff' })).toHaveCount(0)
+  await page.getByRole('link', { name: 'Arena', exact: true }).click()
+  await expect(page.locator('canvas')).toHaveCount(0)
+  await expect(
+    page.getByRole('navigation', { name: 'Arena training' }).getByRole('link'),
+  ).toHaveCount(12)
+  await expect(page.getByRole('link', { name: 'Kickoff' })).toHaveAttribute(
+    'href',
+    '/practice?mode=kickoff',
+  )
   await expect(page.getByRole('link', { name: 'Free Play' })).toHaveAttribute(
     'href',
     '/practice?mode=arena',
   )
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('heading', { name: 'Select training' })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('heading', { name: 'AirDojo' })).toBeVisible()
 })

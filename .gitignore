@@ -34,3 +34,19 @@ playwright-report/
 .env
 .env.*
 !.env.example
+
+# Local diagnostics, browser artifacts and incremental compiler output
+coverage/
+blob-report/
+playwright/.cache/
+*.heapsnapshot
+*.tsbuildinfo
+.test-build/
+__pycache__/
+*.py[cod]
+
+# Local recordings. Keep licenses and playlist metadata in source control.
+/assets-src/audio/engines/**/*.wav
+/assets-src/audio/music/**/*.mp3
+/public/audio/engines/**/*.wav
+/public/audio/music/**/*.mp3

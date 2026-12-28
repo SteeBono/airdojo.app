@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { SessionShell } from '../../session/SessionShell'
 import { ToggleRow } from '@/ui/components/fields/SettingRows'
 import { KickoffScene } from './KickoffMode'
@@ -11,6 +12,7 @@ export function KickoffSession({ ballCamera, toggleBallCamera }: SessionEntryPro
   return (
     <SessionShell
       mode="kickoff"
+      indoor
       onRestart={kickoff.handleReset}
       actions={[
         { button: 'reset', onPress: kickoff.handleReset },
@@ -44,6 +46,9 @@ export function KickoffSession({ ballCamera, toggleBallCamera }: SessionEntryPro
       )}
       pauseControls={
         <div className="flex min-h-0 flex-col gap-2">
+          <Link className="game-back-link" to="/play/arena">
+            Choose arena training
+          </Link>
           <ToggleRow label="Ball camera" checked={ballCamera} onChange={toggleBallCamera} />
           <KickoffTrainerPanel state={kickoff} />
         </div>

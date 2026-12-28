@@ -20,6 +20,7 @@ export async function exitGameplay(page: Page) {
 export async function openTraining(page: Page, mode: 'Free Play' | 'Rings Maps') {
   const start = performance.now()
   await page.getByRole('link', { name: 'Play', exact: true }).click()
+  if (mode === 'Free Play') await page.getByRole('link', { name: 'Arena', exact: true }).click()
   await page.getByRole('link', { name: mode, exact: true }).click()
   if (mode === 'Rings Maps') await page.getByRole('link', { name: /Start training/ }).click()
   await ready(page)
